@@ -2,7 +2,7 @@ window.Player=(()=>{
 const {pages,achievements}=window.WIKI, by=Object.fromEntries(pages.map(p=>[p.slug,p]))
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s))
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
-const url=s=>by[s]?.route||'./', link=(s,t)=>`<a href="${url(s)}">${esc(t||by[s].title)}</a>`
+const url=s=>(document.documentElement.lang==='de'?'de/':'')+(by[s]?.route||'')||'./', link=(s,t)=>`<a href="${url(s)}">${esc(t||by[s].title)}</a>`
 const pins=ss=>'map.html?'+ss.map(s=>'pin='+encodeURIComponent(s)).join('&')
 const mapLink=p=>p?.pins?`<a href="${pins([p.slug])}">Map (${p.pins})</a>`:''
 const store=(k,v)=>{try{localStorage.setItem('g1r.'+k,JSON.stringify(v))}catch{$('#storageWarning')?.remove();document.body.insertAdjacentHTML('afterbegin','<div id="storageWarning">Browser storage unavailable. Changes cannot be saved.</div>')}}
@@ -13,10 +13,11 @@ const select=(id,opts,label)=>`<select id="${id}" aria-label="${label}">${opts.m
 const extra=(r,html)=>r.insertAdjacentHTML('afterbegin',html)
 const names={schwert:'sword',bogen:'bow',armbrust:'crossbow',erz:'ore',heiltrank:'healing',einhänder:'one handed',zweihänder:'two handed',schlösser:'lockpicking',schlossknacken:'lockpicking','schlösser knacken':'lockpicking','altes lager':'old camp','neues lager':'new camp',sumpflager:'swamp camp',stärke:'strength',geschick:'dexterity',lehrer:'teachers',waffen:'weapons',rüstung:'armor',tränke:'potions',karte:'map'}
 const translate=s=>names[s.toLowerCase()]||s
-const skills=by.teachers.md.split('\n').filter(l=>l.startsWith('| ')&&/\d+ LP/.test(l)).map(l=>l.split('|').slice(1,4).map(x=>x.trim()))
+const skills=(window.WIKI.lessons||by.teachers.md).split('\n').filter(l=>l.startsWith('| ')&&/\d+ LP/.test(l)).map(l=>l.split('|').slice(1,4).map(x=>x.trim()))
 let category='',q
 function init(input){
  q=input
+ Field.init(q)
  document.addEventListener('change',e=>{
    const k=e.target.dataset.save
    if(k){store(k,e.target.checked);counts()}
@@ -30,6 +31,7 @@ function init(input){
 function pick(h,raw){
  if(!h)return
  if(raw.trim())store('recent',[raw,...read('recent',[]).filter(s=>s!==raw)].slice(0,6))
+ if(h.target){location.assign(h.target);return}
  location.assign(url(h.slug)+(h.go?'#'+encodeURIComponent(h.go):''))
 }
 function near(a,b){
@@ -50,9 +52,10 @@ function results(raw,hits,r){
  const seen=new Set()
  hits=[...hits.filter(h=>h.label.toLowerCase()===v),...aliases,...hits].filter(h=>{
    const p=by[h.slug],k=h.slug+'#'+(h.go||'')
-   if(later(p)||chapter&&p.parent==='locations'&&!p.title.toLowerCase().includes(v)&&!p.de.toLowerCase().includes(v)||chapter&&p.parent==='story'&&h.go||chapter&&h.go&&/chapter [1-6]/i.test(h.label)&&+h.label.match(/chapter (\d)/i)[1]>chapter||category&&p.parent!==category||seen.has(k))return false
+   if(later(p)||chapter&&h.go&&/spoiler|vision/i.test(h.label)||chapter&&p.parent==='locations'&&!p.title.toLowerCase().includes(v)&&!p.de.toLowerCase().includes(v)||chapter&&p.parent==='story'&&h.go||chapter&&h.go&&/chapter [1-6]/i.test(h.label)&&+h.label.match(/chapter (\d)/i)[1]>chapter||category&&p.parent!==category||seen.has(k))return false
    seen.add(k);return true
- }).slice(0,15)
+ }).slice(0,90)
+ hits=Field.rank(raw,hits,category)
  const skill=v.length>=3&&skills.find(row=>v.includes(row[0].split(' (')[0].toLowerCase()))
  const answer=skill&&!category?`<li class="answer">${link('teachers',skill[0]+' · '+skill[1])}${esc(skill[2].replace(/<br>/g,' / ').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1'))}</li>`:''
  const cats=['All results','items','characters','quests','locations','bestiary']
@@ -62,7 +65,7 @@ function results(raw,hits,r){
  }).join('')||'<li>No results in this category.</li>')
  const cat=$('#category',r);cat.value=category||cats[0]
  cat.onchange=()=>{category=cat.selectedIndex?cat.value:'';q.dispatchEvent(new Event('input'));q.focus()}
- r.hidden=false;return hits
+ Field.results(r,hits,raw);r.hidden=false;return hits
 }
 function counts(){
  $$('[data-count]').forEach(n=>{
@@ -91,6 +94,7 @@ function tools(root){
   skills.forEach(([n,c])=>{if(read('skill.'+n)){lp+=parseInt(c);ore+=Number(c.match(/(\d+) ore/)?.[1]||0)}})
   $('#budget').textContent=`${level*10-lp} LP left · ${lp} of ${level*10} LP planned · ${ore} ore`
  }
+ Field.planner(root,skills,read,store,calc)
  root.addEventListener('input',()=>queueMicrotask(calc))
  root.addEventListener('change',()=>setTimeout(calc))
  calc();counts()
@@ -134,9 +138,9 @@ function catalog(art){
   const val=id=>$('#'+id).value, active=id=>$('#'+id).selectedIndex
   const rows=items.filter(p=>{
    const i=p.info,r=i.Requires||''
-   if(!p.title.toLowerCase().includes(val('finditem').toLowerCase())||active('kind')&&i.Category!==val('kind')||active('dtype')&&!i.Damage?.startsWith(val('dtype'))||numbers(i.Damage)<+val('dmg'))return false
+   if(!(p.title+' '+p.de+' '+(window.DE?.[p.title]||'')).toLowerCase().includes(val('finditem').toLowerCase())||active('kind')&&i.Category!==val('kind')||active('dtype')&&!i.Damage?.startsWith(val('dtype'))||numbers(i.Damage)<+val('dmg'))return false
    if((r.startsWith('Magic')&&val('magic')!==''&&numbers(r)>+val('magic'))||(r.startsWith('Strength')&&val('str')!==''&&numbers(r)>+val('str'))||(r.startsWith('Dexterity')&&val('dex')!==''&&numbers(r)>+val('dex')))return false
-   if($('#made').checked&&!p.md.includes('## How to make it'))return false
+   if($('#made').checked&&!p.crafted)return false
    return !($('#sold').checked||active('vendor')||active('camp')||active('availability'))||p.vendors.some(([n,c,ch])=>
     (!active('vendor')||n===val('vendor'))&&(!active('camp')||c===val('camp'))&&(!active('availability')||ch&&ch<=active('availability')))
   })
@@ -154,7 +158,20 @@ function catalog(art){
   const s=e.target.dataset.compare
   if(s){e.target.checked?chosen.add(s):chosen.delete(s);compare()}
  }
- compare();update()
+ const controls=$$('.bar input,.bar select',section)
+ const remember=()=>history.replaceState({...history.state,filters:controls.map(el=>el.type==='checkbox'?el.checked:el.value),sort,dir},'')
+ function restore(){
+   const state=history.state
+   if(state?.filters){
+     controls.forEach((el,i)=>{if(el.type==='checkbox')el.checked=state.filters[i];else el.value=state.filters[i]})
+     sort=state.sort;dir=state.dir
+   }
+   update()
+ }
+ section.addEventListener('input',remember)
+ section.addEventListener('click',e=>{if(e.target.dataset.sort)remember()})
+ addEventListener('pageshow',()=>setTimeout(restore,0))
+ compare();restore()
 }
 function walkthrough(p,art){
  const steps=$$('ol:not(.toc ol) > li',art).filter(li=>!li.closest('.toc'))
@@ -183,6 +200,7 @@ function walkthrough(p,art){
  walk.className='player walk'
  walk.innerHTML=`${chapter?'<summary>Reveal walkthrough and possible paths</summary>':'<h2>Walkthrough</h2>'}<p>${p.info['Given by']?'Start with '+p.info['Given by']+' '+mapLink(by[giver])+'. ':''}These are possible objectives. Some paths exclude others.</p><ol>${rows.join('')}</ol>${targets.size?`<a href="${pins([...targets])}">Map of people and places mentioned</a>`:''}${routes.length?'<details><summary>Quest flow</summary><div class="bar">'+routes.join('')+'</div></details>':''}`
  art.append(walk,details)
+ Field.quest(p,walk,steps,details)
  const show=$('.spall',art)
  if(show)details.querySelector('summary').after(show)
 }
@@ -231,7 +249,7 @@ function mount(p,art){
  if(chapter){
   document.documentElement.classList.add('limited')
   if(later(p))$('#navpage').hidden=true
-  if(s==='locations'||s==='loading-screens'||s==='missable'){
+  if(['locations','loading-screens','missable','joining-a-camp','time-and-weather','paintings','game-books'].includes(s)||p.parent==='guides'){
     const guard=document.createElement('details')
     guard.innerHTML='<summary>Reveal entries from all chapters</summary>'
     guard.append(...art.childNodes);art.append(guard)
@@ -277,6 +295,7 @@ function mount(p,art){
    const id=a.hash.slice(1)
    if(by[id]&&!a.dataset.go)a.href=url(id)
  })
+ Field.decorate(p,art,chapter,by)
  document.documentElement.classList.remove('waiting')
  const id=location.hash.slice(1)
  if(id){

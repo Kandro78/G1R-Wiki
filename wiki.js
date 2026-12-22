@@ -174,7 +174,7 @@
     heads.forEach(h => { if (!h.id) h.id = slugify(h.textContent); });
     $('#navsec').innerHTML = heads.filter(h => h.tagName === 'H2').map(h => `<li><a href="#${slug}" data-go="${h.id}">${esc(h.textContent)}</a></li>`).join('');
     $('#navpage').hidden = !$('#navsec').children.length;
-    if (!home) autoLink(art, slug);
+    if (!home && document.documentElement.lang!=='de') autoLink(art, slug);
     const sps = art.querySelectorAll('.spoiler');
     if (sps.length >= 3) {
       const b = document.createElement('button'); b.className = 'spall'; b.type = 'button'; b.textContent = 'Show all spoilers';
@@ -239,8 +239,8 @@
   const KIND = { quests: 'Quest', characters: 'Character', bestiary: 'Creature', locations: 'Place', items: 'Item', story: 'Story', 'testing-and-modding': 'Testing and modding' };
   const kindOf = p => p.parent && KIND[p.parent] ? KIND[p.parent] + (p.info.Camp ? ' · ' + p.info.Camp : p.parent === 'items' && p.info.Category ? ' · ' + p.info.Category : '')
     : p.nav === 'Guides' ? 'Guide' : p.nav === 'Testing and modding' ? 'Testing and modding' : 'Overview page';
-  const index = W.pages.flatMap(p => [{ slug: p.slug, label: p.title, sub: kindOf(p), go: '', w: 3 }, ...[...p.md.matchAll(/^#{2,3} (.+)$/gm)].map(m => ({ slug: p.slug, label: m[1], sub: 'Section of ' + p.title, go: slugify(m[1]), w: 1 })), ...((W.galleries[p.slug] || []).map(g => ({ slug: p.slug, label: g.title, sub: 'Gallery on ' + p.title, go: g.id, w: 1 })))]);
-  const plain = Object.fromEntries(W.pages.map(p => [p.slug, (p.title + ' ' + p.md.replace(/<[^>]+>|\]\([^)]*\)/g, ' ')).toLowerCase()]));
+  const index = W.pages.flatMap(p => [{ slug: p.slug, label: p.title, sub: kindOf(p), go: '', w: 3 }, ...[...(p.md||"").matchAll(/^#{2,3} (.+)$/gm)].map(m => ({ slug: p.slug, label: m[1], sub: 'Section of ' + p.title, go: slugify(m[1]), w: 1 })), ...((W.galleries[p.slug] || []).map(g => ({ slug: p.slug, label: g.title, sub: 'Gallery on ' + p.title, go: g.id, w: 1 })))]);
+  const plain = Object.fromEntries(W.pages.map(p => [p.slug, (p.title + ' ' + (p.md||'').replace(/<[^>]+>|\]\([^)]*\)/g, ' ')).toLowerCase()]));
   const STOP = new Set('a an the of to in on at for and or how do does i is it my what where who whom can with you your get find me about which when why are be there'.split(' '));
   const terms = t => { const w = t.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter(Boolean), keep = w.filter(x => !STOP.has(x)); return (keep.length ? keep : w).map(x => x.length > 4 ? x.replace(/(?<!s)s$/, '') : x); };
   const q = $('#q'), qres = $('#qres');
@@ -252,7 +252,7 @@
       const all = s => ts.every(x => s.includes(x)), seen = new Set(), scored = [];
       for (const x of index) { const l = x.label.toLowerCase(); if (all(l)) scored.push({ ...x, s: x.w * 100 + (l === ts.join(' ') ? 80 : l.startsWith(ts[0]) ? 30 : 0) - l.length / 10 }); }
       for (const p of W.pages) {
-        const txt = plain[p.slug]; if (!all(txt)) continue;
+        const txt = window.fullSearch?.[p.slug] || plain[p.slug]; if (!all(txt)) continue;
         const n = ts.reduce((a, x) => a + Math.min(txt.split(x).length - 1, 20), 0), inTitle = ts.filter(x => p.title.toLowerCase().includes(x)).length;
         scored.push({ slug: p.slug, label: p.title, sub: kindOf(p) + ' · mentions it', go: '', s: inTitle * 40 + n });
       }
@@ -266,7 +266,7 @@
     qres.hidden = !raw;
   });
   const pick = h => { if(window.Player){Player.pick(h,q.value);return;} qres.hidden = true; q.value = ''; if (location.hash.slice(1) !== h.slug) { location.hash = h.slug; } view = 'art'; render(); if (h.go) setTimeout(() => { const el = document.getElementById(h.go); if (el) { el.closest('details')?.setAttribute('open', ''); el.scrollIntoView({ block: 'start' }); } }, 30); };
-  q.addEventListener('keydown', e => { if (e.key === 'Enter' && hits[0]) { e.preventDefault(); pick(hits[0]); } if (e.key === 'Escape') { qres.hidden = true; } });
+  q.addEventListener('keydown', e => { if(e.defaultPrevented)return; if (e.key === 'Enter' && hits[0]) { e.preventDefault(); pick(hits[0]); } if (e.key === 'Escape') { qres.hidden = true; } });
   qres.addEventListener('click', e => { const a = e.target.closest('[data-hit]'); if (a) { e.preventDefault(); pick(hits[+a.dataset.hit]); } });
   document.addEventListener('click', e => { if (!e.target.closest('.search')) qres.hidden = true; });
   // the main page's big search box feeds the header search
@@ -280,7 +280,7 @@
   if(window.Player) {
     Player.init(q);
     const target=bySlug[ALIAS[location.hash.slice(1)] || location.hash.slice(1)];
-    if(target){ location.replace(target.route || './'); return; }
+    if(target){ location.replace((document.documentElement.lang==='de'?'de/':'')+(target.route||'./')); return; }
   }
   render();
 })();

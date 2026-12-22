@@ -1,0 +1,59 @@
+.top-in .language{font:600 1rem var(--display);color:var(--gold);text-decoration:none;padding:6px;border-bottom:1px solid}
+.top-in{gap:16px}
+#topnav{gap:16px}
+#art[data-type=characters] .infobox,#art[data-type=bestiary] .infobox{width:min(340px,100%);box-sizing:border-box}
+#art[data-camp="Old Camp"]{--camp:#dc8060}
+#art[data-camp="New Camp"]{--camp:#8fb6dd}
+#art[data-camp="Swamp Camp"]{--camp:#aed084}
+.crest{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;color:var(--camp,var(--gold));background:linear-gradient(to right,#12100c,#251c18,#12100c);border-bottom:1px solid currentColor;font:600 1.3rem var(--display)}
+.infobox img{max-width:100%}
+#art[data-type=items] .infobox figure img[src^="img/ic-"]{width:85%;max-height:270px;object-fit:contain}
+.stat{display:grid;grid-template-columns:60px 1fr 30px;align-items:center;gap:10px;padding:6px 12px;color:var(--gold)}
+.stat meter{width:100%;height:13px}
+.stat meter::-webkit-meter-optimum-value{background:linear-gradient(to right,#765526,#ddb35a)}
+.minimap{display:block;position:relative;margin:12px}
+.minimap img{display:block;width:100%}
+.minimap i{position:absolute;background:#fdce64;border:1px solid #000;border-radius:50%;width:7px;height:7px;transform:translate(-50%,-50%);box-shadow:0 0 4px #000}
+.vista{width:100%;max-height:320px;object-fit:cover;display:block;margin-bottom:18px}
+.player.walk{background:linear-gradient(115deg,#e9dbc0,#d3c09d);color:#322619;padding:20px;border:4px double #806637;box-shadow:inset 0 0 35px #64441b42}
+.walk li{background:#fffcf545;border-color:#805427}
+.player.walk h2,.player.walk summary,.player.walk a,.player.walk small{color:#59350b}
+.walk a{border-bottom:1px dotted}
+.walk .node{padding:6px 0}
+.walk details details,.walk>details{background:transparent}
+.player input[type=checkbox]{appearance:none;display:inline-grid;place-content:center;background:#17140f;border:1px solid #ab8b4d;box-shadow:inset 0 0 0 2px #161412;cursor:pointer}
+.player input[type=checkbox]:checked:before{content:'';width:10px;height:6px;transform:rotate(-45deg) translate(1px,-1px);border-left:2px solid #ffdc84;border-bottom:2px solid #ffdc84}
+.player select{appearance:none;padding-right:28px;background:linear-gradient(45deg,transparent 50%,#d6a947 50%) right 13px center/5px 5px no-repeat,linear-gradient(135deg,#d6a947 50%,transparent 50%) right 8px center/5px 5px no-repeat,#25211e}
+.player button,.player input,.player select{border-radius:0}
+.player :focus-visible{outline:2px solid #dfb14a;outline-offset:3px}
+#gear select{max-width:min(100%,290px)}
+#tools details .lesson{display:block;color:#b9b6ad;margin-left:28px}
+#tools details .blocked{color:#e4a181}
+#tools details .blocked::before{content:'Other camp required · '}
+#options,#tools details{overflow-wrap:anywhere}
+#tools [type=file]{width:min(100%,270px)}
+#qres li{padding-inline:6px}
+#qres .hit>a:first-child{flex:1}
+#qres li:last-child{border-top:1px solid var(--border)}
+#art[data-type=guides] td{overflow-wrap:anywhere;min-width:85px}
+#art[data-type=guides] td:nth-child(5){min-width:240px}
+#art[data-type=guides] h2 a{color:inherit}
+#art[data-type=items] .infobox{width:min(330px,100%);box-sizing:border-box}
+@media(max-width:760px){
+.top-in{gap:6px 10px}
+.top-in .language{order:2}
+#art .infobox{margin-inline:auto}
+#art:has(#rows) .player .table-wrap:has(#rows) table,#rows,#rows tr{display:block;width:100%;box-sizing:border-box}
+.table-wrap:has(#rows) thead tr{display:flex;flex-wrap:wrap}
+.table-wrap:has(#rows) thead th{padding:2px;font-size:.74rem;display:block;min-width:0}
+.table-wrap:has(#rows) thead th:first-child{display:none}
+#rows tr{margin:12px 0;background:#1a1918;border:1px solid var(--border);padding:10px}
+#rows tr td{display:flex;align-items:center;gap:10px;padding:4px 8px;border:0;text-align:left;white-space:normal}
+#rows tr td:empty{display:none}
+#rows tr td:not(:nth-child(2))::before{content:attr(data-label);font-size:.8rem;color:var(--muted);min-width:78px}
+#rows tr td:nth-child(2){font-size:1.04rem}
+.player.walk{padding:12px}
+#tools details{padding:10px}
+#tools .bar label{width:100%}
+#tools input{max-width:100%;box-sizing:border-box}
+}

@@ -1,0 +1,7 @@
+.save-reader {overflow-wrap:anywhere}
+.save-reader input[type=file] {display:block;max-width:100%;margin-block:8px;box-sizing:border-box}
+.save-reader dl {display:grid;grid-template-columns:fit-content(42%) 1fr;gap:6px 16px}
+.save-reader dt {color:var(--muted)}
+.save-reader dd {margin:0}
+.save-reader button {white-space:normal}
+.save-reader label,.save-reader button{display:block;margin-block:12px}.save-reader dd{font-variant-numeric:tabular-nums}
