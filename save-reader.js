@@ -105,7 +105,7 @@
       parent.append(node);
       return node;
     }
-    add(el,'p',t('Choose a Gothic 1 Remake .sav file to preview its chapter. An optional second scan reads hero stats, skills, inventory, unlocked locks and quests. Everything stays on this device.','Wähle einen Spielstand (.sav) aus Gothic 1 Remake. Auf Wunsch liest der Browser auch Heldenwerte, Talente, Inventar, geöffnete Schlösser und Quests. Alles bleibt auf diesem Gerät.'));
+    add(el,'p',t('Choose a Gothic 1 Remake .sav file to preview its chapter. An optional second scan reads hero stats, skills, inventory, unlocked locks, quests and NPC records. Everything stays on this device.','Wähle einen Spielstand (.sav) aus Gothic 1 Remake. Auf Wunsch liest der Browser auch Heldenwerte, Talente, Inventar, geöffnete Schlösser, Quests und NPC-Daten. Alles bleibt auf diesem Gerät.'));
     const credits=add(el,'a',t('Decoder licenses','Lizenzen des Decoders'));
     credits.href='save-reader-LICENSE.txt';
     const label=add(el,'label',t('Save file','Spielstand'));
@@ -172,7 +172,14 @@
 
             }
             const pages=new Map(wiki.pages.map(p=>[p.slug,p]));
-            window.ItemPage?.offer(results,data,pages);
+            if(data.npcs){
+              add(results,'p',Object.keys(data.npcs).length+t(' saved NPC records. Enable this tab preview to see positions, assigned routines and personal attitudes.',' gespeicherte Personen. Die Vorschau zeigt Positionen, Tagesabläufe und persönliche Einstellungen.'))
+            }
+            window.ItemPage?.offer(results,data,pages,info.chapter);
+            if(data.npcs&&window.ItemPage){
+              const paths=add(results,'p','')
+              add(paths,'a',t('Open character directory','Personenverzeichnis öffnen')).href=(de?'de/':'')+'characters/'
+            }
             const title=p=>de?(window.DE?.[p.title]||p.title):p.title;
             const path=p=>(de?'de/':'')+p.route;
             if(wiki.pages.some(p=>p.parent==='quests')&&info.chapter){

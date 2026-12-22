@@ -1,0 +1,61 @@
+.npc-page{clear:both;min-width:0;overflow-wrap:anywhere;--npc-line:1px solid var(--border-soft)}
+.npc-intro{display:grid;grid-template-columns:clamp(142px,19%,226px) 1fr;gap:26px;align-items:center;margin:22px 0}
+.npc-intro>img{width:100%;height:auto;box-shadow:var(--frame);cursor:zoom-in}
+.npc-intro .crest{display:block;color:var(--gold);font:600 1.65rem var(--display);background:none;border:0;padding:0}
+.npc-intro p{font-size:1.13rem;max-width:65ch}
+.npc-tags,.npc-quick,.npc-jumps,.npc-hours{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin:12px 0}
+.npc-tags{gap:7px}.npc-tags span{font-size:.87rem;background:var(--panel);border:var(--npc-line);padding:3px 9px}
+.npc-jumps{border-block:var(--npc-line);padding:12px 0;font-size:.95rem}
+.npc-page button,.npc-page input,.npc-page select{color:inherit;background:var(--panel);font:inherit;max-width:100%;padding:7px 10px;border:1px solid var(--border);accent-color:var(--gold)}
+.npc-page select option{background:#24221f;color:#eee}
+.npc-page button{cursor:pointer;color:var(--gold)}
+.npc-page button:hover,.npc-page button[aria-pressed=true]{border-color:var(--gold)}
+.npc-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));align-items:end;gap:10px 15px;margin:12px 0}
+.npc-controls label{font-size:.94rem;min-width:0;display:block}
+.npc-controls input[type=search],.npc-controls select{display:block;margin-top:3px;width:100%;box-sizing:border-box}
+.npc-hours input{margin:0;flex:1;min-width:96px;padding:0}
+.npc-hours output{color:var(--gold);font-variant-numeric:tabular-nums}
+.npc-where{display:grid;grid-template-columns:1fr minmax(180px,36%);gap:10px;align-items:center;padding:12px 16px;background:var(--panel);border-block:var(--npc-line)}
+.npc-where .minimap{margin:0}
+.npc-where strong{font:600 1.4rem var(--display);color:var(--gold)}
+.npc-page .npc-note{color:var(--muted);font-size:.94rem}
+.npc-page .table-wrap{max-width:100%;overflow:auto}
+.npc-page .wikitable th,.npc-page td{overflow-wrap:normal}
+.npc-page .wikitable th{font-size:.98rem}
+.npc-page .wikitable tr:has([aria-current]){background:#d9ab5219}
+.npc-page .wikitable td:first-child{min-width:4.7em}
+.npc-page .wikitable th a{white-space:nowrap}
+.npc-page .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(133px,100%),1fr));gap:10px 20px}
+.npc-page .facts dd{margin:2px 0;color:var(--gold);font-weight:bold}
+.npc-page small{display:block;color:var(--gold);font-size:.93em}
+.npc-page details{margin:12px 0;padding:10px;background:var(--panel);border:var(--npc-line)}
+.npc-page summary{cursor:pointer;color:var(--gold)}
+.npc-q{padding:9px 0;border-bottom:var(--npc-line)}
+.npc-q>a:first-child{display:inline-block;margin-right:10px}
+.npc-q details{display:inline-block;padding:0 6px;margin:0}
+.npc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(176px,100%),1fr));gap:15px}
+.npc-grid section{background:var(--panel);border:var(--npc-line);padding:12px;display:flex;flex-direction:column;text-align:center}
+.npc-grid section:hover{border-color:var(--gold)}
+.npc-grid section a{font:600 1.28rem var(--display)}
+.npc-grid img{display:block;width:100%;aspect-ratio:1.45;object-fit:cover;object-position:50% 30%;margin-bottom:10px}
+.npc-grid small{color:var(--muted);margin:5px 0}
+.npc-grid label{margin-top:auto;cursor:pointer}
+.npc-grid .npc-tags{justify-content:center;margin:3px 0 10px}
+#npc-preview:not(:empty){border-left:3px solid var(--gold);padding:12px 15px;background:var(--panel)}
+#npc-preview button{margin-left:8px}
+#npc-comparison,.npc-section{scroll-margin-top:100px}
+#where>.npc-controls{grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:640px){
+.npc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.npc-grid section{padding:7px}.npc-grid section a{font-size:1.08rem}
+.npc-intro{display:block}.npc-intro>img{width:33%;float:right;margin:0 0 10px 12px}
+.npc-intro .npc-quick{clear:both}
+.npc-intro p{font-size:1rem}
+.npc-page .wikitable td,.npc-page .wikitable th{padding:7px}
+.npc-where{grid-template-columns:1fr}
+.npc-quick{gap:6px 10px}
+.npc-quick button{padding:6px;font-size:.92rem}
+.npc-page .npc-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.npc-controls input,.npc-controls select{font-size:16px}
+.npc-page .wikitable{font-size:.88rem}
+}

@@ -295,7 +295,13 @@ function decorate(p,art,chapter){
    $('#ptitle').textContent=window.DE[p.title]
    if(p.parent)$('#pfrom').lastChild.textContent=' / '+window.DE[p.title]
   }
+  if(p.npcTitleDe){
+   $('#ptitle').textContent=p.npcTitleDe
+   $('#ptitle').setAttribute('data-original','')
+   $('#pfrom').lastChild.textContent=' / '+p.npcTitleDe
+  }
   translate(document.body)
+  if(p.npcTitleDe)$('#pfrom').lastChild.textContent=' / '+p.npcTitleDe
   const watch=new MutationObserver(changes=>{
     for(const c of changes)for(const el of c.addedNodes)if(el.nodeType===1)translate(el)
   })

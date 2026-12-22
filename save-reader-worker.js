@@ -1,7 +1,84 @@
 // Read bounded blocks in an isolated worker. No file contents leave this worker.
 'use strict';
 const check = ok => {if(!ok) throw Error('Unsupported world data')};
-async function scan(file, decoder, quests, items) {
+
+// Accept only explicit NPC maps. Bind each field to the same spawn ID and
+// suppress conflicts rather than mixing two instances of one character.
+function npcReader(ids){
+  const found=new Map(), conflict=new Set();
+  function store(globalId,key,value){
+    const id=globalId.split('-')[0].toLowerCase();
+    if(!Object.hasOwn(ids,id))return;
+    const slug=ids[id];
+    if(!found.has(slug))found.set(slug,{owner:globalId,fields:{}});
+    const {owner,fields}=found.get(slug);
+    if(owner!==globalId||key in fields)conflict.add(slug);
+    else fields[key]=value;
+  }
+  function read(key,s,v){
+    if(s.length<8||v.getUint32(0,true)!==0||v.getUint32(4,true)>16384)return;
+    const count=v.getUint32(4,true);
+    if(key==='npcTags'){
+      let cursor=8;
+      const deaths=[];
+      const number=()=>{
+        if(cursor+4>s.length)return -1;
+        cursor+=4;return v.getUint32(cursor-4,true);
+      };
+      const name=()=>{
+        const n=number();
+        if(n<1||n>512||cursor+n>s.length||s[cursor+n-1]!=='\0')return null;
+        cursor+=n;return s.slice(cursor-n,cursor-1);
+      };
+      for(let j=0;j<count;j++){
+        const id=name(),size=number();
+        if(!id||size<0||size>256)return;
+        for(let i=0;i<size;i++){
+          const tag=name();
+          if(!tag)return;
+          if(tag==='State.Dead')deaths.push(id);
+        }
+      }
+      if(cursor===s.length)for(const id of deaths)store(id,'dead',true);
+      return;
+    }
+    const label={npcPoints:'CharacterLocation',npcRoutine:'DailyRoutineClass',npcRelation:'ActivePersonalRelationshipModifiers'}[key];
+    const pattern=new RegExp('([A-Za-z0-9_][A-Za-z0-9_-]{1,200})\\x00'+'\\x'+(label.length+1).toString(16)+'\\x00\\x00\\x00'+label+'\\x00','g');
+    for(const m of s.matchAll(pattern)){
+      const id=m[1],idx=m.index+m[0].length;
+      if(m.index<12||v.getUint32(m.index-4,true)!==id.length+1||!Object.hasOwn(ids,id.split('-')[0].toLowerCase()))continue;
+      if(key==='npcPoints'){
+        const tag='\x0f\0\0\0StructProperty\0\x01\0\0\0\x07\0\0\0Vector\0\x01\0\0\0\x14\0\0\0/Script/CoreUObject\0\0\0\0\0\x18\0\0\0\x08';
+        const start=idx+tag.length;
+        if(!s.startsWith(tag,idx)||!s.startsWith('\x12\0\0\0CharacterRotation\0',start+24))continue;
+        const x=v.getFloat64(start,true),y=v.getFloat64(start+8,true);
+        // Same calibrated projection as gamedata/worldmap.py.
+        const fx=(227583-x)/138.39/1600,fy=(-45351-y)/131.92/900;
+        if(fx>=0&&fx<=1&&fy>=0&&fy<=1)store(id,'point',[fx,fy]);
+      }else if(key==='npcRoutine'){
+        const tag='\x0f\0\0\0ObjectProperty\0\0\0\0\0';
+        const pos=idx+tag.length;
+        if(!s.startsWith(tag,idx)||pos+9>s.length)continue;
+        const n=v.getUint32(pos+5,true);
+        if(n>255||v.getUint32(pos,true)!==n+4||!s.startsWith('\0\x0b\0\0\0AssignedAt\0',pos+8+n))continue;
+        const cls=s.slice(pos+9,pos+8+n).match(/^\/Script\/Angelscript\.(DailyRoutine_\w+)$/);
+        if(cls)store(id,'routine',cls[1]);
+      }else if(key==='npcRelation'){
+        const tag='\x0e\0\0\0ArrayProperty\0\x01\0\0\0\x0f\0\0\0ObjectProperty\0\0\0\0\0';
+        const pos=idx+tag.length;
+        if(!s.startsWith(tag,idx)||pos+9>s.length||v.getUint32(pos+5,true)!==1)continue;
+        const n=v.getUint32(pos,true);
+        if(n>4096||pos+5+n>s.length)continue;
+        const data=s.slice(pos+9,pos+5+n);
+        const rel=data.match(/ERelationship::(Angry|Friendly|Hostile|Enemy|Neutral|Friend)\0\x18\0\0\0TargetCharacterGlobalID\0\x0d\0\0\0NameProperty\0\0\0\0\0\x09\0\0\0\0\x05\0\0\0Hero\0/);
+        if(rel&&data.includes('/Script/Angelscript.ActivePersonalRelationshipModifier_'))store(id,'relationship',rel[1]);
+      }
+    }
+  }
+  return {read,values:()=>Object.fromEntries([...found].filter(([slug])=>!conflict.has(slug)).map(([slug,r])=>[slug,r.fields]))};
+}
+async function scan(file, decoder, quests, items, ids={}) {
+  const npc=npcReader(ids);
   check(file.size <= 64*1024*1024);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const view = new DataView(bytes.buffer);
@@ -26,9 +103,13 @@ async function scan(file, decoder, quests, items) {
   const overlap=16384;
   const windowBytes = new Uint8Array(chunk+overlap);
   const floats = new DataView(windowBytes.buffer);
-  // Copy only the exact Hero effect array, player's inventory and explicit lock set.
+  // Copy only bounded sections needed by the preview.
   // Records may straddle blocks. The trailing overlap lets us find a split property tag.
   const sections=[
+    {key:'npcTags',needle:'LooseTagsByGlobalId\0',sizeAt:142,limit:2097152},
+    {key:'npcPoints',needle:'PositionByGlobalId\0',sizeAt:147,limit:4194304},
+    {key:'npcRoutine',needle:'DailyRoutineByGlobalId\0',sizeAt:155,limit:4194304},
+    {key:'npcRelation',needle:'RelationshipByGlobalId\0',sizeAt:155,limit:2097152},
     {key:'effects',needle:'\x05\0\0\0Hero\0\x0e\0\0\0ActiveEffects\0',sizeAt:148,limit:2097152},
     {key:'inventory',needle:'PlayersSavedData\0',limit:8388608},
     {key:'locks',needle:'/Script/G1R.GothicLockSaveGameData\0',sizeAt:100,limit:1048576}
@@ -107,7 +188,8 @@ async function scan(file, decoder, quests, items) {
     if(!data || start+data.length>total)continue;
     const scope=ascii.decode(data);
     const numbers=new DataView(data.buffer);
-    if(key==='effects'){
+    if(key.startsWith('npc'))npc.read(key,scope,numbers);
+    else if(key==='effects'){
       for(const [,type,id] of scope.matchAll(/Def\0\x0f\0\0\0ObjectProperty\0.{13}\/Script\/Angelscript\.Default__GE_(Guild|Skill)_(\w{1,100})\0/sg)){
         if(type==='Guild')result.guilds.push(id);
         else if(!id.endsWith('_Untrained'))result.skills.push(id);
@@ -134,16 +216,18 @@ async function scan(file, decoder, quests, items) {
       }
     }
   }
+  result.npcs=npc.values();
   return result;
 }
 self.onmessage=async({data:file})=>{
   try {
-    const [module,quests,items] = await Promise.all([
+    const [module,quests,items,ids] = await Promise.all([
       fetch('save-reader.wasm').then(r=>r.arrayBuffer()).then(buf=>WebAssembly.instantiate(buf)),
       fetch('save-reader-quests.json').then(r=>r.json()),
-      fetch('save-reader-items.json').then(r=>r.json())
+      fetch('save-reader-items.json').then(r=>r.json()),
+      fetch('save-reader-npcs.json').then(r=>r.json()).catch(()=>({}))
     ]);
-    self.postMessage(await scan(file,module.instance.exports,quests,items));
+    self.postMessage(await scan(file,module.instance.exports,quests,items,ids));
   } catch {
     self.postMessage({error:true});
   }

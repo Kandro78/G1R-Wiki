@@ -4,16 +4,16 @@ window.ItemPage=(()=>{
  const tr=x=>de?window.DE?.[x]||x:x
  function get(){try{return JSON.parse(sessionStorage.getItem(key))}catch{return null}}
  function clear(){try{sessionStorage.removeItem(key)}catch{}}
- function offer(root,data,pages){
+ function offer(root,data,pages,chapter){
    const b=document.createElement('button')
    b.type='button'
-   b.textContent=t('Use on item pages in this tab','In diesem Tab auf Gegenstandsseiten verwenden')
+   b.textContent=t('Use on item pages in this tab and on NPC pages','In diesem Tab für Gegenstände und Personen verwenden')
    root.append(b)
    b.onclick=()=>{
      const stats=data.stats, inventory=data.inventory.map(({slug,count,slot})=>({slug,count,slot,info:slot==='MainContainer'||slot==='Pouch'||slot==='QuickItems'?undefined:pages.get(slug)?.info}))
      try{
-       sessionStorage.setItem(key,JSON.stringify({stats,inventory,completed:data.completed,locks:data.locks}))
-       b.textContent=t('Clear item preview','Vorschau löschen')
+       sessionStorage.setItem(key,JSON.stringify({stats,inventory,completed:data.completed,locks:data.locks,chapter,started:data.started,failed:data.failed,skills:data.skills,guilds:data.guilds,npcs:data.npcs}))
+       b.textContent=t('Clear item and NPC preview','Vorschau löschen')
        b.onclick=()=>{clear();b.remove();offer(root,data,pages)}
      }catch{b.textContent=t('Tab storage unavailable','Sitzungsspeicher nicht verfügbar')}
    }
@@ -68,7 +68,7 @@ window.ItemPage=(()=>{
    }
    for(const el of art.querySelectorAll('[data-lock]'))if(data.locks.includes(el.dataset.lock))el.append(t(' (unlocked)',' (entriegelt)'))
    const remove=document.createElement('button')
-   remove.type='button';remove.textContent=t('Clear item preview','Vorschau löschen')
+   remove.type='button';remove.textContent=t('Clear item and NPC preview','Vorschau löschen')
    remove.onclick=()=>{clear();location.reload()}
    dest.append(remove)
  }

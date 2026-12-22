@@ -1,0 +1,334 @@
+// Shared by the static route generator and the browser. Save previews run only in mount().
+function npcView(W,de,dict){
+const by=Object.fromEntries(W.pages.map(p=>[p.slug,p])),base=de?'de/':'',t=(en,ger)=>de?ger:en
+const words={Dialogue:'Gespräch','Quest giver':'Auftraggeber',Merchant:'Händler',Teacher:'Lehrer',Guard:'Wache',Blacksmith:'Schmied',Companion:'Begleiter',Arena:'Arena',Leader:'Anführer',Alchemist:'Alchemist',Hunter:'Jäger',Outsiders:'Außenseiter',Level:'Stufe',Health:'Lebensenergie','Defeat XP':'EP für Sieg','Execution XP':'EP für Hinrichtung',Melee:'Nahkampf',Ranged:'Fernkampf',Torch:'Fackel',Giver:'Auftraggeber',Participant:'Beteiligt',Reward:'Belohnung',Failure:'Scheitert beim Tod dieser Person',Friend:'Freund',Friendly:'Freundlich',Angry:'Verärgert',Enemy:'Feind',Neutral:'Neutral',Hostile:'Feindselig',Diving:'Tauchen',Fists:'Faustkampf',Acrobatics:'Akrobatik',Climbing:'Klettern',Pickpocketing:'Taschendiebstahl',Lockpicking:'Schlösser knacken','One Handed':'Einhand','Two Handed':'Zweihand','Orc Weapons':'Orkwaffen',Bow:'Bogen',Crossbow:'Armbrust',Orcish:'Orkisch','Novice Magician':'Magie für Anfänger','Extract Claw':'Krallen ziehen','Take Skin':'Häuten','Extract Teeth':'Zähne ziehen','Take Fur':'Felle abziehen','Take Plates':'Panzerplatten nehmen','Extract Secretion':'Sekret entnehmen','Take Ulu-Mulu':'Ulu-Mulu nehmen','Take Shark Skin':'Sumpfhaie häuten','Extract Spine':'Stacheln ziehen','Take Skull Armor':'Schädelpanzer nehmen','Take Scutes':'Schuppen nehmen','Extract Organ':'Organe entnehmen','Scavenger Riding':'Scavenger reiten'}
+;['First','Second','Third','Fourth','Fifth','Sixth'].forEach((v,i)=>words[v+' Circle of Magic']=(i+1)+'. Kreis der Magie')
+const tr=x=>de?words[x]||dict[x]||x:x
+const e=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const val=(r,k)=>de&&r[k+'De']||r[k]
+const skill=x=>{const [key,rank]=x.split(' (');return tr(key)+(rank?' ('+t(rank,rank==='Master)'?'Meister)':'Geübt)'):'')}
+const title=p=>de&&p.npcTitleDe||p.title
+const rank=a=>({None:'Unaffiliated','Woman slave':'Captive','Sklavin':'Gefangene','Keine':'Gildenlos'}[val(a,'guild')]||val(a,'guild'))
+const link=(s,label,query='')=>by[s]?`<a href="${base+by[s].route+query}">${e(label|| (by[s].parent==='characters'?title(by[s]):tr(by[s].title)))}</a>`:e(label||s)
+const table=(heads,rows)=>`<div class="table-wrap"><table class="wikitable"><thead><tr>${heads.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(a=>'<tr>'+a.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`
+const note=s=>'<p class="npc-note">'+s+'</p>'
+const option=(v,x)=>`<option value="${e(v)}">${e(x)}</option>`
+const select=(id,label,pairs)=>`<label>${label}<select id="${id}">${pairs.map(([v,x])=>option(v,x)).join('')}</select></label>`
+const chapterOptions=Array.from({length:6},(_,i)=>[i+1,t('Chapter ','Kapitel ')+(i+1)])
+const search=(id,label)=>`<label>${label}<input type="search" id="${id}" autocomplete="off"></label>`
+const tags=a=>'<div class="npc-tags">'+a.map(x=>'<span>'+e(x)+'</span>').join('')+'</div>'
+const badges=p=>tags([tr(p.info.Camp),...p.npc.roles.map(tr)])
+const stats=obj=>'<dl class="facts">'+Object.entries(obj).map(([k,v])=>`<div><dt>${e(tr(k))}</dt><dd>${e(v)}</dd></div>`).join('')+'</dl>'
+const loc=(r)=>val(r,'place')
+const current=(rows,time)=>rows.filter(r=>r.time<=time).at(-1)||rows.at(-1)
+const map=(slug,xy,saved=false)=>'map.html?pin='+slug+(de?'&amp;lang=de':'')+(saved?'#saved':xy?'#spot='+xy.join(','):'')
+const position=(s,r)=>r.xy?`<a href="${map(s,r.xy)}">${e(loc(r))} ↗</a>`:e(loc(r))
+function day(p,sched,time='12:00',rain=false){
+ const rows=rain&&sched.rainRows||sched.rows,r=current(rows,time)
+ const xy=r.xy
+ return `<div class="npc-where"><div><strong>${time} · ${e(val(r,'activity'))}</strong><p>${position(p.slug,r)}</p>${sched.trigger?note(t('Script context','Skriptbezug')+' · '+e(val(sched,'trigger'))):''}</div>${xy?`<a class="minimap" href="${map(p.slug,xy)}"><img src="img/worldmap.webp" alt="${t('Open map','Karte öffnen')}"><i style="left:${xy[0]*100}%;top:${xy[1]*100}%"></i></a>`:''}</div>`+
+ table([t('From','Ab'),t('Activity','Tätigkeit'),t('Location','Ort')],rows.map(x=>[x===r?'<strong aria-current="time">'+x.time+'</strong>':x.time,e(val(x,'activity')),position(p.slug,x)]))
+}
+function rules(p,l){
+ const s=p.slug
+ if(s==='diego')return t('Ask Diego about teachers and hear his advice about Fingers, or reach chapter 2.','Frage Diego nach Lehrern und höre seinen Rat zu Fingers an. Ab Kapitel 2 entfällt das Gespräch.')
+ if(s==='fingers')return (l.name.startsWith('Lock')?t('Ask Diego about teachers, then speak to Fingers before joining a camp. ','Frage Diego nach Lehrern und sprich vor dem Lagerbeitritt mit Fingers. '):'')+t('Once Fingers agrees to train you, return before chapter 4.','Nach seiner Zusage kannst du bis Ende Kapitel 3 zurückkehren.')
+ if(s==='chokta')return l.name.includes('Master')?t('Defeat the arena fire lizards. Three provocations block this lesson.','Besiege die Feuerwarane der Arena. Drei Provokationen sperren diese Lektion.'):t('Defeat the arena biters without angering Chokta.','Besiege die Beißer der Arena, ohne Chokta zu verärgern.')
+ if(s==='scorpio'&&l.name.includes('Crossbow'))return t('Guards in chapters 2 and 3.','Gardisten in Kapitel 2 und 3.')+'<details><summary>'+t('Other route','Weitere Möglichkeit')+'</summary>'+t('Also available after the death of the Fire Mages.','Auch nach dem Tod der Feuermagier möglich.')+'</details>'
+ if(s==='baal-cadar'&&l.attr)return t('Join the Swamp Camp or get Baal Cadar to respond to you.','Schließe dich dem Sumpflager an oder bringe Baal Cadar dazu, mit dir zu sprechen.')
+ if(s==='lares'&&l.attr)return t('During admission while unaffiliated, or as a New Camp member.','Während der Aufnahme ohne Lagerzugehörigkeit oder als Mitglied des Neuen Lagers.')
+ if(s==='darrion'&&l.requires[0]?.startsWith('either'))return t('Swamp Camp members from chapter 2, others from chapter 3.','Für Mitglieder des Sumpflagers ab Kapitel 2, sonst ab Kapitel 3.')
+ const more={cavalorn:t('Bring 3 lizard bone scutes','Bringe 3 Knochenschuppen von Echsen mit'),cohsel:t('Wait at least one day after preparation','Warte nach der Vorbereitung mindestens einen Tag'),stone:t('Unavailable during his alternate duty','Während seines Sondereinsatzes nicht verfügbar'),'cor-angar':t('Defeat Gor Na Dun','Besiege Gor Na Dun')}
+ return l.requires.map(cond=>cond.split('; ').map(x=>{
+   if(x==='plus other story conditions')return more[s]||t('First circle must still be unlearned','Der erste Kreis darf noch nicht erlernt sein')
+   const m=x.match(/\]\((quest-[\w-]+).md\)/)
+   if(m){
+     const q=link(m[1])
+     if(x.startsWith('until'))return t('Before starting ','Vor Beginn von ')+q
+     if(x.startsWith('after'))return t('After completing ','Nach Abschluss von ')+q
+     if(x.startsWith('not while'))return t('Unavailable during ','Gesperrt während ')+q
+     return t('During a step of ','Während eines Abschnitts von ')+q
+   }
+   if(x.startsWith('after learning '))return t('Learn first · ','Zuvor lernen · ')+e(skill(x.slice(15)))
+   if(x==='until chapter 3')return t('Through chapter 3','Bis Ende Kapitel 3')
+   if(!de)return e(x[0].toUpperCase()+x.slice(1))
+   return e(({'Guards only':'Nur Gardisten','Water Mages only':'Nur Wassermagier','Fire Mages only':'Nur Feuermagier','Swamp Camp members only':'Nur Mitglieder des Sumpflagers','New Camp members only':'Nur Mitglieder des Neuen Lagers','chapters 2 to 3':'Kapitel 2 bis 3'})[x]||x.replace('from chapter','Ab Kapitel'))
+ }).join(' · ')).join('<br>')
+}
+function goods(p,state={},save){
+ const {chapter='all',mode='sum',diff=1,category='',q='',sort='name'}=state
+ const rows=new Map()
+ for(const [s,ch,...rest] of p.npc.stock){
+   if(chapter==='event'?ch!==0:chapter!=='all'&&(!ch||(mode==='sum'?ch>+chapter:ch!==+chapter)))continue
+   const id=chapter==='all'?s+'-'+ch:s
+   const row=rows.get(id)||{s,ch,count:0,value:rest[3],damage:rest[4],requires:rest[5]}
+   row.count+=rest[diff];rows.set(id,row)
+ }
+ const ore=[...rows.values()].filter(r=>r.s==='item-ore-nugget')
+ const list=[...rows.values()].filter(({s})=>s!=='item-ore-nugget'&&(!category||by[s].info.Category===category)&&[by[s].title,by[s].de].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ const num=x=>Number(x.match(/\d+/)?.[0]||0)
+ list.sort((a,b)=>(chapter==='all'?(a.ch||9)-(b.ch||9):0)||(sort==='name'?0:num(b[sort])-num(a[sort]))||tr(by[a.s].title).localeCompare(tr(by[b.s].title)))
+ const ch=x=>x||t('Orc enclave battle','Kampf in der Orkenklave')
+ const price=ore.map(r=>(chapter==='all'?ch(r.ch)+' · ':'')+r.count).join(' / ')
+ return note(t('Merchant ore','Erz des Händlers')+' · '+(price||t('No entry','Keine Angabe'))+' &nbsp; | &nbsp; '+list.length+t(' stock entries',' Warenposten'))+
+ table([...(chapter==='all'?[t('Chapter','Kapitel')]:[]),t('Item','Gegenstand'),t('Qty','Anzahl'),tr('Value'),tr('Damage'),tr('Requires'),...(save?[t('Owned','Besitz')]:[])],list.map(r=>[
+ ...(chapter==='all'?[ch(r.ch)]:[]),`${by[r.s].icon?'<img class="ico" loading="lazy" src="'+by[r.s].icon+'" alt="">':''} ${link(r.s)}`,r.count,e(tr(r.value)),e(tr(r.damage)),e(tr(r.requires)),...(save?[held(save,r.s)]:[])]))
+}
+const held=(save,s)=>save.inventory.reduce((n,x)=>n+(x.slug===s?x.count:0),0)
+function shop(p){
+ const cats=[...new Set(p.npc.stock.filter(a=>a[0]!=='item-ore-nugget').map(a=>by[a[0]].info.Category))].sort()
+ return `<div class="npc-controls" id="shop-controls">${search('shop-q',t('Find an item','Ware suchen'))}
+ ${select('shop-category',tr('Category'),[['',t('All categories','Alle Kategorien')],...cats.map(v=>[v,tr(v)])])}
+ ${select('shop-chapter',t('Stock period','Zeitraum'),[['all',t('All additions','Alle Zugänge')],...chapterOptions,...(p.npc.stock.some(a=>!a[1])?[['event',t('Orc enclave battle','Kampf in der Orkenklave')]]:[])])}
+ ${select('shop-mode',t('Quantities','Mengen'),[['sum',t('Through chapter','Bis zum Kapitel')],['new',t('Added this chapter','Neu im Kapitel')]])}
+ ${select('shop-diff',t('Difficulty','Schwierigkeit'),[[1,'Gothic'],[0,t('Novice','Anfänger')],[2,t('Hard','Schwer')]])}
+ ${select('shop-sort',t('Sort by','Sortieren nach'),[['name',t('Name','Name')],['value',tr('Value')],['damage',tr('Damage')],['requires',tr('Requires')]])}</div>
+ ${note(t('Quantities are scripted additions. Totals exclude purchases and restocks. Values are base ore values. Restock timing is unverified.','Die Mengen stammen aus den Skripten. Summen berücksichtigen weder Käufe noch Nachschub. Angegeben ist der Grundwert in Erz. Der Zeitpunkt der Auffüllung ist unbestätigt.'))}
+ <p>${link('characters',t('Compare merchants','Händler vergleichen'),'?role=Merchant')}</p><div id="shop-results">${goods(p)}</div>`
+}
+
+function profile(p){
+ const g=p.npc,c=de?{...p.combat,...p.combat.de}:p.combat
+ const jumps=[]
+ function section(id,title,html){
+   jumps.push([id,title])
+   return `<section class="npc-section" id="${id}"><h2>${title}</h2>${html}</section>`
+ }
+ const list=arr=>'<ul>'+arr.map(x=>'<li>'+x+'</li>').join('')+'</ul>'
+ const item=([s,n,label])=>n+' × '+link(s,s?'':label)
+ const qlink=(q,html)=>`<div class="npc-q" data-q="${q}" data-ch="${+by[q].info.Chapter||0}">${link(q)} ${html}<small></small></div>`
+ const quests=Object.entries(g.quests).map(([q,a])=>{
+   const ch=by[q].info.Chapter
+   return qlink(q,[ch?t('Chapter ','Kapitel ')+ch:'',a.filter(x=>x!=='Failure').map(tr).join(', ')].filter(Boolean).join(' · ')+(a.includes('Failure')?' <details><summary>'+t('Failure condition','Grund für Fehlschlag')+'</summary>'+tr('Failure')+'</details>':''))
+ }).join('')
+ let content=section('where',t('Where to find '+p.title,'Aufenthaltsort'),`<div class="npc-controls">
+ ${select('npc-routine',t('Routine','Tagesablauf'),p.routines.map((r,i)=>[i,val(r,'name')]))}
+ <label id="npc-weather"><input type="checkbox" id="npc-rain"> ${t('Rain','Regen')}</label></div>
+ <div class="npc-hours"><label for="npc-hour">${t('Time','Uhrzeit')}</label><input id="npc-hour" type="range" min="0" max="1439" step="1" value="720"><output id="npc-time">12:00</output></div>
+ <div class="npc-quick">${[6,12,18,23].map((h,i)=>`<button data-hour="${h}">${t(['Morning','Noon','Evening','Night'][i],['Morgens','Mittags','Abends','Nachts'][i])}</button>`).join('')}</div>
+ <div id="npc-day">${day(p,p.routines[0])}</div>
+ ${note(t('Times refer to scheduled activities. Travel, weather and quests can move a character. Alternate routines may reveal story events.','Die Zeiten richten sich nach dem Tagesablauf. Wege, Wetter und Quests können den Standort ändern. Andere Abläufe können die Handlung verraten.'))}`)
+ if(quests||g.rewards.length){
+   const gifts=g.rewards.map(([s,n,q])=>q?qlink(q,' · '+item([s,n])):'<div>'+item([s,n])+'</div>').join('')
+   content+=section('quests-npc',t('Quests and dialogue','Quests und Gespräche'),quests+(gifts?'<details><summary>'+t('Possible dialogue rewards','Mögliche Gesprächsbelohnungen')+'</summary>'+gifts+'</details>':''))
+ }
+ if(g.lessons.length)content+=section('training',t('Training','Unterricht'),table([t('Skill','Talent'),'LP',t('Ore','Erz'),t('Access','Zugang')],g.lessons.map((l,i)=>[e(skill(l.name))+`<small data-lesson="${i}"></small>`,l.lp+(l.attr?t(' per point',' je Punkt'):''),l.ore,(l.attr?t('1 or 5 points, up to 100. ','1 oder 5 Punkte, bis 100. '):'')+rules(p,l)]))+link('teachers',t('All teachers','Alle Lehrer')))
+ if(g.stock.length)content+=section('trade',t('Trade goods','Handelswaren'),shop(p))
+ content+=section('combat',t('Combat','Kampf'),stats(c.stats)+note(t('Starting values. XP bounties are script settings. An actual award depends on the encounter.','Anfangswerte. EP sind Skriptwerte. Die tatsächliche Belohnung hängt von der Begegnung ab.'))+
+ (c.flags.length?'<p>'+t('Protected against death at the start of the game.','Zu Spielbeginn vor dem Tod geschützt.')+'</p>':'')+
+ '<h3>'+t('Resistances','Widerstände')+'</h3>'+stats(c.res)+(Object.keys(c.skills).length?'<h3>'+t('Skills','Talente')+'</h3>'+stats(c.skills):'')+
+ (c.personality?note(t('AI profile','KI-Profil')+' · '+e(c.personality)):''))
+ const gear=c.gear.map(([slot,...a])=>e(tr(slot))+' · '+item(a))
+ if(c.outfit)gear.push(t('Appearance','Aussehen')+' · '+e(c.outfit))
+ if(gear.length||c.inventory.length||c.pouch.length){
+   const questItems=[...c.inventory,...c.pouch].filter(([s])=>by[s]?.info.Category==='Quest items')
+   content+=section('equipment',t('Equipment and inventory','Ausrüstung und Inventar'),
+    note(t('Starting records include appearance and NPC supplies. Availability as loot can differ.','Anfangsdaten enthalten auch Aussehen und Vorräte. Die tatsächliche Beute kann abweichen.'))+
+    (gear.length?list(gear):'')+(c.inventory.length?'<h3>'+t('Inventory','Inventar')+'</h3>'+list(c.inventory.map(item)):'')+
+    (questItems.length?'<h3>'+t('Quest items','Questgegenstände')+'</h3>'+list(questItems.map(item)):'')+
+    (c.pouch.length?'<h3>'+t('Pouch','Beutel')+'</h3>'+list(c.pouch.map(item))+
+    '<details><summary>'+t('Pickpocketing','Taschendiebstahl')+'</summary>'+note(t('Potential targets only. The human ability checks sight within 500 game units at a 90° detection angle, with a minimum sight time of one second. Success rates are unconfirmed.','Mögliche Beute. Die Fähigkeit für Menschen prüft Sichtkontakt innerhalb von 500 Spieleinheiten bei einem Erkennungswinkel von 90° und mindestens einer Sekunde Sichtkontakt. Erfolgschancen sind unbestätigt.'))+link('characters',t('Find a teacher','Lehrer suchen'),'?skill=Pickpocketing')+'</details>':''))
+ }
+ const card=p.md.match(/<ul class="gallery card"[^>]*>.*?<\/ul>/)?.[0]||''
+ content+=section('story-notes',t('Story and glossary','Geschichte und Glossar'),'<details><summary>'+t('Reveal journal entries and the complete glossary card','Tagebucheinträge und vollständige Glossarkarte anzeigen')+'</summary>'+g.notes.map(x=>'<p>'+e(de&&Object.hasOwn(dict,x)?dict[x]:x)+'</p>').join('')+card+'</details>')
+ if(g.related.length)content+=section('related-people',t('Related characters','Weitere Personen'),g.related.map(s=>link(s)).join(' · '))
+ return `<div class="npc-page" data-original><div class="npc-intro"><img src="${e(p.icon)}" tabindex="0" data-cap="${e(title(p))}" alt="${e(title(p))}"><div><div class="crest">${e(rank(c))}</div>${badges(p)}<p>${e(val(g,'bio'))}</p>
+ <div class="npc-quick"><button id="npc-compare">${t('Compare','Vergleichen')}</button>${link('characters',t('View comparison','Vergleich öffnen'),'#npc-comparison')} <a href="${base||'./'}#save">${t('Read a save','Spielstand lesen')}</a></div></div></div><div id="npc-preview"></div>
+ <nav class="npc-jumps">${jumps.map(([id,n])=>`<a href="${base+p.route}#${id}">${n}</a>`).join('')}</nav>${content}</div>`
+}
+const compact=p=>({noon:current(p.routines[0].rows,"12:00").place,noonDe:current(p.routines[0].rows,"12:00").placeDe,slug:p.slug,guild:p.combat.guild,guildDe:p.combat.de.guild,stats:p.combat.stats,res:p.combat.res,roles:p.npc.roles,lessons:p.npc.lessons.map(l=>l.name),stock:p.npc.stock.map(([s,ch,...n])=>[s,ch,...n.slice(0,3)]),quests:Object.keys(p.npc.quests),places:[...new Set(p.routines[0].rows.map(r=>r.place))],placesDe:[...new Set(p.routines[0].rows.map(r=>r.placeDe))]})
+function directory(people){
+ const choices=(fn,format=tr)=>[['',t('All','Alle')],...[...new Set(people.flatMap(fn))].filter(Boolean).map(x=>[x,format(x)]).sort((a,b)=>a[1].localeCompare(b[1]))]
+ const cards=people.map(a=>{
+   const p=by[a.slug]
+   return `<section data-person="${p.slug}"><a href="${base+p.route}"><img src="${e(p.icon)}" alt="" loading="lazy"><strong>${e(title(p))}</strong></a><small>${e(tr(p.info.Camp))} · ${e(rank(a))}</small>${tags(a.roles.map(tr))}<label><input type="checkbox" data-vs="${p.slug}"> ${t('Compare','Vergleichen')}</label></section>`
+ }).join('')
+ return `<div class="npc-page" data-original><div class="npc-controls" id="npc-filter">
+ ${search('person-name',t('Name','Name'))}${select('person-camp',t('Camp','Lager'),choices(a=>by[a.slug].info.Camp))}
+ ${select('person-guild',t('Guild','Gilde'),choices(a=>rank(a),x=>x))}
+ ${select('person-role',t('Role','Rolle'),choices(a=>a.roles))}
+ ${select('person-skill',t('Teaches','Unterrichtet'),choices(a=>a.lessons,skill))}
+ ${search('person-item',t('Sells item','Verkauft Gegenstand'))}
+ ${select('person-location',t('Starting locations','Anfangsorte'),choices(a=>val(a,'places'),x=>x))}
+ ${select('person-ch',t('Quest or stock chapter','Quest- oder Handelskapitel'),[['',t('All','Alle')],...chapterOptions])}
+ <button id="person-reset">${t('Reset','Zurücksetzen')}</button></div><div class="npc-quick"><output id="npc-count"></output><a id="npc-map" href="map.html">${t('Map starting locations at noon','Anfangsorte mittags auf der Karte')}</a></div>
+ <section id="npc-comparison"></section><div id="merchant-match"></div><div class="npc-grid">${cards}</div></div>`
+}
+
+function mount(p,art){
+ const $=s=>art.querySelector(s),all=s=>[...art.querySelectorAll(s)]
+ const save=window.ItemPage.get(),limit=document.querySelector('#chapter')?.selectedIndex||0
+ const params=new URLSearchParams(location.search)
+ const key='g1r.npcCompare'
+ let chosen=new Set()
+ try{chosen=new Set(JSON.parse(localStorage.getItem(key)||'[]').filter(s=>by[s]?.parent==='characters'))}catch{}
+ function toggle(s){
+   if(chosen.has(s))chosen.delete(s);else chosen.add(s)
+   try{localStorage.setItem(key,JSON.stringify([...chosen]))}catch{alert(t('Storage unavailable','Speicher nicht verfügbar'))}
+ }
+ if(p.slug==='characters'){
+   const people=W.people
+   if(save?.npcs){
+     for(const a of people){
+       const entry=save.npcs[a.slug]
+       if(!entry)continue
+       const card=$('[data-person="'+a.slug+'"]')
+       const badge=document.createElement('small')
+       if(entry.dead)badge.textContent=t('Recorded dead','Als verstorben erfasst')
+       else if(entry.point){
+         const anchor=document.createElement('a')
+         anchor.href='map.html?pin='+a.slug+(de?'&lang=de':'')+'#saved'
+         anchor.textContent=t('Saved position','Gespeicherte Position')
+         badge.append(anchor)
+       }
+       card.querySelector('label').before(badge)
+     }
+     const remove=document.createElement('button')
+     remove.textContent=t('Clear preview','Vorschau löschen')
+     remove.onclick=()=>{window.ItemPage.clear();location.reload()}
+     $('#npc-map').after(remove)
+   }
+   const set=(id,x)=>{const a=$('#person-'+id);if(x&&[...a.options].some(o=>o.value===x))a.value=x}
+   set('role',params.get('role'))
+   set('skill',[...$('#person-skill').options].find(o=>params.has('skill')&&o.value.startsWith(params.get('skill')))?.value)
+   const controls=$('#npc-filter'),get=k=>$('#person-'+k).value
+   const compare=()=>{
+     const group=people.filter(a=>chosen.has(a.slug))
+     const merchants=group.filter(a=>a.stock.length)
+     const rows=[]
+     if(group.length){
+       for(const field of ['stats','res'])for(const stat of Object.keys(group[0][field]))rows.push([e(tr(stat)),...group.map(a=>a[field][stat])])
+       rows.push([t('Starting location at noon','Anfangsort mittags'),...group.map(a=>e(val(a,'noon')))])
+       rows.push([t('Trader ore at start (Gothic)','Händlererz zu Beginn (Gothic)'),...group.map(a=>a.stock.find(([s,ch])=>s==='item-ore-nugget'&&ch===1)?.[3]??'')])
+     }
+     $('#npc-comparison').innerHTML=group.length?'<h2>'+t('Comparison','Vergleich')+'</h2>'+table([t('Stat','Wert'),...group.map(a=>link(a.slug)+` <button data-drop="${a.slug}" aria-label="${t('Remove','Entfernen')} ${e(by[a.slug].title)}">×</button>`)],rows):''
+     if(merchants.length>=2){
+       const allItems=[...new Set(merchants.flatMap(a=>a.stock.map(r=>r[0])))].filter(s=>s!=='item-ore-nugget')
+       const chapter=Math.min(+get('ch')||6,limit||6)
+       const q=get('item').toLowerCase().trim()
+       const stockRows=allItems.filter(s=>[by[s].title,by[s].de].join(' ').toLowerCase().includes(q)).sort((a,b)=>tr(by[a].title).localeCompare(tr(by[b].title))).map(s=>[link(s),...merchants.map(a=>a.stock.filter(r=>r[0]===s&&r[1]>0&&r[1]<=chapter).reduce((n,r)=>n+r[3],0))]).filter(r=>r.slice(1).some(Boolean))
+       $('#npc-comparison').insertAdjacentHTML('beforeend','<details id="npc-traders"><summary>'+t('Compare cumulative Gothic stock through chapter ','Gesamtangebot auf Gothic bis Kapitel ')+chapter+' ('+stockRows.length+')</summary>'+table([t('Item','Gegenstand'),...merchants.map(a=>link(a.slug))],stockRows)+'</details>')
+     }
+     all('[data-vs]').forEach(x=>x.checked=chosen.has(x.dataset.vs))
+   }
+   function filter(){
+     const q=get('name').trim().toLowerCase(),item=get('item').trim().toLowerCase(),ch=+get('ch'),matches=[],wares=[]
+     for(const a of people){
+       const p=by[a.slug],stock=a.stock.filter(([s,c])=>s!=='item-ore-nugget'&&(!ch||c===ch)&&(!limit||c>0&&c<=limit)&&[by[s].title,by[s].de].join(' ').toLowerCase().includes(item))
+       const ok=(!q||[p.title,p.npcTitleDe].join(' ').toLowerCase().includes(q))&&(!get('camp')||p.info.Camp===get('camp'))&&(!get('guild')||rank(a)===get('guild'))&&(!get('role')||a.roles.includes(get('role')))&&(!get('skill')||a.lessons.includes(get('skill')))&&(!get('location')||val(a,'places').includes(get('location')))&&(!item||stock.length)&&(!ch||stock.length||a.quests.some(s=>+by[s].info.Chapter===ch&&(!limit||ch<=limit)))
+       $('[data-person="'+a.slug+'"]').hidden=!ok
+       if(ok){
+         matches.push(a.slug)
+         if(item)for(const [s,n,easy,regular,hard] of stock)wares.push([link(a.slug),link(s),n||t('Orc enclave battle','Kampf in der Orkenklave'),easy,regular,hard])
+       }
+     }
+     $('#npc-count').textContent=matches.length+' / '+people.length
+     $('#npc-map').hidden=!matches.length
+     $('#npc-map').href='map.html?'+matches.map(s=>'pin='+s).join('&')+(de?'&lang=de':'')
+     $('#merchant-match').innerHTML=wares.length?table([t('Merchant','Händler'),t('Item','Gegenstand'),t('Chapter','Kapitel'),t('Novice','Anfänger'),'Gothic',t('Hard','Schwer')],wares):''
+   }
+   $('#person-reset').onclick=()=>{controls.querySelectorAll('input,select').forEach(x=>x.value='');filter();compare()}
+   controls.oninput=()=>{filter();compare()}
+   art.addEventListener('change',ev=>{if(ev.target.dataset.vs){toggle(ev.target.dataset.vs);compare()}})
+   art.addEventListener('click',ev=>{if(ev.target.dataset.drop){toggle(ev.target.dataset.drop);compare()}})
+   compare();filter()
+   if(location.hash==='#npc-comparison')$('#npc-comparison').scrollIntoView()
+   return
+ }
+ const g=p.npc,saved=save?.npcs?.[p.slug],comparison=$('#npc-compare')
+ function sync(){
+   comparison.textContent=chosen.has(p.slug)?t('Remove from comparison','Aus Vergleich entfernen'):t('Add to comparison','Zum Vergleich hinzufügen')
+   comparison.setAttribute('aria-pressed',String(chosen.has(p.slug)))
+ }
+ comparison.onclick=()=>{toggle(p.slug);sync()};sync()
+ const index=$('#npc-routine'),hour=$('#npc-hour'),rain=$('#npc-rain')
+ const matched=saved&&!saved.dead?p.routines.findIndex(r=>r.id===saved.routine):-1
+ if(matched>=0)index.value=matched
+ if(p.routines.length===1)index.parentElement.hidden=true
+ if(p.routines.length>1&&p.routines.some(r=>r.trigger==='Trigger unconfirmed')){
+   index.insertAdjacentHTML('afterend','<small>'+t('Some switches have no confirmed trigger.','Bei einigen Wechseln ist der Auslöser unklar.')+'</small>')
+ }
+ if(limit&&p.routines.length>1){
+   const reveal=document.createElement('button')
+   reveal.textContent=t('Reveal story routines','Weitere Tagesabläufe zeigen')
+   index.hidden=true
+   index.after(reveal)
+   reveal.onclick=()=>{index.hidden=false;reveal.remove();if(matched>=0){index.value=matched;update()}}
+   index.value=0
+ }
+ function update(){
+   const sched=p.routines[+index.value]
+   $('#npc-weather').hidden=!sched.rainRows
+   const time=[Math.floor(hour.value/60),hour.value%60].map(n=>String(n).padStart(2,'0')).join(':')
+   $('#npc-time').textContent=time
+   $('#npc-day').innerHTML=day(p,sched,time,rain.checked)
+ }
+ index.onchange=rain.onchange=hour.oninput=update
+ all('[data-hour]').forEach(btn=>btn.onclick=()=>{hour.value=btn.dataset.hour*60;update()})
+ update()
+ for(const x of all('[data-q]')){
+   if(limit&&+x.dataset.ch>limit){x.remove();continue}
+   const q=x.dataset.q
+   if(save)x.querySelector('small').textContent=save.completed.includes(q)?t('Completed','Abgeschlossen'):save.failed?.includes(q)?t('Failed','Gescheitert'):save.started?.includes(q)?t('Started','Begonnen'):''
+ }
+ all('#quests-npc details').forEach(d=>{if(d.children.length===1&&d.firstElementChild.tagName==='SUMMARY'&&!d.textContent.replace(d.firstElementChild.textContent,'').trim())d.remove()})
+ if(limit&&!$('#quests-npc .npc-q')&&$('#quests-npc'))$('#quests-npc').insertAdjacentHTML('beforeend',note(t('Chapter filter active','Kapitelfilter aktiv')))
+ if(g.stock.length){
+   const form=$('#shop-controls'),read=k=>$('#shop-'+k).value
+   const period=$('#shop-chapter')
+   if(limit)for(const o of [...period.options])if(o.value==='all'||o.value==='event'||+o.value>limit)o.remove()
+   if(save?.chapter||limit)period.value=String(Math.min(save?.chapter||6,limit||6))
+   const refresh=()=>{
+     $('#shop-mode').disabled=['all','event'].includes(period.value)
+     $('#shop-results').innerHTML=goods(p,{chapter:period.value,mode:read('mode'),diff:+read('diff'),category:read('category'),q:read('q'),sort:read('sort')},save)
+   }
+   form.oninput=refresh;refresh()
+ }
+ if(limit){
+   all('#training a').forEach(a=>{const q=W.pages.find(x=>a.getAttribute('href')===base+x.route);if(+q?.info.Chapter>limit)a.replaceWith(t('later quest','spätere Quest'))})
+ }
+ if(save){
+   const box=$('#npc-preview'),ore=held(save,'item-ore-nugget'),lp=save.stats.SkillPoints
+   const text=[t('Save preview','Spielstand')+(save.chapter?t(' · Chapter ',' · Kapitel ')+save.chapter:'')]
+   if(saved?.dead)text.push(t('Recorded dead','Als verstorben erfasst'))
+   else if(saved?.point)text.push(`<a href="${map(p.slug,null,true)}">${t('Saved position','Gespeicherte Position')}</a>`)
+   if(matched>=0&&!limit)text.push(t('Saved routine','Gespeicherter Ablauf')+' · '+e(val(p.routines[matched],'name')))
+   if(saved?.relationship)text.push(t('Personal attitude toward hero','Persönliche Haltung zum Helden')+' · '+e(tr(saved.relationship)))
+   if(!saved)text.push(t('No matching NPC record','Kein passender Personeneintrag'))
+   if(g.lessons.length||g.stock.length)text.push((lp!=null?lp+' LP · ':'')+ore+t(' ore matched',' Erz gefunden'))
+   box.innerHTML=text.join(' · ')+' <button>'+t('Clear preview','Vorschau löschen')+'</button>'
+   box.querySelector('button').onclick=()=>{window.ItemPage.clear();location.reload()}
+   for(const el of all('[data-lesson]')){
+     const l=g.lessons[+el.dataset.lesson],messages=[],ch=save.chapter
+     if(saved?.dead){el.textContent=t('Recorded dead','Als verstorben erfasst');continue}
+     if(l.skill&&save.skills?.includes(l.skill)){el.textContent=t('Learned','Erlernt');continue}
+     const attr=save.stats[l.name.replace(' ','')]
+     if(l.attr&&attr>=100){el.textContent=t('At limit','Grenze erreicht');continue}
+     const req=l.requires.join(' ')
+     if(ch&&(ch>3&&(/until chapter 3|^chapters 2 to 3/.test(req)&&!req.startsWith('either'))||ch<2&&req.startsWith('chapters 2 to 3')||ch<+req.match(/^from chapter (\d)/)?.[1]))messages.push(t('Outside training chapters','Außerhalb der Lehrzeit'))
+     const need=req.match(/after .*?\]\((quest-[\w-]+).md\) is done/)
+     if(need&&!save.completed.includes(need[1]))messages.push(t('Completion unconfirmed','Abschluss unbestätigt'))
+     const guild=req.startsWith('either')?null:req.match(/(Guards|Fire Mages|Water Mages|Swamp Camp members|New Camp members) only/)
+     if(guild&&save.guilds?.length&&!save.guilds.some(x=>x.includes(guild[1].replace(' members','').replace(' ','').replace(/s$/,''))))messages.push(t('Guild not matched','Gilde nicht gefunden'))
+     if(lp!=null&&lp<l.lp)messages.push((l.lp-lp)+t(' LP short',' LP fehlen'))
+     if(ore<l.ore)messages.push((l.ore-ore)+t(' ore short',' Erz fehlen'))
+     if(req.includes('after learning ')&&save.skills){
+       const prior=req.match(/after learning ([^;]+)/)?.[1]
+       const id=g.lessons.find(other=>other.name===prior)?.skill||({'One Handed (Master)':'Melee_OneHanded_Master','Fifth Circle of Magic':'Mage_Circle_5'})[prior]
+       if(id&&!save.skills.includes(id))messages.push(t('Prerequisite skill not matched','Vorkenntnis nicht gefunden'))
+     }
+     if(req.includes('](')){
+       const q=req.match(/\]\((quest-[\w-]+).md\)/)?.[1]
+       if(q&&req.startsWith('while a step')&&!save.started?.includes(q))messages.push(t('Quest step unconfirmed','Questschritt unbestätigt'))
+       if(q&&req.includes('until [')&&[...save.completed,...save.started||[],...save.failed||[]].includes(q))messages.push(t('Quest already started','Quest bereits begonnen'))
+       if(q&&req.includes('not while')&&save.started?.includes(q))messages.push(t('Quest may block training','Quest kann Unterricht sperren'))
+     }
+     if(!messages.length&&lp!=null)messages.push(t('Cost covered','Kosten gedeckt'))
+     el.textContent=messages.join(' · ')
+   }
+ }
+}
+return {profile,directory,compact,mount}
+}
+if(typeof module!=='undefined')module.exports=npcView
+

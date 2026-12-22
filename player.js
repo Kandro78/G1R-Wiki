@@ -295,7 +295,7 @@ function mount(p,art){
     }
   })
  }
- const bar=`<div class="player bar control">${select('chapter',['All chapters',...Array.from({length:6},(_,i)=>'Chapter '+(i+1))],'Spoiler limit')}${s==='main'?'':check('star.'+s,'Bookmark')} ${p.parent==='quests'&&!later(p)?check('done.'+s,'Quest complete'):''} ${mapLink(p)} ${p.pins&&p.parent==='characters'?'<small>Midday position</small>':''}<a href="./#tools">My playthrough</a></div>`
+ const bar=`<div class="player bar control">${select('chapter',['All chapters',...Array.from({length:6},(_,i)=>'Chapter '+(i+1))],'Spoiler limit')}${s==='main'?'':check('star.'+s,'Bookmark')} ${p.parent==='quests'&&!later(p)?check('done.'+s,'Quest complete'):''} ${mapLink(p)} ${p.pins&&p.parent==='characters'?`<small>${document.documentElement.lang==='de'?'Anfangsort mittags':'Starting routine at noon'}</small>`:''}<a href="./#tools">My playthrough</a></div>`
  if(s==='quests'){
    $$('tbody tr',art).forEach(row=>{
      const a=$('a[href^="#quest-"]',row)
