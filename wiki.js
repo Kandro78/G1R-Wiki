@@ -163,6 +163,15 @@
     $('#tab-art').setAttribute('aria-selected', view === 'art'); $('#tab-src').setAttribute('aria-selected', view === 'src');
     $('.tabs').style.display = p.source === GEN ? 'none' : '';  // a generated page's markdown means nothing to a reader
     const art = $('#art');
+    if (art.querySelector('.item-sheet')) {
+      const heads=[...art.querySelectorAll('h2')];
+      $('#navsec').innerHTML=heads.map((h,i)=>'<li><a href="#'+slug+'" data-go="'+(h.id='topic'+i)+'">'+esc(h.textContent)+'</a></li>').join('');
+      $('#navpage').hidden=!heads.length;
+      Player.mount(p,art);
+      ItemPage.mount(p,art);
+      document.title=document.querySelector('[property="og:title"]').content;
+      return;
+    }
     if (view === 'src') { art.innerHTML = `<pre class="source">${esc(p.md)}</pre>`; $('#navsec').innerHTML = ''; return; }
     let md = p.md.replace(/^# .*\n+/, '');
     art.innerHTML = infobox(p) + marked.parse(md);

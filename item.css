@@ -1,0 +1,23 @@
+.item-sheet{clear:both;overflow-wrap:anywhere}
+.item-summary{display:grid;grid-template-columns:minmax(155px,28%) minmax(0,1fr);align-items:start;gap:clamp(16px,3vw,34px);padding:20px 0;border-bottom:1px solid var(--border-soft)}
+.item-art{text-align:center;background:radial-gradient(ellipse at 50% 40%,#bc945127,transparent 71%)}
+.item-art .item-icon{display:block;width:100%;height:clamp(138px,17vw,224px);object-fit:contain;filter:drop-shadow(0 6px 6px #0007);cursor:zoom-in}
+.item-art summary,.item-sheet summary{color:var(--gold);cursor:pointer}
+.item-type{font:600 1.3rem var(--display);color:var(--gold);margin:0 0 10px}
+.item-sheet .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px 24px;margin:12px 0}
+.facts div{border-top:1px solid var(--border-soft);padding-top:7px}
+.facts dt,.item-sheet .item-note{font-size:.92em;color:var(--muted)}
+.item-sheet .facts dd{font-weight:600;margin:2px 0;line-height:1.55}
+.item-sheet .item-actions{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;margin:15px 0}
+.item-sheet button{padding:7px 12px;color:var(--gold);background:var(--stone);border:1px solid var(--border-soft);cursor:pointer;font:inherit}
+.item-sheet button:hover,.item-sheet button[aria-pressed=true]{border-color:var(--gold)}
+.item-sheet .item-warning,#item-profile:not(:empty){border-left:3px solid var(--gold);padding:10px 16px;background:var(--panel);margin:15px 0}
+.item-sheet .item-steps li{padding-bottom:10px}
+.item-sheet li h3{margin:8px 0}
+.item-sheet .wikitable th{letter-spacing:normal;font-size:1rem}
+.item-sheet .table-wrap{overflow:auto;max-width:100%}
+.item-sheet td,.item-sheet th{overflow-wrap:normal}
+.item-sheet [aria-current]{color:var(--gold)}
+.item-sheet .spotmap{float:none;max-width:420px;margin:15px auto}
+.item-sheet small{color:var(--gold)}
+@media(max-width:600px){.item-summary{grid-template-columns:1fr;padding:6px 0;gap:8px}.item-art .item-icon{height:112px}.item-sheet .facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.item-sheet .wikitable td,.item-sheet .wikitable th{padding:7px}.item-sheet .table-wrap{font-size:.93rem}}

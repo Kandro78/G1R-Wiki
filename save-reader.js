@@ -120,6 +120,7 @@
       field.value='';stop();
       panel.replaceChildren();
       if(!file) return;
+      window.ItemPage?.clear();
       let info;
       try { info = await inspect(file); }
       catch {
@@ -171,6 +172,7 @@
 
             }
             const pages=new Map(wiki.pages.map(p=>[p.slug,p]));
+            window.ItemPage?.offer(results,data,pages);
             const title=p=>de?(window.DE?.[p.title]||p.title):p.title;
             const path=p=>(de?'de/':'')+p.route;
             if(wiki.pages.some(p=>p.parent==='quests')&&info.chapter){

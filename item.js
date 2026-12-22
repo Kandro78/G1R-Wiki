@@ -1,0 +1,76 @@
+window.ItemPage=(()=>{
+ const key='g1r.itemPreview.v1'
+ const de=document.documentElement.lang==='de', t=(a,b)=>de?b:a
+ const tr=x=>de?window.DE?.[x]||x:x
+ function get(){try{return JSON.parse(sessionStorage.getItem(key))}catch{return null}}
+ function clear(){try{sessionStorage.removeItem(key)}catch{}}
+ function offer(root,data,pages){
+   const b=document.createElement('button')
+   b.type='button'
+   b.textContent=t('Use on item pages in this tab','In diesem Tab auf Gegenstandsseiten verwenden')
+   root.append(b)
+   b.onclick=()=>{
+     const stats=data.stats, inventory=data.inventory.map(({slug,count,slot})=>({slug,count,slot,info:slot==='MainContainer'||slot==='Pouch'||slot==='QuickItems'?undefined:pages.get(slug)?.info}))
+     try{
+       sessionStorage.setItem(key,JSON.stringify({stats,inventory,completed:data.completed,locks:data.locks}))
+       b.textContent=t('Clear item preview','Vorschau löschen')
+       b.onclick=()=>{clear();b.remove();offer(root,data,pages)}
+     }catch{b.textContent=t('Tab storage unavailable','Sitzungsspeicher nicht verfügbar')}
+   }
+ }
+ function mount(p,art){
+   const btn=art.querySelector('#compare-item')
+   const read=()=>{try{return new Set(JSON.parse(localStorage.getItem('g1r.compare')||'[]'))}catch{return new Set()}}
+   function render(){
+     const selected=read().has(p.slug)
+     btn.textContent=selected?t('Remove from comparison','Aus Vergleich entfernen'):t('Add to comparison','Zum Vergleich hinzufügen')
+     btn.setAttribute('aria-pressed',String(selected))
+   }
+   render()
+   btn.onclick=()=>{
+     const set=read()
+     if(set.has(p.slug))set.delete(p.slug);else set.add(p.slug)
+     try{localStorage.setItem('g1r.compare',JSON.stringify([...set]));render()}catch{btn.textContent=t('Storage unavailable','Speicher nicht verfügbar')}
+   }
+   const data=get(),limit=document.querySelector('#chapter')?.selectedIndex
+   for(const a of art.querySelectorAll('[data-quest]')){
+     if(limit&&+a.dataset.ch>limit)a.replaceWith(t('Later quest','Spätere Quest'))
+     else if(data?.completed.includes(a.dataset.quest))a.append(t(' (completed)',' (abgeschlossen)'))
+   }
+   if(!data)return
+   const dest=art.querySelector('#item-profile')
+   const line=x=>{const el=document.createElement('div');el.textContent=x;dest.append(el)}
+   const count=s=>data.inventory.reduce((n,i)=>i.slug===s?n+i.count:n,0)
+   line(t('Matched in save','Im Spielstand gefunden')+' · '+count(p.slug)+' × '+tr(p.title))
+   const req=p.info.Requires?.match(/^(Strength|Dexterity) (\d+)$/)
+   if(req&&data.stats[req[1]]!=null){
+     const n=data.stats[req[1]]
+     line(t('Base stat','Grundwert')+' · '+tr(req[1])+' '+n+' / '+req[2]+(n<+req[2]?t(' · short by ',' · es fehlen ')+(+req[2]-n):t(' · sufficient',' · ausreichend')))
+   }
+   const slots=({'Armor':['ArmorSlot'],'Bows and crossbows':['RangedSlot'],'One-handed weapons':['MeleeSlot'],'Two-handed weapons':['MeleeSlot']})[p.info.Category]||({Item_Ring:['RingLeft','RingRight'],Item_Amulet:['Amulet']})[p.slot]||[]
+   for(const x of data.inventory.filter(i=>slots.includes(i.slot)&&i.info)){
+     const name=window.WIKI.pages.find(q=>q.slug===x.slug)?.title
+     const delta=[]
+     for(const k of ['Damage','Protection','Bonus','Super armor']){
+       const nums=obj=>Object.fromEntries((k==='Super armor'&&obj[k]?'Super armor '+obj[k]:obj[k]||'').split(', ').flatMap(v=>{const m=v.match(/^(.+?) ([+-]?\d+)$/);return m?[[m[1],+m[2]]]:[]}))
+       const a=nums(p.info),b=nums(x.info)
+       for(const stat of new Set([...Object.keys(a),...Object.keys(b)])){
+         const d=(a[stat]||0)-(b[stat]||0)
+         if(d)delta.push(tr(stat)+' '+(d>0?'+':'')+d)
+       }
+     }
+     line(t('Equipped','Angelegt')+' · '+tr(name)+(delta.length?' → '+delta.join(', '):''))
+   }
+   for(const el of art.querySelectorAll('[data-need]')){
+     const n=count(el.dataset.need),label=document.createElement('small')
+     label.textContent=' ('+t('held ','vorhanden ')+n+'/'+el.dataset.n+')'
+     el.append(label)
+   }
+   for(const el of art.querySelectorAll('[data-lock]'))if(data.locks.includes(el.dataset.lock))el.append(t(' (unlocked)',' (entriegelt)'))
+   const remove=document.createElement('button')
+   remove.type='button';remove.textContent=t('Clear item preview','Vorschau löschen')
+   remove.onclick=()=>{clear();location.reload()}
+   dest.append(remove)
+ }
+ return {mount,offer,clear,get}
+})()

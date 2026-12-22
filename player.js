@@ -75,7 +75,7 @@ function counts(){
 }
 const quests=pages.filter(p=>p.parent==='quests'),items=pages.filter(p=>p.parent==='items')
 function tools(root){
- const bonus=items.filter(p=>/^(Dexterity|Strength|MaxHeal|Max Mana) \+\d+/.test(p.info.Effect||''))
+ const bonus=items.filter(p=>/^(Dexterity|Strength|MaxHeal|Max Health|Max Mana) \+\d+/.test(p.info.Effect||''))
  const saved=pages.filter(p=>read('star.'+p.slug)&&!later(p))
  const group=(title,body,id)=>`<details id="${id}"><summary>${title} <output data-count></output></summary>${body}</details>`
  root.innerHTML=`<h2>My playthrough</h2><p>Saved in this browser on this device.</p>
@@ -107,17 +107,19 @@ function catalog(art){
  const first=$('h2',art)
  if(!first)return
  const orig=document.createElement('details')
- orig.innerHTML='<summary>Original tables and category notes</summary>'
+ orig.innerHTML='<summary>Browse by category</summary>'
  while(first.nextSibling)orig.append(first.nextSibling)
  orig.prepend(first);art.append(section,orig)
  const distinct=k=>[...new Set(items.flatMap(p=>p.vendors.map(v=>v[k])).filter(Boolean))].sort()
- const attrs=['Damage','Requires','Protection','Bonus','Effect','Value','Weight']
+ const german=document.documentElement.lang==='de'
+ const display=p=>link(p.slug)+(p.variant?' <small>'+(german?'Variante ':'Variant ')+p.variant+'</small>':'')
+ const attrs=['Damage','Requires','Protection','Super armor','Bonus','Effect','Value','Weight']
  const numbers=v=>Number(v?.match(/\d+(\.\d+)?/)?.[0]||0)
  const chosen=new Set(read('compare',[]).filter(s=>by[s]))
  section.innerHTML=`<h2>Find equipment</h2><div class="bar">
  <input id="finditem" type="search" placeholder="Item name" aria-label="Item name">
  ${select('kind',['All categories',...new Set(items.map(p=>p.info.Category))],'Item category')}
- ${select('dtype',['Damage type',...new Set(items.filter(p=>p.info.Damage).map(p=>p.info.Damage.split(' ')[0]))],'Damage type')}
+ ${select('dtype',['Damage type',...new Set(items.filter(p=>p.info.Damage).flatMap(p=>p.info.Damage.split(', ').map(v=>v.split(' ')[0])))],'Damage type')}
  <label>Min. damage <input type="number" min="0" id="dmg"></label>
  <label>Strength <input type="number" min="0" id="str"></label><label>Dexterity <input type="number" min="0" id="dex"></label><label>Magic circle <input id="magic" type="number" min="0" max="6"></label>
  ${select('vendor',['Any merchant',...distinct(0)],'Merchant')}
@@ -128,17 +130,30 @@ function catalog(art){
  </div><small>Chapter and camp refer to traders. The item data has no faction requirement field. A merchant’s camp does not imply a membership requirement.</small>
  <div id="compare"></div><p id="matches" aria-live="polite"></p>
  <div class="table-wrap"><table class="wikitable"><thead><tr><th>Compare</th>${['Name','Damage','Requires','Value','Weight'].map(k=>`<th><button data-sort="${k}">${k}</button></th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>`
+ const accessories=list=>{
+   if(list.length<2||list.some(p=>!['Item_Ring','Item_Amulet'].includes(p.slot)))return ''
+   if(list.filter(p=>p.slot==='Item_Ring').length>2||list.filter(p=>p.slot==='Item_Amulet').length>1)return '<p data-original>'+(german?'Zwei Ringplätze und ein Amulettplatz verfügbar.':'Two ring slots and one amulet slot available.')+'</p>'
+   const total=new Map()
+   for(const p of list)for(const k of ['Protection','Bonus'])for(const stat of (p.info[k]||'').split(', ')){
+      const m=stat.match(/^(.+?) ([+-]?\d+)$/)
+      if(m)total.set(m[1],(total.get(m[1])||0)+Number(m[2]))
+   }
+   if(!total.size)return ''
+   return '<p data-original>'+(german?'Summe der aufgeführten Boni':'Sum of listed bonuses')+' · '+[...total].map(([key,n])=>esc(german?window.DE[key]||key:key)+' +'+n).join(', ')+'<br><small>'+(german?'Ob sich gleiche Effekte im Spiel addieren, ist unbestätigt.':'Stacking of matching effects in game is unverified.')+'</small></p>'
+ }
  const compare=()=>{
   const list=[...chosen].map(s=>by[s])
+  const extra=list.map(p=>document.documentElement.lang==='de'?p.extraDe:p.extra)
+  const more=[...new Set(extra.flatMap(obj=>Object.keys(obj||{})))].map(k=>'<tr data-original><th>'+esc(k)+'</th>'+extra.map(o=>'<td>'+esc(o?.[k]||'')+'</td>').join('')+'</tr>').join('')
   store('compare',[...chosen])
-  $('#compare').innerHTML=list.length?`<h3>Comparison</h3><div class="table-wrap"><table class="wikitable"><thead><tr><th>Stat</th>${list.map(p=>`<th>${link(p.slug)} <button data-remove="${p.slug}">Remove</button></th>`).join('')}</tr></thead><tbody>${attrs.filter(k=>list.some(p=>p.info[k])).map(k=>`<tr><th>${k}</th>${list.map(p=>`<td>${esc(p.info[k]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'Select items below to compare their stats.'
+  $('#compare').innerHTML=list.length?`<h3>Comparison</h3><div class="table-wrap"><table class="wikitable"><thead><tr><th>Stat</th>${list.map(p=>`<th>${display(p)} <button data-remove="${p.slug}">Remove</button></th>`).join('')}</tr></thead><tbody>${attrs.filter(k=>list.some(p=>p.info[k])).map(k=>`<tr><th>${k}</th>${list.map(p=>`<td>${esc(p.info[k]||'')}</td>`).join('')}</tr>`).join('')}${more}</tbody></table></div>${accessories(list)}`:'Select items below to compare their stats.'
  }
  let sort='Name',dir=1
  function update(){
   const val=id=>$('#'+id).value, active=id=>$('#'+id).selectedIndex
   const rows=items.filter(p=>{
    const i=p.info,r=i.Requires||''
-   if(!(p.title+' '+p.de+' '+(window.DE?.[p.title]||'')).toLowerCase().includes(val('finditem').toLowerCase())||active('kind')&&i.Category!==val('kind')||active('dtype')&&!i.Damage?.startsWith(val('dtype'))||numbers(i.Damage)<+val('dmg'))return false
+   if(!(p.title+' '+p.de+' '+(window.DE?.[p.title]||'')).toLowerCase().includes(val('finditem').toLowerCase())||active('kind')&&i.Category!==val('kind')||active('dtype')&&!i.Damage?.split(', ').some(v=>v.startsWith(val('dtype'))&&numbers(v)>=+val('dmg'))||!active('dtype')&&numbers(i.Damage)<+val('dmg'))return false
    if((r.startsWith('Magic')&&val('magic')!==''&&numbers(r)>+val('magic'))||(r.startsWith('Strength')&&val('str')!==''&&numbers(r)>+val('str'))||(r.startsWith('Dexterity')&&val('dex')!==''&&numbers(r)>+val('dex')))return false
    if($('#made').checked&&!p.crafted)return false
    return !($('#sold').checked||active('vendor')||active('camp')||active('availability'))||p.vendors.some(([n,c,ch])=>
@@ -146,7 +161,7 @@ function catalog(art){
   })
   rows.sort((a,b)=>dir*(sort==='Name'?a.title.localeCompare(b.title):numbers(a.info[sort])-numbers(b.info[sort])))
   $('#matches').textContent=rows.length+' items · '+sort+(dir>0?' ↑':' ↓')
-  $('#rows').innerHTML=rows.map(p=>`<tr><td><input type="checkbox" aria-label="Compare ${esc(p.title)}" data-compare="${p.slug}" ${chosen.has(p.slug)?'checked':''}></td><td>${p.icon?`<img class="ico" loading="lazy" src="${p.icon}" alt="">`:''} ${link(p.slug)}</td>${['Damage','Requires','Value','Weight'].map(k=>`<td>${esc(p.info[k]||'')}</td>`).join('')}</tr>`).join('')
+  $('#rows').innerHTML=rows.map(p=>`<tr><td><input type="checkbox" aria-label="Compare ${esc(p.title)}" data-compare="${p.slug}" ${chosen.has(p.slug)?'checked':''}></td><td>${p.icon?`<img class="ico" loading="lazy" src="${p.icon}" alt="">`:''} ${display(p)}</td>${['Damage','Requires','Value','Weight'].map(k=>`<td>${esc(p.info[k]||'')}</td>`).join('')}</tr>`).join('')
  }
  $('.bar',section).oninput=update
  section.onclick=e=>{
