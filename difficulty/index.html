@@ -1,0 +1,1245 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>.waiting #art,.waiting #ptitle{visibility:hidden}</style><script>try{if(+localStorage.getItem("g1r.chapter")){document.documentElement.classList.add("waiting")}}catch{}</script><base href="../"><title>Difficulty | Gothic 1 Remake Wiki</title><link rel="canonical" href="https://kandro78.github.io/G1R-Wiki/difficulty/"><meta name="description" content="Difficulty. The difficulty is chosen when you start a new game. The game itself warns: &quot;Permadeath and Difficulty Settings cannot be changed afterward"><meta property="og:title" content="Difficulty | Gothic 1 Remake Wiki"><meta property="og:description" content="Difficulty. The difficulty is chosen when you start a new game. The game itself warns: &quot;Permadeath and Difficulty Settings cannot be changed afterward"><meta property="og:url" content="https://kandro78.github.io/G1R-Wiki/difficulty/"><meta property="og:image" content="https://kandro78.github.io/G1R-Wiki/img/beat-SleeperStart.webp"><meta name="wiki-page" content="difficulty">
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:wght@600&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="wiki.css?v=e6e82b55b86e"><link rel="stylesheet" href="player.css?v=4cbd389f4b67">
+
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="#main" aria-label="G1R Wiki, main page">G1R Wiki<span class="dot">.</span></a>
+    <nav id="topnav" aria-label="Game"></nav>
+    <div class="search" role="search">
+      <input id="q" type="search" placeholder="Search quests, people, places" aria-label="Search the wiki" autocomplete="off">
+      <ul id="qres" hidden></ul>
+    </div>
+    <a class="pill" href="map.html">Map</a>
+  </div>
+</header>
+<div class="page">
+  <nav class="side" aria-label="Wiki">
+    <details class="navd" id="navmenu" open><summary>Wiki menu</summary><div id="nav"></div></details>
+    <details class="navd" id="navpage" open><summary>On this page</summary><ul id="navsec"></ul></details>
+  </nav>
+  <main>
+    <div class="tabs" role="tablist">
+      <button id="tab-art" role="tab" aria-selected="true">Article</button>
+      <button id="tab-src" role="tab" aria-selected="false">Source</button>
+    </div>
+    <h1 class="title" id="ptitle">Difficulty</h1>
+    <div class="from" id="pfrom"></div>
+    <article id="art"><p>The difficulty is chosen when you start a new game. The game itself warns: &quot;Permadeath and Difficulty Settings cannot be changed afterwards. Choose carefully.&quot; There is no menu to change it later.</p>
+<h2>Presets</h2>
+<p>There are three presets and a custom setting. &quot;Gothic&quot; is the default.</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>What the menu says</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Novice</strong></td>
+<td>Enemies are weaker, traders offer better deals, and you gain experience faster for a more accessible experience.</td>
+</tr>
+<tr>
+<td><strong>Gothic</strong></td>
+<td>The balanced Gothic experience with moderate challenge and fair progression rates.</td>
+</tr>
+<tr>
+<td><strong>Hard</strong></td>
+<td>Enemies are tougher, traders are less generous, and experience gain is slower for a challenging experience.</td>
+</tr>
+<tr>
+<td><strong>Custom</strong></td>
+<td>Customize individual difficulty aspects to create your preferred experience.</td>
+</tr>
+</tbody></table>
+<p>Each preset sets three groups at once. With <strong>Custom</strong> you pick Novice, Gothic or Hard for each group on its own (the Custom preset sets none of them itself).</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>What the menu says</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Combat</td>
+<td>Affects enemy health, resistances and damage.</td>
+</tr>
+<tr>
+<td>Resources</td>
+<td>Affects the sell multiplier and item availability of traders.</td>
+</tr>
+<tr>
+<td>Progression</td>
+<td>Affects experience gain and leveling up rate.</td>
+</tr>
+</tbody></table>
+<p>Two more switches sit on the same screen and are separate from the presets:</p>
+<ul>
+<li><strong>Permadeath</strong>: When enabled, character death is permanent and cannot be reversed. Your progress will be lost upon death, requiring a complete restart of your journey. The achievement &quot;Complete the Game in permadeath mode&quot; needs it.</li>
+<li><strong>Survival</strong>: Adds hunger, thirst, fatigue, weight and encumbrance as additional survival mechanics. How hunger, thirst and fatigue work is not in the script files (native code).</li>
+</ul>
+<h2>Progression</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Novice</th>
+<th>Gothic</th>
+<th>Hard</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Experience multiplier</td>
+<td>x0.8</td>
+<td>-</td>
+<td>x1.2</td>
+</tr>
+<tr>
+<td>Fall damage</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x1.2</td>
+</tr>
+<tr>
+<td>Free skill at the start</td>
+<td>One Handed (trained)</td>
+<td>-</td>
+<td>-</td>
+</tr>
+</tbody></table>
+<p><strong>Experience multiplier</strong>: the menu says you gain experience faster on Novice and slower on Hard. The numbers scale the experience you need per level: on Hard a level costs 1.2 times as much, on Novice 0.8 times. Gothic does not set a value in the scripts, so it uses the engine default. The level-up formula itself is in native code, not in the script files.</p>
+<p><strong>Fall damage</strong>: every fall that hurts is multiplied by this value, so a fall on Novice does half the damage and on Hard 20% more.</p>
+<p><strong>Free skill</strong>: on Novice the hero starts with the trained level of One Handed, which normally costs 10 learning points and 50 ore at a teacher.</p>
+<h2>Resources</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Novice</th>
+<th>Gothic</th>
+<th>Hard</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sell multiplier</td>
+<td>75%</td>
+<td>50%</td>
+<td>40%</td>
+</tr>
+<tr>
+<td>Buy multiplier</td>
+<td>100%</td>
+<td>100%</td>
+<td>100%</td>
+</tr>
+</tbody></table>
+<p><strong>Sell multiplier</strong>: the share of an item&#39;s value a trader pays you. <strong>Buy multiplier</strong>: what you pay, as a share of the value; it is the same on every preset.</p>
+<p>The same files set a few more trader values. What they do is decided in native code, so here they are only listed by their script names:</p>
+<table>
+<thead>
+<tr>
+<th>Script name</th>
+<th>Novice</th>
+<th>Gothic</th>
+<th>Hard</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>RegenTime</code></td>
+<td>2</td>
+<td>3</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>SurPlusValueModifier</code></td>
+<td>0.5</td>
+<td>0.2</td>
+<td>0.2</td>
+</tr>
+<tr>
+<td><code>OreSpendingThreshold</code></td>
+<td>0.15</td>
+<td>0.25</td>
+<td>0.35</td>
+</tr>
+<tr>
+<td><code>MiniumPurchasePower</code></td>
+<td>10</td>
+<td>10</td>
+<td>10</td>
+</tr>
+<tr>
+<td><code>MaterialsGuaranteedRatio</code></td>
+<td>0.3</td>
+<td>0.3</td>
+<td>0.2</td>
+</tr>
+<tr>
+<td><code>ConsumablesGuaranteedRatio</code></td>
+<td>0.2</td>
+<td>0.2</td>
+<td>0.1</td>
+</tr>
+</tbody></table>
+<h3>Trader stock</h3>
+<p>Every trader&#39;s stock is written once for Gothic and then scaled per preset, rounded to the nearest whole number (TraderConfigBase.as). Example: a trader who has 10 ore nuggets on Gothic has 15 on Novice and 8 on Hard.</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Novice</th>
+<th>Gothic</th>
+<th>Hard</th>
+<th>Items</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ore</td>
+<td>x1.5</td>
+<td>x1</td>
+<td>x0.8</td>
+<td>Ore Nugget</td>
+</tr>
+<tr>
+<td>Arrows</td>
+<td>x1.5</td>
+<td>x1</td>
+<td>x1</td>
+<td>Arrow, Bolt</td>
+</tr>
+<tr>
+<td>Materials</td>
+<td>x1.2</td>
+<td>x1</td>
+<td>x0.9</td>
+<td>Pure alcohol, Lab flask, Mercury, Salt, Sulfur, Parchment, Gold, Iron, Iron wood, Leather strips, Oak wood, Obsidian, Petrified wood, Ruby, Steel, Willow wood</td>
+</tr>
+<tr>
+<td>Potions</td>
+<td>x1.5</td>
+<td>x1</td>
+<td>x1</td>
+<td>Essence of Healing, Extract of Healing, Elixir of Healing, Essence of Magic Energy, Extract of Magic Energy, Elixir of Magic Energy</td>
+</tr>
+<tr>
+<td>Herbs</td>
+<td>x1.2</td>
+<td>x1</td>
+<td>x1</td>
+<td>Wild berries, Copper Beech Seed, Redspine, Darkshade, Cavern Dewleaf, Duskbell, Flame Thorn, Mild Healing Herbs, Healing Herbs, Strong Healing Herbs, Kingstide, Mistcap, Mountain Moss, Grave Moss, Hellcap, Slave&#39;s Bread, Solanaceae, Lunanaceae, Oak Leaf, Orc Leaf, Raven Herbs, Dark Herbs, Seraphis, Siren&#39;s Hair, Stoneroot, Dragonroot, Trollbane Nettle, Velayis, Widow&#39;s Veil</td>
+</tr>
+<tr>
+<td>Food</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>Bugmeat, Apple, Cabbage, Carrot, Cheese, Minecrawler Soup, Dragonsbreath Stew, Grilled Scavenger Meat, Lemon, Bread, Meatbug Ragout, Sautéed Meatbug, Mushroom Stew, Grilled Meat, Ham, Raw Meat, Onion, Pear, Potato, Beer, Rice Schnapps, Strong Beer, Water, Wine, Rice, Sausage, Seaforest Brew, Root Soup, Raw White Meat, Grapes</td>
+</tr>
+<tr>
+<td>Default</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>everything else (weapons, armour, scrolls, tools ...)</td>
+</tr>
+</tbody></table>
+<p><strong>Restocking</strong>: traders add stock when a new game starts and again at the start of each chapter (the <code>OnWorldStart</code> and <code>StoryG1R_EnteredChapter_*</code> events in TradersGeneric.as). Only items with the trader-restock mark can refill over time; in game 1.1 that is 162 items (67 materials, 33 herbs, 30 food, 21 misc, 10 potions, 1 other). How often they refill is decided in native code; the scripts do not say what <code>RegenTime</code> counts.</p>
+<h2>Combat</h2>
+<p>Gothic leaves every enemy as it is. Novice and Hard multiply the stats of each enemy type. <strong>Strength and Dexterity</strong> decide how hard they hit, <strong>Health</strong> how much they take, <strong>Super armour</strong> how much it takes before a hit staggers them, and <strong>Resistances</strong> how much of your damage they block (all seven resistances get the same value).</p>
+<p>In short: Novice leaves enemy health alone, except for: Bandit. It makes enemies hit softer and block less of your damage. Hard gives most enemies 1.5 times the strength and dexterity and 1.2 times the health, mana and super armour; resistances stay at x1 on Hard. Many enemies carry a base tag and a type tag at once (for example &quot;Creature&quot; and &quot;Biter&quot;); which value wins then is decided in native code.</p>
+<h3>Creatures</h3>
+<table>
+<thead>
+<tr>
+<th>Enemy</th>
+<th>Novice: Str/Dex</th>
+<th>Novice: Health</th>
+<th>Novice: Super armour</th>
+<th>Novice: Resist.</th>
+<th>Hard: Str/Dex</th>
+<th>Hard: Health/Mana</th>
+<th>Hard: Super armour</th>
+<th>Hard: Resist.</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>All creatures (base type)</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Biter</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Biter (Armored)</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Biter (Strapped)</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Bloodfly</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Bloodhound</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Demon (Fire)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Demon (Lesser)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Demon (Lord)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Goblin</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Goblin (Black)</td>
+<td>x0.65</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Goblin (Green)</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Goblin (Normal)</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Goblin (Warrior)</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Golem (Fire)</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Golem (Ice)</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Golem (Mini Ice)</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Golem (Stone)</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Harpy</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Lizard</td>
+<td>x0.65</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Lizard (Fire)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Lizard (Normal)</td>
+<td>x0.65</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Lurker</td>
+<td>x0.65</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Meatbug</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Minecrawler (Normal)</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Minecrawler (Queen)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Minecrawler (Temple)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Minecrawler (Warrior)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Molerat</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Orc Dog</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Rat</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Razor</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Scavenger</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Scavenger (Adult)</td>
+<td>x0.65</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Scavenger (Medium)</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Scavenger (Young)</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Shadow Beast</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Skeleton</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Skeleton (Mage)</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Skeleton (Normal)</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Skeleton (Scout)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Skeleton (Warrior)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Snapper</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Swamp Shark</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>The Sleeper</td>
+<td>x0.5</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Troll</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Troll (Juvenille)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Troll (Normal)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.85</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Wolf (Normal)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Wolf (Alpha)</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Zombie</td>
+<td>x0.85</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Zombie (Guardian)</td>
+<td>x0.75</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+</tbody></table>
+<h3>Humans</h3>
+<table>
+<thead>
+<tr>
+<th>Enemy</th>
+<th>Novice: Str/Dex</th>
+<th>Novice: Health</th>
+<th>Novice: Super armour</th>
+<th>Novice: Resist.</th>
+<th>Hard: Str/Dex</th>
+<th>Hard: Health/Mana</th>
+<th>Hard: Super armour</th>
+<th>Hard: Resist.</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>All humans (base type)</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Bandit</td>
+<td>x1</td>
+<td>x0.8</td>
+<td>x0.8</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Digger</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Guard</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Guard (Heavy Guard)</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Guard (Light Guard)</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Guard (Medium Guard)</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Guru</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Mage</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Mage (Fire)</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Mage (Water)</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Mercenary</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Novice</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Ore Baron</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Peasant</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Rogue</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Scraper</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Shadow</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Templar</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Templar (Heavy Templar)</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Templar (Light Templar)</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Xardas</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+</tbody></table>
+<h3>Orcs</h3>
+<table>
+<thead>
+<tr>
+<th>Enemy</th>
+<th>Novice: Str/Dex</th>
+<th>Novice: Health</th>
+<th>Novice: Super armour</th>
+<th>Novice: Resist.</th>
+<th>Hard: Str/Dex</th>
+<th>Hard: Health/Mana</th>
+<th>Hard: Super armour</th>
+<th>Hard: Resist.</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>All orcs (base type)</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Blacksmith</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Peasant</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Scout</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Shaman</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Slave</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Undead</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Undead (Shaman)</td>
+<td>x1</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Undead (Warrior)</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.75</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+<tr>
+<td>Warrior</td>
+<td>x1</td>
+<td>x1</td>
+<td>x0.5</td>
+<td>x0.65</td>
+<td>x1.5</td>
+<td>x1.2</td>
+<td>x1.2</td>
+<td>x1</td>
+</tr>
+</tbody></table>
+<hr>
+<p>Sources: Script/Difficulty (presets and the three groups), Items/GenericItems/TraderConfigBase.as (trader stock), GAS/Abilities/Locomotion/GA_Falling.as (fall damage), Player/PlayerConfig.as (free skill). Game version 1.1.</p>
+</article>
+  </main>
+  <footer id="foot"></footer>
+</div>
+
+<dialog class="lb" id="lb" aria-label="Picture viewer">
+  <div class="lb-in">
+    <img id="lbimg" alt="">
+    <div class="lb-bar">
+      <button id="lbprev" aria-label="Previous picture">‹ Prev</button>
+      <span class="cap" id="lbcap"></span>
+      <button id="lbnext" aria-label="Next picture">Next ›</button>
+      <button id="lbclose">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="marked.js"></script>
+<script src="content.js?v=9a1aa8bd5e9c"></script>
+<script src="player.js?v=88e410443a34"></script><script src="wiki.js?v=6c81734d3772"></script>

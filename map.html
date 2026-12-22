@@ -53,6 +53,7 @@ details.lay[open] summary::after { content: '▾'; }
   #toggle { display: inline; float: right; background: var(--panel-2); color: var(--fg); border: 1px solid var(--border); border-radius: 3px; font: inherit; }
   #map { flex: 1; min-height: 45vh; }
 }
+dialog::backdrop {background:#0f1013}
 </style>
 </head>
 <body>
@@ -62,6 +63,8 @@ details.lay[open] summary::after { content: '▾'; }
     <h1>Interactive map</h1>
     <a href="index.html">← Gothic 1 Remake wiki</a>
     <input id="q" type="search" placeholder="Find a place, person, creature or item" autocomplete="off" aria-label="Search the map">
+    <label><input id="hide" type="checkbox"> Hide collected items</label>
+    <div id="focus"></div>
     <ul id="hits"></ul>
   </header>
   <div id="layers"></div>
@@ -89,12 +92,33 @@ const canvas = L.canvas({ padding: 0.3 });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const popup = (p, layer, group) => `<b>${esc(p[2])}</b><small>${esc(group === p[2] ? layer : group)}</small>`
   + (p[4] ? `<div>${esc(p[4])}</div>` : '') + (p[3] ? `<div><a href="index.html#${esc(p[3])}" target="_blank">Wiki page →</a></div>` : '');
+const chosen = new URLSearchParams(location.search).getAll('pin');
+let chapter=0;
+try{chapter=Number(localStorage.getItem('g1r.chapter'))}catch{}
+if(chapter && !chosen.length){
+  const guard=document.createElement('dialog');
+  guard.innerHTML='<p>Chapter '+chapter+' filter is on. The full map includes later locations and unmarked story events.</p><button>Reveal full map</button> <a href="./">Back to wiki</a>';
+  guard.style.cssText='max-width:min(400px,80vw);color:var(--fg);background:var(--panel)';
+  guard.oncancel=e=>e.preventDefault();
+  guard.querySelector('button').onclick=()=>guard.close();
+  document.body.append(guard);guard.showModal();
+}
+const hide=document.querySelector('#hide');
+const key=(p,i)=>'g1r.pick.'+[p[3],p[0],p[1],i].join('/');
+const saved=k=>{try{return localStorage.getItem(k)==='1'}catch{return false}};
+const save=(k,b)=>{try{localStorage.setItem(k,b?'1':'0')}catch{document.querySelector('#focus').textContent='Storage unavailable'}};
+hide.checked=saved('g1r.hide');
 const all = [];  // {p, marker, layerName, groupName, on()}
 const side = document.getElementById('layers');
 MAP.layers.forEach((lay, li) => {
+  if(chosen.length){
+    lay.groups=lay.groups.map(g=>({...g,pts:g.pts.filter(p=>chosen.includes(p[3]))})).filter(g=>g.pts.length);
+    if(!lay.groups.length)return;
+  }
   const total = lay.groups.reduce((n, g) => n + g.pts.length, 0);
   const d = document.createElement('details'); d.className = 'lay';
-  const startOn = li < 3;
+  const setting='g1r.layer.'+lay.name;
+  const startOn = chosen.length ? true : saved(setting+'.set') ? saved(setting) : li < 3;
   d.innerHTML = `<summary><input type="checkbox" ${startOn ? 'checked' : ''} aria-label="Show ${esc(lay.name)}"><span class="dot" style="background:${lay.color}"></span>${esc(lay.name)} <small>${total}</small></summary>`;
   const master = d.querySelector('input');
   master.addEventListener('click', e => e.stopPropagation());
@@ -108,24 +132,39 @@ MAP.layers.forEach((lay, li) => {
   }
   lay.groups.forEach(g => {
     const fg = L.layerGroup();
+    const copies=new Map();
     g.pts.forEach(p => {
+      const base=key(p,0), i=copies.get(base)||0;
+      copies.set(base,i+1);
+      const id=key(p,i), item=lay.name==='Items lying around';
       const m = lay.big
         ? L.marker(ll(p), { icon: L.divIcon({ className: 'place', html: `<span>${esc(p[2])}</span>`, iconSize: [0, 0] }), keyboard: false })
         : L.circleMarker(ll(p), { renderer: canvas, radius: 5, weight: 1, color: '#000', fillColor: lay.color, fillOpacity: .9 });
-      m.bindPopup(popup(p, lay.name, g.name));
+      m.bindPopup(()=>popup(p, lay.name, g.name)+(item?'<br><label><input type="checkbox" class="taken" '+(saved(id)?'checked':'')+'> Collected</label>':''));
+      if(item) m.on('popupopen',e=>{
+        e.popup.getElement().querySelector('.taken').onchange=ev=>{
+          save(id,ev.target.checked);
+          if(hide.checked && ev.target.checked) fg.removeLayer(m);
+          q.dispatchEvent(new Event('input'));
+        };
+      });
       fg.addLayer(m);
-      all.push({ p, m, lay: lay.name, grp: g.name, fg });
+      all.push({ enable(){master.checked=true;if(g.box)g.box.checked=true;sync()},id,item,p, m, lay: lay.name, grp: g.name, fg });
     });
     let box = null;
     if (lay.groups.length > 1) {
       const row = document.createElement('label'); row.className = 'grp';
       row.innerHTML = `<input type="checkbox" checked> ${esc(g.name)} <small>${g.pts.length}</small>`;
-      box = row.querySelector('input'); boxes.push(box); box.onchange = sync;
+      box = row.querySelector('input'); boxes.push(box); box.checked=chosen.length || !saved(setting+'.off.'+g.name); box.onchange = sync;
       d.appendChild(row);
     }
     g.fg = fg; g.box = box;
   });
   function sync() {
+    if(!chosen.length){
+      save(setting+'.set',true); save(setting,master.checked);
+      lay.groups.forEach(g=>{if(g.box)save(setting+'.off.'+g.name,!g.box.checked)});
+    }
     lay.groups.forEach(g => { const on = master.checked && (!g.box || g.box.checked); on ? g.fg.addTo(map) : g.fg.remove(); });
   }
   master.onchange = sync;
@@ -139,13 +178,13 @@ q.addEventListener('input', () => {
   const s = q.value.trim().toLowerCase();
   hits.innerHTML = '';
   if (s.length < 2) return;
-  const found = all.filter(a => a.p[2].toLowerCase().includes(s));
+  const found = all.filter(a => !(hide.checked && a.item && saved(a.id)) && a.p[2].toLowerCase().includes(s));
   found.slice(0, 60).forEach(a => {
     const li = document.createElement('li'); li.tabIndex = 0;
     li.innerHTML = `${esc(a.p[2])} <small>${esc(a.lay === a.grp ? a.lay : a.lay + ' · ' + a.grp)}${a.p[4] ? ' · ' + esc(a.p[4]) : ''}</small>`;
     li.onclick = li.onkeydown = e => {
       if (e.type === 'keydown' && e.key !== 'Enter') return;
-      if (!map.hasLayer(a.fg)) a.fg.addTo(map);
+      if (!map.hasLayer(a.fg)) a.enable();
       map.flyTo(ll(a.p), Math.max(map.getZoom(), 0.5), { duration: .6 });
       setTimeout(() => a.m.openPopup(), 650);
     };
@@ -164,6 +203,17 @@ map.on('mousemove', e => {
 const aside = document.getElementById('side');
 document.getElementById('toggle').onclick = () => { aside.classList.toggle('shut'); map.invalidateSize(); };
 if (matchMedia('(max-width: 700px)').matches) { aside.classList.add('shut'); map.invalidateSize(); map.fitBounds(bounds); }
+function refresh(){
+  all.forEach(a=>{if(a.item) hide.checked && saved(a.id)?a.fg.removeLayer(a.m):a.fg.addLayer(a.m)});
+  q.dispatchEvent(new Event('input'));
+}
+hide.onchange=()=>{save('g1r.hide',hide.checked);refresh()};
+refresh();
+if(chosen.length){
+  document.querySelector('#focus').innerHTML=all.length+' matching pins · <a href="map.html">Show full map</a>';
+  if(all.length)map.fitBounds(all.map(a=>ll(a.p)),{padding:[35,35],maxZoom:0.5});
+  if(all.length===1 && map.hasLayer(all[0].m))all[0].m.openPopup();
+}
 </script>
 </body>
 </html>

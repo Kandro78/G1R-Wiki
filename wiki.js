@@ -1,0 +1,286 @@
+
+(() => {
+  const W = window.WIKI, $ = s => document.querySelector(s);
+  const bySlug = Object.fromEntries(W.pages.map(p => [p.slug, p]));
+  const fileSlug = Object.fromEntries(W.pages.map(p => [p.file, p.slug]));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const slugify = s => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // the last word of a title is set in gold
+  const hlTitle = t => { const i = t.lastIndexOf(' '); return i < 0 ? `<span class="hl">${esc(t)}</span>` : `${esc(t.slice(0, i))} <span class="hl">${esc(t.slice(i + 1))}</span>`; };
+  let view = 'art';
+
+  const renderer = new marked.Renderer();
+  renderer.link = (href, title, text) => {
+    const f = href.split('#')[0];
+    if (!f && href.length > 1) return `<a href="${esc(href)}" data-go="${esc(href.slice(1))}">${text}</a>`;
+    if (fileSlug[f]) return `<a href="#${fileSlug[f]}">${text}</a>`;
+    if (/^https?:/.test(href)) return `<a href="${esc(href)}" target="_blank" rel="noopener">${text}</a>`;
+    if (/^[\w-]+\.html$/.test(f)) return `<a href="${esc(href)}">${text}</a>`;  // a page of its own next to index.html (map.html)
+    return `<span class="path" title="${esc(href)} (file in the repo, not part of the site)">${text}</span>`;
+  };
+  renderer.table = (header, body) => `<div class="table-wrap"><table class="wikitable"><thead>${header}</thead><tbody>${body}</tbody></table></div>`;
+  marked.use({ renderer, gfm: true });
+
+  const thumb = (im, cls = '') => `<li><figure class="thumb ${cls}"><img loading="lazy" tabindex="0" src="${im.src}" alt="${esc(im.cap)}" data-cap="${esc(im.cap)}"><figcaption>${esc(im.cap)}</figcaption></figure></li>`;
+  const fig = (im, label) => `<figure><img loading="lazy" tabindex="0" src="${im.src}" alt="${esc(im.cap)}" data-cap="${esc(im.cap)}"><figcaption>${label}</figcaption></figure>`;
+
+  function galleryHTML(g) {
+    let h = `<section class="gallery-block" data-gallery><h3 id="${g.id}">${esc(g.title)}</h3><p class="note">${esc(g.note)}</p>`;
+    if (g.lead) h += `<ul class="gallery wide">${g.lead.map(i => thumb(i)).join('')}</ul>`;
+    for (const b of g.groups) {
+      const n = g.kind === 'pairs' ? b.pairs.length : b.imgs.length;
+      h += `<details class="book"${b.title === 'Slave' ? ' open' : ''}><summary>${esc(b.title)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}<span class="n">${n} spread${n === 1 ? '' : 's'}</span></summary>`;
+      if (g.kind === 'pairs') {
+        h += `<ul class="gallery pairs">${b.pairs.map(p => `<li class="pair"><div class="two">${fig(p.before, 'Before')}${fig(p.after, 'After')}</div><div class="cap">${esc(p.before.cap.replace(/, before the repair$/, ''))}</div></li>`).join('')}</ul>`;
+      } else {
+        h += `<ul class="gallery">${b.imgs.map(i => thumb(i)).join('')}</ul>`;
+      }
+      h += `</details>`;
+    }
+    return h + `</section>`;
+  }
+
+  function insertGalleries(root, slug) {
+    for (const g of (W.galleries[slug] || [])) {
+      const h2 = [...root.querySelectorAll('h2')].find(h => h.textContent.startsWith(g.after));
+      if (!h2) continue;
+      let end = h2.nextElementSibling;
+      while (end && end.tagName !== 'H2') end = end.nextElementSibling;
+      const tpl = document.createElement('template'); tpl.innerHTML = galleryHTML(g);
+      root.insertBefore(tpl.content, end);
+    }
+  }
+
+  function countImgs(slug) {
+    let n = 0;
+    for (const g of (W.galleries[slug] || [])) { n += (g.lead || []).length; for (const b of g.groups) n += g.kind === 'pairs' ? b.pairs.length * 2 : b.imgs.length; }
+    return n;
+  }
+
+  function infobox(p) {
+    const lead = W.lead[p.slug], rows = Object.entries(p.info);
+    if (!lead && !rows.length) return '';
+    const n = countImgs(p.slug);
+    if (n) rows.push(['Screenshots', String(n)]);
+    rows.push(p.source === 'generated from the game files' ? ['Game version', '1.1'] : ['Source', `<code>${esc(p.file)}</code>`]);
+    rows.push(['Last edited', new Date(p.edited * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })]);
+    return `<aside class="infobox"><div class="ib-title">${esc(p.title)}</div>${lead ? `<figure><img src="${lead.src}" alt="${esc(lead.cap)}" data-cap="${esc(lead.cap)}" tabindex="0"><figcaption>${esc(lead.cap)}</figcaption></figure>` : ''}<table>${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${v.startsWith('<') ? v : esc(v)}</td></tr>`).join('')}</table></aside>`;
+  }
+
+  // full text search: texts/keys.js and texts/<code>.js are loaded once, when this page first needs them
+  const TX = {};
+  function loadTexts(code, v) {
+    if (!TX[code]) TX[code] = new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = `texts/${code}.js?v=${v}`;
+      s.onload = () => ok(window['TX_' + code]); s.onerror = () => { delete TX[code]; no(); }; document.head.appendChild(s);
+    });
+    return TX[code];
+  }
+  function mountTexts(el) {
+    const langs = JSON.parse(el.dataset.langs), v = el.dataset.v;
+    el.innerHTML = `<div class="tx-bar"><select aria-label="Language">${langs.map(([c, n, k]) => `<option value="${c}">${esc(n)} (${k.toLocaleString('en-GB')})</option>`).join('')}</select>`
+      + `<input type="search" placeholder="Words to find, or part of a key" aria-label="Text to find" autocomplete="off"></div><p class="tx-note" aria-live="polite"></p><ol class="tx-hits"></ol>`;
+    const [sel, inp] = el.querySelectorAll('select, input'), note = el.querySelector('.tx-note'), list = el.querySelector('.tx-hits');
+    const mark = (t, q) => { const lo = t.toLowerCase(); let out = '', i = 0, j; while (q && (j = lo.indexOf(q, i)) >= 0) { out += esc(t.slice(i, j)) + '<mark>' + esc(t.slice(j, j + q.length)) + '</mark>'; i = j + q.length; } return out + esc(t.slice(i)); };
+    let timer, run = 0;
+    async function go() {
+      const q = inp.value.trim().toLowerCase(), code = sel.value, me = ++run;
+      if (q.length < (/[^\x00-\x7f]/.test(q) ? 1 : 2)) { note.textContent = ''; list.innerHTML = ''; return; }
+      note.textContent = 'Loading the texts ...';
+      let keys, texts, en;
+      try { [keys, texts, en] = await Promise.all([loadTexts('keys', v), loadTexts(code, v), code === 'en' ? null : loadTexts('en', v)]); }
+      catch { note.textContent = 'The texts could not be loaded.'; return; }
+      if (me !== run) return;
+      const hits = [];
+      for (let i = 0; i < keys.length; i++) if (texts[i] && (texts[i].toLowerCase().includes(q) || keys[i].toLowerCase().includes(q))) hits.push(i);
+      note.textContent = hits.length ? `${hits.length.toLocaleString('en-GB')} texts${hits.length > 300 ? ', the first 300 shown' : ''}` : 'No text found.';
+      list.innerHTML = hits.slice(0, 300).map(i => `<li><span class="tx-t">${mark(texts[i], q)}</span><code>${mark(keys[i], q)}</code>${en && en[i] ? `<span class="tx-en">${esc(en[i])}</span>` : ''}</li>`).join('');
+    }
+    inp.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(go, 250); });
+    sel.addEventListener('change', go);
+  }
+  function featured() {
+    const g = W.galleries['book-reader-bug'] || [], rep = g.find(x => x.kind === 'pairs');
+    const pair = rep && rep.groups.find(b => b.title === 'Slave')?.pairs[2];
+    const over = g.find(x => x.id === 'gallery-books')?.lead?.[0];
+    let h = '<div class="featured">';
+    if (pair) h += `<section data-gallery><h3>Featured: the book bug</h3><div class="pair"><div class="two">${fig(pair.before, 'Before')}${fig(pair.after, 'After')}</div></div><p>Slave, spread 3: blank pages in the unpatched game, pictures back after the repair. <a href="#book-reader-bug">Read the article</a>.</p></section>`;
+    if (over) h += `<section data-gallery><h3>From the galleries</h3><img loading="lazy" tabindex="0" src="${over.src}" alt="${esc(over.cap)}" data-cap="${esc(over.cap)}"><p>All 46 books were opened by the test driver and shot spread by spread. <a href="#book-reader-bug">See every book</a>.</p></section>`;
+    return h + '</div>';
+  }
+
+  // pages renamed on 2026-11-25; old links (the public site was shared before) still land on them
+  const ALIAS = { notebook: 'testing-and-modding', books: 'book-reader-bug' };
+  const GEN = 'generated from the game files';
+
+  // names of other pages in the text become links (first mention only); quests and items with plain one-word names stay out
+  const linkable = W.pages.filter(p => ['characters', 'locations', 'bestiary', 'quests', 'items'].includes(p.parent)
+    && !/[()]/.test(p.title) && p.title.trim().length > 3 && (p.parent !== 'items' || p.title.trim().includes(' ')));
+  const order = ['characters', 'locations', 'bestiary', 'quests', 'items'];
+  const nameSlug = {};
+  for (const p of linkable.sort((a, b) => order.indexOf(a.parent) - order.indexOf(b.parent))) if (!(p.title.trim() in nameSlug)) nameSlug[p.title.trim()] = p.slug;
+  const nameRe = new RegExp('(?<![\\w\'])(' + Object.keys(nameSlug).sort((a, b) => b.length - a.length).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\w\'])', 'g');
+  function autoLink(root, self) {
+    const used = new Set([self]);
+    root.querySelectorAll('a[href^="#"]').forEach(a => used.add(a.getAttribute('href').slice(1)));
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n =>
+      n.parentElement.closest('a, code, pre, h1, h2, h3, h4, .infobox, .toc, summary, button, .tx-hits, .tx-bar, .ib-title, .camps, ul.cards, .dir, .gallery-block') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+    for (const n of nodes) {
+      const t = n.nodeValue; let last = 0, frag = null;
+      for (const m of t.matchAll(nameRe)) {
+        const s = nameSlug[m[1]];
+        // a one-word name inside a longer capitalised name ("Stone" in "Stone Circle", "Troll" in "Juvenile Troll") is a different thing
+        if (used.has(s) || (!m[1].includes(' ') && (/^ [A-Z]/.test(t.slice(m.index + m[1].length)) || /[A-Z][\w']* $/.test(t.slice(0, m.index))))) continue;
+        used.add(s); frag = frag || document.createDocumentFragment();
+        frag.append(t.slice(last, m.index));
+        const a = document.createElement('a'); a.href = '#' + s; a.className = 'auto'; a.textContent = m[1]; frag.append(a);
+        last = m.index + m[1].length;
+      }
+      if (frag) { frag.append(t.slice(last)); n.replaceWith(frag); }
+    }
+  }
+
+  const wide = matchMedia('(min-width: 761px)');
+  const syncNav = () => { $('#navmenu').open = $('#navpage').open = wide.matches; };
+  wide.addEventListener('change', syncNav);
+  document.querySelectorAll('.navd > summary').forEach(s => s.addEventListener('click', e => { if (wide.matches) e.preventDefault(); }));
+
+  function render() {
+    if (ALIAS[location.hash.slice(1)]) { history.replaceState(null, '', '#' + ALIAS[location.hash.slice(1)]); }
+    const slug = !window.Player && bySlug[location.hash.slice(1)] ? location.hash.slice(1) : (document.querySelector('[name=wiki-page]')?.content || 'main'), p = bySlug[slug];
+    syncNav(); qres.hidden = true;
+    const home = slug === 'main' && view === 'art';
+    document.body.classList.toggle('home', home);
+    document.title = slug === 'main' ? 'G1R Wiki' : `${p.title} – G1R Wiki`;
+    $('#ptitle').innerHTML = hlTitle(slug === 'main' ? 'Welcome to the G1R Wiki' : p.title);
+    const par = p.parent && bySlug[p.parent];
+    $('#pfrom').innerHTML = view === 'src' ? `Markdown source of ${esc(p.file)}` : `From G1R Wiki, the unofficial Gothic 1 Remake wiki${par ? ` · <a href="#${par.slug}">${esc(par.title)}</a>` : ''}`;
+    const cur = par ? par.slug : slug, groups = [...new Set(W.pages.filter(q => q.nav).map(q => q.nav))];
+    $('#nav').innerHTML = groups.map(g => `<h2>${esc(g)}</h2><ul>${W.pages.filter(q => q.nav === g).map(q => `<li><a href="#${q.slug}" class="${q.slug === (p.nav ? slug : cur) ? 'cur' : ''}">${esc(q.title)}</a></li>`).join('')}</ul>`).join('');
+    // the header holds the main hubs only; the other game pages stay in the side column, or the search box gets squeezed
+    $('#topnav').innerHTML = W.pages.filter(q => ['story', 'quests', 'items', 'characters', 'bestiary', 'locations', 'crafting'].includes(q.slug)).map(q => `<a href="#${q.slug}" class="${q.slug === cur ? 'cur' : ''}">${esc(q.title.replace('Main story line', 'Story'))}</a>`).join('');
+    $('#tab-art').setAttribute('aria-selected', view === 'art'); $('#tab-src').setAttribute('aria-selected', view === 'src');
+    $('.tabs').style.display = p.source === GEN ? 'none' : '';  // a generated page's markdown means nothing to a reader
+    const art = $('#art');
+    if (view === 'src') { art.innerHTML = `<pre class="source">${esc(p.md)}</pre>`; $('#navsec').innerHTML = ''; return; }
+    let md = p.md.replace(/^# .*\n+/, '');
+    art.innerHTML = infobox(p) + marked.parse(md);
+    art.querySelectorAll('strong').forEach(s => { const t = s.textContent.trim().toLowerCase(); if (['tested', 'read', 'guess'].includes(t)) { s.className = 'badge ' + t; } });
+    if (slug === 'testing-and-modding') { const first = art.querySelector('h2'); const tpl = document.createElement('template'); tpl.innerHTML = featured(); art.insertBefore(tpl.content, first); }
+    insertGalleries(art, slug);
+    const ts = art.querySelector('#textsearch'); if (ts) mountTexts(ts);
+    const heads = [...art.querySelectorAll('h2, h3')].filter(h => !h.closest('.featured, .camps'));
+    heads.forEach(h => { if (!h.id) h.id = slugify(h.textContent); });
+    $('#navsec').innerHTML = heads.filter(h => h.tagName === 'H2').map(h => `<li><a href="#${slug}" data-go="${h.id}">${esc(h.textContent)}</a></li>`).join('');
+    $('#navpage').hidden = !$('#navsec').children.length;
+    if (!home) autoLink(art, slug);
+    const sps = art.querySelectorAll('.spoiler');
+    if (sps.length >= 3) {
+      const b = document.createElement('button'); b.className = 'spall'; b.type = 'button'; b.textContent = 'Show all spoilers';
+      b.onclick = () => { const on = b.textContent.startsWith('Show'); sps.forEach(sp => { sp.classList.toggle('shown', on); sp.setAttribute('aria-expanded', on); }); b.textContent = on ? 'Hide spoilers' : 'Show all spoilers'; };
+      art.insertBefore(b, art.querySelector(':scope > :not(.infobox)'));
+    }
+    if (heads.filter(h => h.tagName === 'H2').length >= 4 && !home) {  // a contents box only where there is something to jump between
+      let n2 = 0, n3 = 0, ol = '<ol>', open = false;
+      for (const h of heads) {
+        if (h.tagName === 'H2') { if (open) { ol += '</ol>'; open = false; } ol += (n2 ? '</li>' : '') + `<li><a href="#${slug}" data-go="${h.id}"><span class="num">${++n2}</span>${esc(h.textContent)}</a>`; n3 = 0; }
+        else { if (!open) { ol += '<ol>'; open = true; } ol += `<li><a href="#${slug}" data-go="${h.id}"><span class="num">${n2}.${++n3}</span>${esc(h.textContent)}</a></li>`; }
+      }
+      ol += (open ? '</ol>' : '') + '</li></ol>';
+      const toc = document.createElement('div'); toc.className = 'toc'; toc.innerHTML = `<div class="toc-head">Contents</div>${ol}`;
+      const first = art.querySelector(':scope > h2, :scope > .featured');
+      art.insertBefore(toc, first);
+    }
+    if(window.Player) Player.mount(p,art);
+    if(window.Player && document.title.indexOf("Later quest")!==0)document.title=document.querySelector('[property="og:title"]').content;
+    $('#foot').innerHTML = `This page was last edited on ${new Date(p.edited * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}. ${p.source === 'generated from the game files' ? 'Written for Gothic 1 Remake version 1.1.' : `Built from <code>${esc(p.source)}</code>. Game 1.1 screenshots taken with the test driver.`} Gothic 1 Remake and its text and art belong to THQ Nordic. This is an unofficial fan wiki, not made, endorsed or supported by THQ Nordic.`;
+  }
+
+  const reveal = sp => { const on = sp.classList.toggle('shown'); sp.setAttribute('aria-expanded', on); };
+  document.addEventListener('click', e => {
+    const sp = e.target.closest('.spoiler');
+    // a hidden spoiler only opens (its links don't fire yet); in a shown one, links and card pictures work and the rest hides it again
+    if (sp && (!sp.classList.contains('shown') || !e.target.closest('a, img[data-cap]'))) { e.preventDefault(); reveal(sp); return; }
+    const go = e.target.closest('[data-go]');
+    if (go) { e.preventDefault(); const dest=document.getElementById(go.dataset.go); const d=dest?.closest('details'); if(d)d.open=true; dest?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const img = e.target.closest('#art img[data-cap]');
+    if (img) openLb(img);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches?.('#art img[data-cap]')) openLb(e.target);
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.spoiler')) { e.preventDefault(); reveal(e.target); }
+  });
+
+  let lbList = [], lbI = 0;
+  const lb = $('#lb');
+  function openLb(img) {
+    const scope = img.closest('[data-gallery]') || img.closest('.infobox') || $('#art');
+    lbList = [...scope.querySelectorAll('img[data-cap]')]; lbI = lbList.indexOf(img); showLb(); lb.showModal();
+  }
+  function showLb() { const im = lbList[lbI]; $('#lbimg').src = im.src; $('#lbimg').alt = im.dataset.cap; $('#lbcap').textContent = `${im.dataset.cap} (${lbI + 1} of ${lbList.length})`; $('#lbprev').disabled = lbI === 0; $('#lbnext').disabled = lbI === lbList.length - 1; }
+  const step = d => { const j = lbI + d; if (j >= 0 && j < lbList.length) { lbI = j; showLb(); } };
+  $('#lbprev').onclick = () => step(-1); $('#lbnext').onclick = () => step(1); $('#lbclose').onclick = () => lb.close();
+  lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.contains('lb-in')) lb.close(); });
+  lb.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+
+  $('#tab-art').onclick = () => { view = 'art'; render(); };
+  $('#tab-src').onclick = () => { view = 'src'; render(); };
+  addEventListener('hashchange', () => {
+    if(window.Player){
+      const id=location.hash.slice(1), el=document.getElementById(id);
+      if(el){ if(el.matches('details'))el.open=true;el.scrollIntoView(); }
+      else if(bySlug[id]) location.replace(bySlug[id].route||'./');
+      return;
+    }
+    view = 'art'; render(); scrollTo(0, 0); });
+
+  // search: every word must match (filler words dropped); titles first, then headings, then pages that mention all the words
+  const KIND = { quests: 'Quest', characters: 'Character', bestiary: 'Creature', locations: 'Place', items: 'Item', story: 'Story', 'testing-and-modding': 'Testing and modding' };
+  const kindOf = p => p.parent && KIND[p.parent] ? KIND[p.parent] + (p.info.Camp ? ' · ' + p.info.Camp : p.parent === 'items' && p.info.Category ? ' · ' + p.info.Category : '')
+    : p.nav === 'Guides' ? 'Guide' : p.nav === 'Testing and modding' ? 'Testing and modding' : 'Overview page';
+  const index = W.pages.flatMap(p => [{ slug: p.slug, label: p.title, sub: kindOf(p), go: '', w: 3 }, ...[...p.md.matchAll(/^#{2,3} (.+)$/gm)].map(m => ({ slug: p.slug, label: m[1], sub: 'Section of ' + p.title, go: slugify(m[1]), w: 1 })), ...((W.galleries[p.slug] || []).map(g => ({ slug: p.slug, label: g.title, sub: 'Gallery on ' + p.title, go: g.id, w: 1 })))]);
+  const plain = Object.fromEntries(W.pages.map(p => [p.slug, (p.title + ' ' + p.md.replace(/<[^>]+>|\]\([^)]*\)/g, ' ')).toLowerCase()]));
+  const STOP = new Set('a an the of to in on at for and or how do does i is it my what where who whom can with you your get find me about which when why are be there'.split(' '));
+  const terms = t => { const w = t.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter(Boolean), keep = w.filter(x => !STOP.has(x)); return (keep.length ? keep : w).map(x => x.length > 4 ? x.replace(/(?<!s)s$/, '') : x); };
+  const q = $('#q'), qres = $('#qres');
+  let hits = [];
+  q.addEventListener('input', () => {
+    const raw = q.value.trim(), ts = terms(window.Player ? Player.translate(raw) : raw);
+    hits = [];
+    if (ts.length) {
+      const all = s => ts.every(x => s.includes(x)), seen = new Set(), scored = [];
+      for (const x of index) { const l = x.label.toLowerCase(); if (all(l)) scored.push({ ...x, s: x.w * 100 + (l === ts.join(' ') ? 80 : l.startsWith(ts[0]) ? 30 : 0) - l.length / 10 }); }
+      for (const p of W.pages) {
+        const txt = plain[p.slug]; if (!all(txt)) continue;
+        const n = ts.reduce((a, x) => a + Math.min(txt.split(x).length - 1, 20), 0), inTitle = ts.filter(x => p.title.toLowerCase().includes(x)).length;
+        scored.push({ slug: p.slug, label: p.title, sub: kindOf(p) + ' · mentions it', go: '', s: inTitle * 40 + n });
+      }
+      for (const h of scored.sort((a, b) => b.s - a.s)) { const k = h.slug + '#' + h.go; if (!seen.has(k) && !(h.go === '' && seen.has(h.slug + '#'))) { seen.add(k); hits.push(h); } if(!window.Player && hits.length===15) break; }
+    }
+    if(window.Player) {
+      hits=Player.results(raw,hits,qres);
+      return;
+    }
+    qres.innerHTML = hits.map((h, i) => `<li><a href="#${h.slug}" data-hit="${i}"${i === 0 ? ' class="on"' : ''}>${esc(h.label)}<small>${esc(h.sub)}</small></a></li>`).join('') || (raw ? '<li><a>No match. Try fewer or shorter words.</a></li>' : '');
+    qres.hidden = !raw;
+  });
+  const pick = h => { if(window.Player){Player.pick(h,q.value);return;} qres.hidden = true; q.value = ''; if (location.hash.slice(1) !== h.slug) { location.hash = h.slug; } view = 'art'; render(); if (h.go) setTimeout(() => { const el = document.getElementById(h.go); if (el) { el.closest('details')?.setAttribute('open', ''); el.scrollIntoView({ block: 'start' }); } }, 30); };
+  q.addEventListener('keydown', e => { if (e.key === 'Enter' && hits[0]) { e.preventDefault(); pick(hits[0]); } if (e.key === 'Escape') { qres.hidden = true; } });
+  qres.addEventListener('click', e => { const a = e.target.closest('[data-hit]'); if (a) { e.preventDefault(); pick(hits[+a.dataset.hit]); } });
+  document.addEventListener('click', e => { if (!e.target.closest('.search')) qres.hidden = true; });
+  // the main page's big search box feeds the header search
+  document.addEventListener('submit', e => {
+    if (!e.target.matches('form.hsearch')) return;
+    e.preventDefault();
+    q.value = e.target.querySelector('input').value; q.dispatchEvent(new Event('input'));
+    if (hits[0] && hits[0].slug && !window.Player) pick(hits[0]); else { q.focus(); scrollTo(0, 0); }
+  });
+
+  if(window.Player) {
+    Player.init(q);
+    const target=bySlug[ALIAS[location.hash.slice(1)] || location.hash.slice(1)];
+    if(target){ location.replace(target.route || './'); return; }
+  }
+  render();
+})();

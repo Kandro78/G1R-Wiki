@@ -1,0 +1,254 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>.waiting #art,.waiting #ptitle{visibility:hidden}</style><script>try{if(+localStorage.getItem("g1r.chapter")){document.documentElement.classList.add("waiting")}}catch{}</script><base href="../../"><title>Writings art | Gothic 1 Remake Wiki</title><link rel="canonical" href="https://kandro78.github.io/G1R-Wiki/testing-and-modding/writings-art/"><meta name="description" content="Writings art. Game 1.1, Steam build 26394867. Everything here is read from the game files on 2026-11-17 (decoded textures, scripts, text); nothing was chec"><meta property="og:title" content="Writings art | Gothic 1 Remake Wiki"><meta property="og:description" content="Writings art. Game 1.1, Steam build 26394867. Everything here is read from the game files on 2026-11-17 (decoded textures, scripts, text); nothing was chec"><meta property="og:url" content="https://kandro78.github.io/G1R-Wiki/testing-and-modding/writings-art/"><meta property="og:image" content="https://kandro78.github.io/G1R-Wiki/img/beat-SleeperStart.webp"><meta name="wiki-page" content="writings-art">
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:wght@600&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="wiki.css?v=e6e82b55b86e"><link rel="stylesheet" href="player.css?v=4cbd389f4b67">
+
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="#main" aria-label="G1R Wiki, main page">G1R Wiki<span class="dot">.</span></a>
+    <nav id="topnav" aria-label="Game"></nav>
+    <div class="search" role="search">
+      <input id="q" type="search" placeholder="Search quests, people, places" aria-label="Search the wiki" autocomplete="off">
+      <ul id="qres" hidden></ul>
+    </div>
+    <a class="pill" href="map.html">Map</a>
+  </div>
+</header>
+<div class="page">
+  <nav class="side" aria-label="Wiki">
+    <details class="navd" id="navmenu" open><summary>Wiki menu</summary><div id="nav"></div></details>
+    <details class="navd" id="navpage" open><summary>On this page</summary><ul id="navsec"></ul></details>
+  </nav>
+  <main>
+    <div class="tabs" role="tablist">
+      <button id="tab-art" role="tab" aria-selected="true">Article</button>
+      <button id="tab-src" role="tab" aria-selected="false">Source</button>
+    </div>
+    <h1 class="title" id="ptitle">Writings art</h1>
+    <div class="from" id="pfrom"></div>
+    <article id="art"><p>Game 1.1, Steam build 26394867. Everything here is <strong>read</strong> from the game files on 2026-11-17 (decoded textures, scripts, text); nothing was checked in-game. Book texts and the picture bug are on <a href="testing-and-modding/book-reader-bug/">Books</a>.</p>
+<h2>Where the pictures live</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Pictures inside books and notes (story pictures)</td>
+<td><code>G1R\Story\Conversation\images\Writings\*.png</code> (87 plain PNGs)</td>
+<td>PNG, open directly</td>
+</tr>
+<tr>
+<td>Book cover designs shown in the reader</td>
+<td>pak: <code>/Game/UI/AnimatedBook/CoverDesigns/*</code> (+ borders, corners, template)</td>
+<td>DXT1/DXT5</td>
+</tr>
+<tr>
+<td>3D book, scroll and note models</td>
+<td>pak: <code>/Game/Items/Writing/00_Textures/*_D</code>, <code>*_E</code>; <code>Decoration/.../T_Book_*</code>, <code>T_Scroll_01</code>; <code>Furniture/.../T_Reading_Book</code>, <code>T_Crafting_Book</code></td>
+<td>DXT1/DXT5</td>
+</tr>
+<tr>
+<td>Map items and the map screen</td>
+<td>pak: <code>/Game/UI/Textures/ManagementUI/Map/T_Map*</code> (31 textures, Overworld is 3840x2160)</td>
+<td>DXT1/DXT5/BC7</td>
+</tr>
+<tr>
+<td>Inventory icons</td>
+<td>pak: <code>/Game/UI/Textures/ItemIcons/T_ItemIcon_&lt;Item&gt;</code></td>
+<td>DXT5/BC7</td>
+</tr>
+</tbody></table>
+<p>A writing item is defined in <code>G1R\Script\Items\GenericItems\WritingsGeneric.as</code> (<code>m_WritingDocument</code>, <code>m_Icon</code>, <code>m_ItemVisual</code>), its cover in <code>BookCovers.as</code>, its pages in <code>G1R\Script\Story\G1R\Document\**\Document_&lt;Item&gt;.as</code> (AddImage names the story PNG).</p>
+<h2>Decoding the pak textures</h2>
+<p><code>../shared/paktools/tex2png.py &lt;outdir&gt; &lt;Content-relative path without extension&gt;...</code>, e.g. <code>python tex2png.py out UI/Textures/ManagementUI/Map/T_Map_Overworld</code>. BC7 needs <code>pip install --user texture2ddecoder</code>. Three storage kinds, all handled:</p>
+<ul>
+<li><strong>inline</strong>: mip 0 sits inside the .uasset; the pixel data ends right before the mip&#39;s (width, height, 1) int triple near the end of the file.</li>
+<li><strong>plain mip chain</strong> in the .ubulk: mip 0 first, size from the (w, h, 1) records in the .uasset.</li>
+<li><strong>virtual texture</strong>: the .ubulk holds a 4-byte header, then 136 px tiles (128 + 4 px border) in Morton order.</li>
+</ul>
+<p>Many DXT5 item textures use alpha as a mask (alpha near 0 everywhere), so look at them as RGB. Full path list: <code>R.toc()[&#39;paths&#39;]</code> from <code>g1r_read.py</code>.</p>
+<h2>What they show</h2>
+<h3>Covers</h3>
+<table>
+<thead>
+<tr>
+<th>Book</th>
+<th>Cover</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Art of Fighting</td>
+<td>two crossed swords over a shield</td>
+</tr>
+<tr>
+<td>Astronomy</td>
+<td>zodiac wheel with a sun on top and a crescent at the bottom</td>
+</tr>
+<tr>
+<td>Elementary Arcanum</td>
+<td>the four element triangles</td>
+</tr>
+<tr>
+<td>Bestiary books</td>
+<td>creatures</td>
+</tr>
+<tr>
+<td>Chromanin</td>
+<td>lattices</td>
+</tr>
+<tr>
+<td>Circle magic (I-VI)</td>
+<td>diamonds</td>
+</tr>
+<tr>
+<td>Golem</td>
+<td>an eye</td>
+</tr>
+<tr>
+<td>Magic Ore</td>
+<td>pickaxe</td>
+</tr>
+<tr>
+<td>Zombie</td>
+<td>skull</td>
+</tr>
+<tr>
+<td>Order of Fire</td>
+<td>fire triangle</td>
+</tr>
+<tr>
+<td>Druids</td>
+<td>water drop</td>
+</tr>
+<tr>
+<td>Poetry</td>
+<td>lyre</td>
+</tr>
+<tr>
+<td>Varant</td>
+<td>horsemen</td>
+</tr>
+<tr>
+<td>Powerful Art</td>
+<td>five gems</td>
+</tr>
+<tr>
+<td>Almanac</td>
+<td>star gem</td>
+</tr>
+<tr>
+<td>Words of Gods</td>
+<td>triskelion</td>
+</tr>
+<tr>
+<td>Gift of the Gods</td>
+<td>pentagram</td>
+</tr>
+</tbody></table>
+<h3>3D book models</h3>
+<p>Generic leather covers; <code>T_Book_Block</code> spines with symbols; page textures of T_Book_09, T_Crafting_Book and T_Reading_Book carry filler print; <code>T_PapersBurned</code> has English print (&quot;PREFACE&quot;).</p>
+<h3>Spell scrolls</h3>
+<p><code>T_ItAr_Scroll_*</code>: real Latin flavour text in three dark-themed templates (&quot;In silentio noctis, ubi tenebrae dominatur…&quot;, &quot;Sub umbrarum tenebris congregantur…&quot;, &quot;In tenebris noctis et umbrae silentii…&quot;) plus each spell&#39;s emblem (Sleep: crescent with a star).</p>
+<h3>Notes and scrolls with pictures</h3>
+<p>Story PNGs:</p>
+<ul>
+<li><code>ItWr_StoneSketch</code> (item ItMs_StoneSketch, &quot;Stone&#39;s sketch&quot;): one cell key. Stone draws it in quest <code>Document_CH5_FORGEDRIVALRIES_3</code> (chapter 5).</li>
+<li><code>T_Nyras_Note</code> (item ItWr_Scroll_Mysteriousnote, from a loot object and a chest): a black ink scribble of a spiky figure with tally-like crosses. Its 3D model texture is lorem-ipsum text instead.</li>
+<li><code>ItWr_Scroll_WeaponDesign</code>: an axe. <code>ItWr_Scroll_AbandonMineSketch</code>: a mine entrance. <code>ItWr_PinUp</code>: a pin-up.</li>
+<li><code>T_ItWr_Scroll_Milten</code>: two columns of script around a compass star, with a sigil at the left edge.</li>
+<li><code>T_Love_Story_Fog_Tower</code>, <code>T_Love_Story_Woman_1</code>: the fog tower, a woman with blood.</li>
+<li><code>T_Note_Serial_Killer_1..5</code>: the same circle with four crossing strokes, each with a different blood stroke.</li>
+</ul>
+<h3>Unused story pictures</h3>
+<p>No Document names these:</p>
+<ul>
+<li><code>T_Book_Almanac</code> (ore lumps)</li>
+<li><code>T_Book_Arcanum_2</code> (book inside four element circles)</li>
+<li><code>T_Book_Hunter_Prey_V2</code> (two bows)</li>
+<li><code>T_Book_Magicore_V2</code> (smithy)</li>
+<li><code>T_Book_Roots_of_power</code> (tree growing from a book)</li>
+<li>Demonology v1/v2</li>
+<li>Words_of_Gods v1/v2 variants</li>
+<li><code>T_Golem_01_Complete</code></li>
+</ul>
+<h3>Maps</h3>
+<p>Overworld variants, the camps, Orc camp, Swamp camp, <code>MapDrawings</code> (star, X, path), T_Map_02 (Myrtana), the read-map animation texture (colony map with a signature and a cross-in-circle). The Sleeper Temple map (1400x860) is a floor plan with a demon and an orc sketch, blood spots and an arrow at the entrance.</p>
+<h3>Icons</h3>
+<p>Icons match the item models: weapon recipes show swords, axes and maces, potion recipes flasks, soups bowls.</p>
+<h2>Other pictures in the game</h2>
+<p>Also <strong>read</strong> from the files on 2026-11-17.</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Loading screens</td>
+<td><code>G1R\Story\Conversation\images\LoadingScreenStoryBeats\*.png</code> (50 PNGs, one per story beat plus two generic)</td>
+<td>painted story scenes in a frame</td>
+</tr>
+<tr>
+<td>Glossary art</td>
+<td><code>...\images\Glossary\Locations</code> (pencil sketches of 18 places), <code>Characters</code> (340 files), <code>Creatures</code> (96)</td>
+<td>location sketches; portraits (not viewed one by one)</td>
+</tr>
+<tr>
+<td>Tutorial pictures</td>
+<td><code>...\images\Tutorials\*.png</code> (36)</td>
+<td>gameplay screenshots of the UI</td>
+</tr>
+<tr>
+<td>Credits</td>
+<td><code>G1R\Credits\credits.txt</code> (rich text, <code>&lt;img&gt;</code> tags) and the PNGs next to it: logos and seven dividers <code>00_Lion</code> … <code>06_Lion</code></td>
+<td>dividers: lion, two crossed keys, scroll, brazier, feather, skull, lion, each with rows of dashes and diamonds</td>
+</tr>
+<tr>
+<td>Paintings, banners, carpets, murals, decals</td>
+<td>pak: <code>/Game/Assets/Environment/Decals/00_Textures/*</code>, <code>General/Decoration/00_Textures/*</code> (<code>T_Medieval_Paintings*</code>, <code>T_Picture_*</code>, <code>T_Painting_*</code>), <code>World_Zones/Storytelling/ThePaintersCave/Textures/*</code>, <code>World_Zones/Orcs/…/T_Orc_*Mural*</code>, <code>T_*Banner*</code>, <code>T_*Carpet*</code></td>
+<td>see below</td>
+</tr>
+</tbody></table>
+<h3>Pak pictures</h3>
+<ul>
+<li>Many decals keep the picture in alpha only (RGB flat). Look at the alpha channel: <code>T_Lion_Decal</code> (a rampant lion), <code>T_Sleeper_Drawing_1..9_Decal</code> (crude chalk drawings: beasts, a skull face, three spiky shapes with &quot;OK OK OK&quot;), <code>T_Alkimia_Names_Decal</code> (a stone with the Alkimia Interactive team names and &quot;Carved in stone, born from passion… a world rebuilt for those who never forgot.&quot;).</li>
+<li><code>T_Moon_D</code> is a crescent on stone. Orc-script decals (<code>T_AwakeSleeper_D</code>, <code>T_InHonorOfBalyar_D</code>, <code>T_HonorToTheAncestors_D</code>, <code>T_LifeFromDeath_D</code> and others) are written in the orc alphabet. <code>T_Love_D</code> has a heart with an arrow.</li>
+<li>Signboards: <code>T_Signs_Flask/Forge/Sword/Temple/Weed/Weed_Smashers_D</code>, <code>T_TradeGuild_D</code> (A R X around a cross), <code>T_OldCamp_Sign_D</code> (eagle), <code>T_OldMine_Sign_D</code>.</li>
+<li>Paintings: <code>T_Medieval_Paintings_D</code> (bridge, river with fishermen and horses, forest with a cart, a still life with sausage, pear, bread, jugs), <code>T_Medieval_Paintings_02_D</code> (ruin, snowy mountains, still life with lemons, the Red Lady), <code>T_Painting_MJCabeza_D</code>, <code>T_Painting_Mountain_Fortress_D</code>, <code>T_Painting_Valdecasa_D</code>, <code>T_Gomez_Throne_Painting_D</code>, <code>T_Harpy_Painting</code>, <code>T_Xardas_Frame_Painting</code> (the colony intro scene).</li>
+<li><code>T_ReliefAdanos_D</code>: Adanos&#39; scales with two jars in each pan, a hooded figure holding a bowl, a kneeling figure, water drops.</li>
+<li>The painter&#39;s cave: <code>T_PaintersCave_01..10</code> nude sketches, two landscapes. Cave paintings <code>T_CavePainting_01..12</code>: hunters, beasts, hand prints.</li>
+<li>No texture of the map plane says where the map&#39;s corners are in the world: <code>T_Map_SleepersTemple</code> is only used by the material <code>UI/ManagementUI/Map/M_MapPlane_SleepersTemple</code>, and no script names its bounds.</li>
+</ul>
+<h2>Text findings</h2>
+<ul>
+<li>Not every document text is in the English dump <code>en_all.txt</code>: 116 keys are missing, nearly all image captions and tutorial pages; all letters and notes are there.</li>
+<li>Unused key names: <code>ItKe_White</code> (White key / Weißer Schlüssel), <code>ItKe_Gold</code>, <code>ItKe_Grey</code>, <code>ItKe_Brass</code> exist only as text in <code>G1R\Story\Cache\AlkimiaLocalization_00000000.lcache</code>, with no description, no item class in the scripts and no asset in the paks.</li>
+<li><code>ItMs_Scroll_InExtremo</code> (&quot;Concert Info&quot;): &quot;8.8.2026 Hildesheim Mera Luna Festival&quot;, a real-world nod to the In Extremo concert in the Old Camp.</li>
+</ul>
+</article>
+  </main>
+  <footer id="foot"></footer>
+</div>
+
+<dialog class="lb" id="lb" aria-label="Picture viewer">
+  <div class="lb-in">
+    <img id="lbimg" alt="">
+    <div class="lb-bar">
+      <button id="lbprev" aria-label="Previous picture">‹ Prev</button>
+      <span class="cap" id="lbcap"></span>
+      <button id="lbnext" aria-label="Next picture">Next ›</button>
+      <button id="lbclose">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="marked.js"></script>
+<script src="content.js?v=9a1aa8bd5e9c"></script>
+<script src="player.js?v=88e410443a34"></script><script src="wiki.js?v=6c81734d3772"></script>

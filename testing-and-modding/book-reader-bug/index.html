@@ -1,0 +1,236 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>.waiting #art,.waiting #ptitle{visibility:hidden}</style><script>try{if(+localStorage.getItem("g1r.chapter")){document.documentElement.classList.add("waiting")}}catch{}</script><base href="../../"><title>Book reader bug | Gothic 1 Remake Wiki</title><link rel="canonical" href="https://kandro78.github.io/G1R-Wiki/testing-and-modding/book-reader-bug/"><meta name="description" content="Book reader bug. Game 1.1, Steam build 26394867. Tests on 2026-11-17 with the test driver ( ../../testing/Gothic1Remake.md ). The bug Pictures can stay bla"><meta property="og:title" content="Book reader bug | Gothic 1 Remake Wiki"><meta property="og:description" content="Book reader bug. Game 1.1, Steam build 26394867. Tests on 2026-11-17 with the test driver ( ../../testing/Gothic1Remake.md ). The bug Pictures can stay bla"><meta property="og:url" content="https://kandro78.github.io/G1R-Wiki/testing-and-modding/book-reader-bug/"><meta property="og:image" content="https://kandro78.github.io/G1R-Wiki/img/patch-43-02.webp"><meta name="wiki-page" content="book-reader-bug">
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:wght@600&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="wiki.css?v=e6e82b55b86e"><link rel="stylesheet" href="player.css?v=4cbd389f4b67">
+
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="#main" aria-label="G1R Wiki, main page">G1R Wiki<span class="dot">.</span></a>
+    <nav id="topnav" aria-label="Game"></nav>
+    <div class="search" role="search">
+      <input id="q" type="search" placeholder="Search quests, people, places" aria-label="Search the wiki" autocomplete="off">
+      <ul id="qres" hidden></ul>
+    </div>
+    <a class="pill" href="map.html">Map</a>
+  </div>
+</header>
+<div class="page">
+  <nav class="side" aria-label="Wiki">
+    <details class="navd" id="navmenu" open><summary>Wiki menu</summary><div id="nav"></div></details>
+    <details class="navd" id="navpage" open><summary>On this page</summary><ul id="navsec"></ul></details>
+  </nav>
+  <main>
+    <div class="tabs" role="tablist">
+      <button id="tab-art" role="tab" aria-selected="true">Article</button>
+      <button id="tab-src" role="tab" aria-selected="false">Source</button>
+    </div>
+    <h1 class="title" id="ptitle">Book reader bug</h1>
+    <div class="from" id="pfrom"></div>
+    <article id="art"><p>Game 1.1, Steam build 26394867. Tests on 2026-11-17 with the test driver (<code>../../testing/Gothic1Remake.md</code>).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The bug</td>
+<td>Pictures can stay blank when a book is opened or a page is turned, and paragraphs can overlap after a page turn.</td>
+</tr>
+<tr>
+<td>Cause</td>
+<td>Each page is drawn into a texture once, before its pictures have loaded.</td>
+</tr>
+<tr>
+<td>Fix</td>
+<td>Unofficial Patch 1.0.21 (2026-11-17) redraws the pages after a book opens and after each turn. <strong>Tested</strong> on all 46 spreads of the books with several spreads, and on the first spread of 19 books that had lost their pictures there (2026-12-14).</td>
+</tr>
+</tbody></table>
+<h2>How the book reader works</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What we know</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Book texts</td>
+<td>Written in <code>G1R\Script\Story\G1R\Document\**\Document_&lt;Item&gt;.as</code> as segments (AddText, AddImage). Pictures are <code>TSoftObjectPtr&lt;UTexture2D&gt;(n&quot;/Script/AlkimiaStoryFiles.Assets:images/Writings/&lt;Name&gt;&quot;)</code>.</td>
+<td><strong>read</strong></td>
+</tr>
+<tr>
+<td>Pictures</td>
+<td>Story assets. A plain <code>FAssetPreload::BlockingLoad</code> returns null; they load only after <code>UAlkimiaStoryAssets::PrepareStoryAssetForLoad(FSoftObjectPath)</code> (async; a BlockingLoad a few seconds later returns the texture). <code>UAlkimiaStoryAssets::IsStoryAssetLoaded</code> tells whether one is loaded. No game script calls either, so the book widget loads them natively.</td>
+<td><strong>read</strong></td>
+</tr>
+<tr>
+<td>The open book</td>
+<td>An <code>ABookCaptureActor</code> (fields m_CurrentPageFlip, m_MaxNumPageFlips, m_NumPages, m_CurrentLeftPage / m_CurrentRightPage, m_PageWidgets, m_OrderedPages; methods AnimateToNextPage, CanAnimateToNextPage, GetAnimState). The page widgets are <code>W_AnimatedBook_Page_C</code>, not UDocumentPageWidget. <code>AnimatePageTo(true)</code> gives duplicate or stale pages; AnimateToNextPage behaves like the player&#39;s D key.</td>
+<td><strong>tested</strong></td>
+</tr>
+<tr>
+<td>Page counts</td>
+<td>Every book&#39;s spread count matches its script page count, so no page is unreachable. Innos has an unused Title segment.</td>
+<td><strong>tested</strong></td>
+</tr>
+</tbody></table>
+<h2>Bug: blank pictures and overlapping text</h2>
+<h3>What the player sees</h3>
+<p><strong>Tested</strong> with the real D key too; matches the user&#39;s own playthrough.</p>
+<ul>
+<li>The first spread can lose its pictures too. In a run through the English game without the patch (2026-11-24) 19 of the 46 books opened without some or all of their drawings, 18 of them books with a single spread. The first run, in the German game, showed every first spread complete, so it doesn&#39;t happen every time.</li>
+<li>On later spreads pictures often stay blank. Worst case: Slave (ItWr_Book_Slave) pages 5-6 are fully empty and page 8 misses its picture.</li>
+<li>Paragraphs drawn on top of each other: Bestiary_04 (right page), Golem_01, Golem_02, Slave page 8.</li>
+<li>Results change from run to run: the same spread can be fine once and blank the next time.</li>
+</ul>
+<h3>Cause</h3>
+<p><strong>Read</strong> in the exe and the page blueprints, <strong>tested</strong> 2026-11-17.</p>
+<ul>
+<li><strong>Pages are drawn once.</strong> The book is a 3D mesh whose pages are render targets. <code>ABookCaptureActor::EnsureWidgetSet(page slot, widget, requireInit)</code> (exe 0x145e7e680; exec thunk found through the UFunction name table) draws the page widget into its slot&#39;s render target ONCE (FWidgetRenderer draw with delta time 0) and sets it as a texture parameter on the book material. <code>AnimatePageTo</code> (0x145e78bd0) draws slots 3/4 and swaps m_LeftPageWidget/m_RightPageWidget; nothing ever draws a page again. <code>CallRebuildWidget</code> (0x145e7ad40) only fetches the Slate widget and draws nothing.</li>
+<li><strong>Pictures arrive too late.</strong> A page (<code>UI/ManagementUI/W_AnimatedBook_Page</code>) shows its elements in a ListView (<code>ListView_39</code>, items = the document elements of <code>m_OrderedPages</code>); each entry is a <code>W_AnimatedBook_Page_Content</code>. Its picture branch shows a placeholder, then starts the latent <code>LoadAsset</code> on the soft path and only in the OnLoaded callback calls its own function <code>Set Image(texture, white)</code>. A picture never arrives in time for the one draw, and for story pictures the load mostly fails anyway (they need <code>PrepareStoryAssetForLoad</code> first), so the entry stays empty.</li>
+<li><strong>Text overlaps.</strong> Rich text that wraps gets its height on the first layout pass before it knows its width; the single draw captures that first, wrong layout.</li>
+</ul>
+<p>Enums from the exe:</p>
+<table>
+<thead>
+<tr>
+<th>Enum</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>EBookCapturePage</code> (slots)</td>
+<td>0 cover, 1 left, 2 right, 3/4 the turning sheet</td>
+</tr>
+<tr>
+<td><code>EBookCaptureAnimState</code> (from the exe strings, order matches the observed values)</td>
+<td>0 Closed, 1 Opening, 2 Opened, 3 SwitchingPage, 4 SwitchedPage, 5 Closing</td>
+</tr>
+</tbody></table>
+<h3>Repair that works</h3>
+<p><strong>Tested</strong> in the test driver (<code>book fix</code>):</p>
+<ol>
+<li>Find the page lists through the entry widgets: <code>Widget::GetAllWidgetsOfClass(all, UUserWidget, false)</code>, class name <code>W_AnimatedBook_Page_Content_C</code>, outer = the page&#39;s WidgetTree, <code>FindObject(tree, &quot;ListView_39&quot;)</code>.</li>
+<li>For every <code>UDocumentElementImage</code> item: <code>PrepareStoryAssetForLoad</code> + <code>FAssetPreload::BlockingLoad</code> (null in the same frame, works a moment later).</li>
+<li>Call the entry&#39;s <code>Set Image</code> through a delegate with <code>BindUFunction(entry, n&quot;Set Image&quot;)</code>.</li>
+<li>Redraw: <code>EnsureWidgetSet(1, m_LeftPageWidget, false)</code> and <code>EnsureWidgetSet(2, m_RightPageWidget, false)</code>.</li>
+</ol>
+<p>Results:</p>
+<ul>
+<li>On Slave this brought back every picture (pages 2, 4, 5, 8) and fixed the text on page 8.</li>
+<li>Over all 21 multi-spread books (46 spreads, <code>fix</code> twice 1.5 s apart after each turn): every picture shows and no overlapping text was seen (overview <code>shots/books/_overview later spreads after repair.jpg</code>; checked at overview size only).</li>
+<li>A redraw alone fixes the overlapping text and first-spread pictures, not the later pictures. Forcing mips resident (<code>SetForceMipLevelsToBeResident</code>) changes nothing.</li>
+<li>Not checked: turning back, the turning sheet itself during the animation (slots 3/4 are still drawn once), a book opened from the inventory instead of the driver.</li>
+</ul>
+<h3>Tried first, none fixes it</h3>
+<table>
+<thead>
+<tr>
+<th>Attempt</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Opening the book twice with long waits</td>
+<td>Fixes blank pictures on the first spread only.</td>
+</tr>
+<tr>
+<td>Preloading all 45 book pictures (PrepareStoryAssetForLoad, BlockingLoad, kept in a UPROPERTY array)</td>
+<td>In one manual test Slave pages 2-3 showed their pictures; in the batch run only Bloodfly_01 page 2 did, and Slave pages 2-3 were blank again. Overlaps unchanged.</td>
+</tr>
+<tr>
+<td><code>ForceLayoutPrepass()</code> on all page widgets plus <code>CallRebuildWidget</code> on the left/right page widgets</td>
+<td>Worse: spread 2 lost its text too.</td>
+</tr>
+</tbody></table>
+<h3>Fix</h3>
+<p>Unofficial Patch 1.0.21 (released 2026-11-17): <code>UUPWorldRepairs.RepairBookPages</code> runs the repair above on a 0.5 s timer, five passes after the book opens and after each page turn, while the book is at rest (anim state 2 or 4).</p>
+<ul>
+<li><strong>Tested</strong> with only the patch loaded: all 46 spreads show their pictures and no overlaps (shots <code>../shared/testdriver/shots/books-patch</code>, overview <code>_overview later spreads (patch).jpg</code>).</li>
+<li><strong>Tested</strong> 2026-12-14 with the patch in the English game: the 19 books that had opened without their drawings show all of them.</li>
+<li>Turning back with A works too (Slave).</li>
+<li>Not checked: a book opened from the inventory by hand, a slow PC (pictures later than 2.5 s).</li>
+</ul>
+<h3>Tools</h3>
+<p>Blueprints: <code>../shared/paktools</code> (<code>g1r_read.py</code> reads the IoStore paks, <code>kdis.py</code> disassembles blueprint bytecode: <code>kdis.dis(&#39;ManagementUI/W_AnimatedBook_Page_Content.uasset&#39;)</code>).</p>
+<h2>Text findings</h2>
+<ul>
+<li>Untranslated in the German game (English text): Chromanin_06, Godsgift.</li>
+<li>Chromanin_02 and Chromanin_03 start with the same paragraph.</li>
+</ul>
+<h2>Screenshots</h2>
+<p><code>../shared/testdriver/shots/books/&lt;NN&gt; &lt;ItemClass&gt;/page-NN.png</code>: one shot per spread of all 46 books (24 have a single spread). Later spreads are from the first run; Bloodfly_01 page 2 is from the preload run (the only one with its picture). Overview sheets: <code>_overview one-spread books.png</code>, <code>_overview later spreads.png</code> in the same folder.</p>
+<h3>Driver commands</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>book open &lt;ItemClass&gt;</code></td>
+<td>Opens a book</td>
+</tr>
+<tr>
+<td><code>book next</code></td>
+<td>Turns a page</td>
+</tr>
+<tr>
+<td><code>book info</code></td>
+<td>Reads the book&#39;s state</td>
+</tr>
+<tr>
+<td><code>book pages</code></td>
+<td>What each page widget holds (element classes, picture loaded or not)</td>
+</tr>
+<tr>
+<td><code>book redraw</code></td>
+<td>EnsureWidgetSet on left and right</td>
+</tr>
+<tr>
+<td><code>book lists</code></td>
+<td>Page lists and their items</td>
+</tr>
+<tr>
+<td><code>book fix</code></td>
+<td>The repair</td>
+</tr>
+<tr>
+<td><code>book images</code></td>
+<td>Every live picture widget of a book page (path, loaded, owner, visibility)</td>
+</tr>
+<tr>
+<td><code>book close</code></td>
+<td>Closes the book</td>
+</tr>
+<tr>
+<td><code>preload &lt;picture names&gt;</code></td>
+<td>Preloads pictures (send twice about 5 s apart)</td>
+</tr>
+</tbody></table>
+<p>Loop scripts: <code>../shared/testdriver/bookrun.ps1 &lt;driver output file&gt; [book classes]</code> (one shot per spread) and <code>redrawtest.ps1 &lt;driver output file&gt; &lt;book classes&gt;</code> (shots before/after the repair in <code>shots/redraw</code>).</p>
+</article>
+  </main>
+  <footer id="foot"></footer>
+</div>
+
+<dialog class="lb" id="lb" aria-label="Picture viewer">
+  <div class="lb-in">
+    <img id="lbimg" alt="">
+    <div class="lb-bar">
+      <button id="lbprev" aria-label="Previous picture">‹ Prev</button>
+      <span class="cap" id="lbcap"></span>
+      <button id="lbnext" aria-label="Next picture">Next ›</button>
+      <button id="lbclose">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="marked.js"></script>
+<script src="content.js?v=9a1aa8bd5e9c"></script>
+<script src="player.js?v=88e410443a34"></script><script src="wiki.js?v=6c81734d3772"></script>
