@@ -1,0 +1,28 @@
+.atlas-page{clear:both;min-width:0;overflow-wrap:anywhere;--atlas-edge:1px solid var(--border-soft)}
+.atlas-page [hidden]{display:none!important}
+.atlas-quick{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin:1rem 0}
+.atlas-page details{padding:.52rem 0;border-top:var(--atlas-edge)}
+.atlas-page summary{cursor:pointer;color:var(--gold);line-height:1.55;font-weight:600}
+.atlas-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:.8rem;margin:1rem 0;align-items:end;scroll-margin-top:6rem}
+.atlas-tools label{min-width:0;font-size:.94rem}
+.atlas-tools button,.atlas-tools select,.atlas-tools input{display:block;width:100%;max-width:100%;min-height:44px;margin-top:.2rem;padding:.45rem .6rem;box-sizing:border-box;font:inherit;background:var(--panel,#211b14);color:inherit;border:var(--atlas-edge)}
+.atlas-tools button{cursor:pointer;color:var(--gold)}
+.atlas-tools output{align-self:center}
+.atlas-page small{display:block;font-size:.88rem;margin:.25rem 0}
+.atlas-page .wikitable{width:100%;table-layout:fixed;margin:1rem 0}
+.atlas-page .atlas-goods th:nth-child(3){width:14%}
+.atlas-page .atlas-goods th:nth-child(4){width:31%}
+.atlas-page td details{border:none;font-size:.85rem;padding:.1rem 0}
+.atlas-page td details summary{font-weight:400}
+@media(max-width:680px){
+ .atlas-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .atlas-tools label:first-child{grid-column:1/-1}
+ .atlas-page .atlas-data,.atlas-page .atlas-data tbody,.atlas-page .atlas-data tr,.atlas-page .atlas-data td{display:block;width:100%;min-width:0;box-sizing:border-box}
+ .atlas-page .atlas-data thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .atlas-page .atlas-data tr{border:var(--atlas-edge);margin:.7rem 0;padding:.3rem}
+ .atlas-page .atlas-data td{padding:.35rem .5rem;border:0;white-space:normal}
+ .atlas-page .atlas-data td+td{border-top:var(--atlas-edge)}
+ .atlas-page .atlas-data td:first-child{font-size:1.06rem}
+ .atlas-page .atlas-data td small{display:inline;margin-left:.5rem}
+ .atlas-page .wikitable td,.atlas-page .wikitable th{padding:.35rem .45rem}
+}

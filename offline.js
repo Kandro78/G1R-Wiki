@@ -11,7 +11,14 @@ self.addEventListener('fetch',e=>{
    if(response.ok&&response.type==='basic')await cache.put(req,response.clone()).catch(()=>{})
    return response
   }catch{
-   return (await cache.match(req))||new Response('Offline. Open this page while connected to save it for later.',{status:503})
+   const exact=await cache.match(req)
+   if(exact)return exact
+   if(req.mode==='navigate'&&url.search){
+     url.search=''
+     const article=await cache.match(url.href)
+     if(article)return article
+   }
+   return new Response('Offline. Open this page while connected to save it for later.',{status:503})
   }
  })())
 })

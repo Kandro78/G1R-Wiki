@@ -37,7 +37,7 @@ function beastView(W,de,dict={}){
  const kinds={Edge:'Klinge',Blunt:'Stumpf',Point:'Stich',Fire:'Feuer',Ice:'Eis',Wind:'Wind',Energy:'Energie'}
  const type=k=>de?kinds[k]:k
  const example={Edge:'rusty-sword',Blunt:'morning-star',Point:'shortbow',Fire:'fireball-scroll',Ice:'ice-bolt-scroll',Wind:'fist-of-wind-scroll',Energy:'ball-lightning-scroll'}
- const value=n=>n==null?'?':n>=999?t('Immune','Immun'):n
+ const value=n=>n==null?'?':n
  const lowest=r=>Object.keys(r).filter(k=>r[k]===Math.min(...Object.values(r))&&r[k]<999)
  const events={'Start':'Spielbeginn','Chapters 2 & 5':'Kapitel 2 und 5'}
  const label=x=>de?events[x]||dict[x]||x:x
@@ -101,14 +101,15 @@ function beastView(W,de,dict={}){
  }
  function profile(p){
    const b=p.beast, r=b.rows[0], best=lowest(r.resist)
+   const status=p.slug.endsWith('-golem')?t('Immune to burning, freezing and electrification. Elemental hits can still deal damage.','Immun gegen Brennen, Einfrieren und Elektrisierung. Elementare Treffer können trotzdem Schaden verursachen.'):p.slug==='skeleton-mage'?t('Resists the Control spell.','Widersteht dem Zauber Kontrolle.'):''
    const family={'fire-golem':['stone-golem','ice-golem'],'ice-golem':['stone-golem','fire-golem'],'stone-golem':['fire-golem','ice-golem'],lizard:['fire-lizard'],'fire-lizard':['lizard'],skeleton:['skeleton-mage'],'skeleton-mage':['skeleton'],'fire-demon':['demon-lord','lesser-demon'],'lesser-demon':['fire-demon','demon-lord'],'demon-lord':['lesser-demon','fire-demon']}[p.slug]
    const related=b.quests.map(s=>'<li'+when(parseInt(by[s].info.Chapter)||1)+'>'+a(s)+'</li>').join('')
-   return '<section class="beast-page" data-original><div class="b-lead"><img src="'+e(p.icon)+'" alt="'+e(title(p.slug))+'" tabindex="0" data-cap="'+e(title(p.slug))+'"><div><p>'+e(tactics[p.slug][+de])+'</p>'+
+   return '<section class="beast-page" data-original><div class="b-lead"><img src="'+e(p.icon)+'" alt="'+e(title(p.slug))+'" tabindex="0" data-cap="'+e(title(p.slug))+'"><div><p>'+e(tactics[p.slug][+de])+'</p>'+(status?'<p>'+status+'</p>':'')+
     (best.length?'<p>'+rowName(r)+' · '+low+'<br>'+best.map(k=>type(k)+' '+r.resist[k]+' · '+a('item-'+example[k])).join('<br>')+'</p>':'')+
     kills(p.slug)+(p.pins?map(p.slug):'')+'</div></div>'+
     '<h2>'+t('Where to find them','Fundorte')+'</h2>'+spots(p)+
-    '<h2>'+t('Combat and loot','Kampf und Beute')+'</h2><p>'+t('Lower protection favors that damage type. Immune marks protection of 999 or more. A question mark means no value is listed. Loot may require training.','Je niedriger der Schutz, desto günstiger die Schadensart. Immun steht für Schutz ab 999. Ein Fragezeichen kennzeichnet fehlende Werte. Für manche Beute brauchst du eine Ausbildung.')+'</p>'+
-    (p.slug==='minecrawler'?'<p'+when(2)+'>'+t('The queen spits in both phases. Watch for stomps in phase two and keep an eye on her nymphs.','Die Königin spuckt in beiden Phasen. Achte in der zweiten Phase auf Stampfer und behalte die Nymphen im Blick.')+'</p>':'')+
+    '<h2>'+t('Combat and loot','Kampf und Beute')+'</h2><p>'+t('Lower protection favors that damage type. Even protection of 999 or more can leave a point of damage. A question mark means no value is listed. Loot may require training.','Je niedriger der Schutz, desto günstiger die Schadensart. Auch ab 999 Schutz kann ein Schadenspunkt übrig bleiben. Ein Fragezeichen kennzeichnet fehlende Werte. Für manche Beute brauchst du eine Ausbildung.')+'</p>'+
+    (p.slug==='minecrawler'?'<p'+when(2)+'>'+t('The queen spits in both phases. Watch for stomps in phase two and keep an eye on her nymphs. She resists freezing and paralysis.','Die Königin spuckt in beiden Phasen. Achte in der zweiten Phase auf Stampfer und behalte die Nymphen im Blick. Die Königin ist gegen Einfrieren und Lähmung immun.')+'</p>':'')+
     b.rows.map(variant).join('')+hunts(p)+(related?'<section class="b-opt"><h2>'+t('Related quests','Passende Quests')+'</h2><ul>'+related+'</ul></section>':'')+(family?'<p>'+t('Compare','Vergleichen')+' · '+family.map(s=>a(s)).join(' · ')+'</p>':'')+gallery(p)+'</section>'
  }
  function directory(){

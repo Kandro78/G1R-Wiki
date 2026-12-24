@@ -1,0 +1,48 @@
+.mobile-expand{display:none}
+body #topnav{gap:13px;font-size:.94rem}
+@media(max-width:1300px){html[lang=de] #topnav{display:none}}
+body .resume,.craft-plan,.standing-plan{background:var(--panel);border:1px solid var(--border);padding:.8rem;margin:.75rem 0}
+.resume{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:1rem}
+.resume details[open]{flex-basis:100%}
+.craft-plan label,.standing-plan label{display:inline-block;max-width:100%;margin:.25rem .5rem .3rem 0}
+.craft-plan li{margin:.5rem 0}
+.craft-plan select,.craft-plan input,.standing-plan select,.resume button,footer button,.control button{color:inherit;background:#211e18;padding:.45rem;border:1px solid #625539;font:inherit;max-width:100%}
+.craft-plan input{width:5rem}
+.control button[aria-pressed=true]{color:#ffdc81;border-color:#deb64f}
+.deep-link{display:block;width:fit-content;font-size:.8rem;margin:.4rem 0}
+.up-link{position:fixed;bottom:1.2rem;right:1rem;z-index:20;font-size:1.3rem;min-width:42px}
+.completion{color:#f7d58d;display:block}
+.handbook .table-wrap[hidden],.up-link[hidden]{display:none!important}
+.safe-mode .spoiler:not(.shown)>span{visibility:hidden}
+body.home .welcome section{padding-block:.8rem}
+@media(max-width:700px){
+ body #ptitle{font-size:clamp(1.38rem,6.6vw,1.9rem);margin:.45rem 0}
+ body .from{font-size:.77rem;margin-bottom:.5rem}
+ body #art .control{padding:.35rem;gap:.45rem;font-size:.81rem;margin-bottom:.6rem;justify-content:flex-start}
+ body #art .control>*{margin:0}
+ body .reading-tools{padding:.45rem;margin:.5rem 0;gap:.4rem;font-size:.88rem}
+ body #art .handbook .table-wrap{border:none;overflow:visible}
+ body #art .handbook table,body #art .handbook tbody{display:block;width:100%;min-width:0!important}
+ body #art .handbook thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ body #art .handbook tbody tr:not([hidden]){display:block;border:1px solid var(--border);padding:.45rem .7rem;margin:.6rem 0;background:var(--panel)}
+ body #art .handbook tbody tr td{display:grid;grid-template-columns:32% minmax(0,1fr);padding:.3rem 0;border:none;gap:.7rem;overflow-wrap:anywhere;white-space:normal;text-align:left;min-width:0}
+ body #art .handbook tbody tr td::before{content:attr(data-col);font-size:.8rem;color:var(--muted)}
+ .handbook td>div{min-width:0}
+ body #art .handbook tr.gear-row:not(.expanded) td:is(:first-child,:last-child){display:none}
+ .mobile-expand{display:block;color:var(--gold);font:inherit;font-size:.81rem;padding:.3rem 0;border:0;background:transparent;text-decoration:underline}
+ body .resume{justify-content:flex-start;gap:.55rem;font-size:.88rem}
+ body.home .hero{padding-block:26px}
+ body.home .hero h1{font-size:2.5rem;margin:.7rem auto}
+ body.home .hero p.sub{margin-bottom:1rem}
+}
+@media print{
+ html,body,body *{background:white!important;color:black!important;text-shadow:none!important;box-shadow:none!important}
+ header,nav,.top,.side,.control,.tabs,.reading-tools,.up-link,button,.deep-link,.resume,.shortcuts,footer,.qfilters,.no-print{display:none!important}
+ body main,body .layout,#art{display:block!important;max-width:100%!important;width:auto!important;margin:0!important;padding:0!important}
+ #art table{font-size:9pt;min-width:0!important;white-space:normal;width:100%}
+ #art .table-wrap{overflow:visible}
+ #art tr,#art figure,#art li{break-inside:avoid}
+ #art h2,#art h3{break-after:avoid}
+ #art img{max-height:12cm;max-width:100%}
+ #art input[type=checkbox]{appearance:auto}
+}

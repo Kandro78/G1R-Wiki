@@ -1,0 +1,249 @@
+function playTools(p,art,chapter,de,save){
+ const W=window.WIKI,by=Object.fromEntries(W.pages.map(x=>[x.slug,x])),t=(a,b)=>de?b:a
+ const tr=x=>de&&Object.hasOwn(window.DE||{},x)?window.DE[x]:x
+ const $=(q,r=document)=>r.querySelector(q),all=(q,r=document)=>[...r.querySelectorAll(q)]
+ const el=(tag,text='')=>{let v=document.createElement(tag);v.textContent=text;return v}
+ const url=k=>(de?'de/':'')+by[k].route
+ function link(k,title){const a=el('a',title||tr(by[k].title));a.href=url(k);return a}
+ const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('g1r.'+k))??d}catch{return d}}
+ const write=(k,v)=>{try{localStorage.setItem('g1r.'+k,JSON.stringify(v))}catch{}}
+ const button=(label,fn)=>{const a=el('button',label);a.type='button';a.onclick=fn;return a}
+ const section=(title,parent)=>{const d=el('details');d.append(el('summary',title));parent.append(d);return d}
+ const s=p.slug,ctrl=$('.control',art),footer=$('#foot')
+ const safe=read('safe',false)
+ if(ctrl){
+   const b=button(t('Spoiler shield','Spoilerschutz'),()=>{write('safe',!safe);location.reload()})
+   b.setAttribute('aria-pressed',String(safe));b.title=t('Temporarily use the chapter 1 limit and hide story details. Your saved chapter stays unchanged.','Vorübergehend Kapitel 1 anzeigen und Storydetails verbergen. Dein eingestelltes Kapitel bleibt erhalten.')
+   ctrl.append(b)
+   if(safe){$('#chapter').disabled=true;b.textContent+=' ✓'}
+ }
+ if(safe){
+   document.documentElement.classList.add('safe-mode')
+   for(const node of all('.reader details,.spoiler,details[open]',art))if(!node.closest('#tools,.place-page,.beast-page'))node.removeAttribute('open')
+   if(['quest-bugs','factions','before-joining','updates','spells','combat','builds','returning'].includes(s)||p.parent==='quests'&&Number(p.info.Chapter)<=1){
+     const root=$('.handbook,.quest-page,.magic-page',art)
+     if(root){const d=section(t('Reveal article details','Artikeldetails anzeigen'),art);d.append(root)}
+   }
+   if(s==='main')for(const box of all('#achievements,#tracker'))box.open=false
+ }
+ const top=button('↑',()=>window.scrollTo(0,0));top.className='up-link';top.setAttribute('aria-label',t('Back to top','Nach oben'));footer.append(top)
+ const toggle=()=>top.hidden=window.scrollY<850;toggle();window.addEventListener('scroll',toggle,{passive:true})
+ if(s!=='main')footer.append(' · ',button(t('Print article','Artikel drucken'),()=>{
+   const collapsed=all('details:not([open])',art).filter(d=>!safe&&!chapter&&!d.closest('.spoiler')&&!d.querySelector('.spoiler'))
+   collapsed.forEach(d=>d.open=true)
+   window.addEventListener('afterprint',()=>collapsed.forEach(d=>d.open=false),{once:true})
+   window.print()
+ }))
+ if(['quests','items','characters','guides','bestiary','locations'].includes(p.parent))footer.append(' · ',link('updates',t('Version and patch notes','Version und Patchhinweise')))
+ const seen=read('history',[]).filter(k=>by[k]&&k!==s)
+ if(!safe&&!['search','main'].includes(s))write('history',[s,...seen].slice(0,10))
+ if(s==='main'){
+   const home=el('section');home.className='resume'
+   const latest=safe?[]:seen.filter(k=>!chapter||Number(by[k].info.Chapter||0)<=chapter)
+   if(latest.length){
+     home.append(link(latest[0],t('Continue reading · ','Weiterlesen · ')+tr(by[latest[0]].title)))
+     const recent=section(t('Recently viewed','Zuletzt angesehen'),home)
+     for(const k of latest)recent.append(link(k),' · ')
+     recent.append(button(t('Clear history','Verlauf löschen'),()=>{write('history',[]);location.reload()}))
+   }
+   const quests=W.pages.filter(q=>q.walk||q.parent==='quests').filter(q=>!chapter||+q.info.Chapter<=chapter)
+   const left=quests.filter(q=>!read('done.'+q.slug,false)&&!['Succeeded','Failed'].includes(save?.questStates?.[q.slug]))
+   const now=left.filter(q=>save?.questStates?.[q.slug]==='Running')
+   const ch=save?.chapter||chapter
+   home.append(link('chapter-check',(ch?t('Chapter ','Kapitel ')+ch+' · ':'')+left.length+t(' unchecked quests',' ungeprüfte Quests')))
+   if(!safe&&now.length)home.append(link(now[0].slug,t('Resume quest · ','Quest fortsetzen · ')+tr(now[0].title)))
+   home.append(link('updates',t('24 Dec 2026 · What changed','24.12.2026 · Änderungen')))
+   ctrl?.after(home)
+   const offline=section(t('Offline reading','Offline lesen'),$('#tools'))
+   const message=el('output')
+   offline.append(el('p',t('Download article text and tools for this language. Images and large maps are cached as you view them. Keep this tab open during download.','Lade Artikeltexte und Werkzeuge in dieser Sprache. Bilder und große Karten werden beim Aufruf gespeichert. Lass diesen Tab während des Downloads offen.')))
+   offline.append(button(t('Download articles','Artikel herunterladen'),async ev=>{
+     const action=ev.currentTarget
+     if(!navigator.serviceWorker||!window.caches){message.textContent=t('Offline storage unavailable','Offline-Speicher nicht verfügbar');return}
+     action.disabled=true
+     try{
+       await navigator.serviceWorker.ready
+       const cache=await caches.open('g1r-wiki-read-v2')
+       const files=new Set(W.pages.map(x=>new URL((de?'de/':'')+(x.route||'./'),document.baseURI).href))
+       for(const name of ['map.html','save-reader-worker.js','save-reader.wasm','save-reader-recipes.json','save-reader-npcs.json','save-reader-items.json','save-reader-quests.json',W.searchFile])files.add(new URL(name,document.baseURI).href)
+       let bad=0,done=0
+       const queue=[...files]
+       for(const a of all('link[rel=stylesheet],script[src]'))queue.push(a.src||a.href)
+       let pending=0
+       await Promise.all(Array.from({length:3},async()=>{
+         while(queue.length){
+           const key=queue.shift();pending++
+           try{
+             const r=await fetch(key)
+             if(!r.ok)throw Error()
+             if(!navigator.serviceWorker.controller)await cache.put(key,r.clone())
+             if(key.endsWith('/')){
+               const doc=await r.text()
+               for(const [,name] of doc.matchAll(/(?:src|href)="([\w.-]+\.(?:css|js)(?:\?v=[\w]+)?)"/g)){
+                 const add=new URL(name,document.baseURI).href
+                 if(!files.has(add)){files.add(add);queue.push(add)}
+               }
+             }
+           }catch{bad++}
+           pending--;message.textContent=++done+' / '+(done+pending+queue.length)
+         }
+       }))
+       message.textContent=bad?bad+t(' files failed. Retry while online.',' Dateien fehlen. Online erneut versuchen.'):t('Articles available offline.','Artikel offline verfügbar.')
+     }catch{message.textContent=t('Download failed','Download fehlgeschlagen')}finally{action.disabled=false}
+   }),message)
+ }
+ if(p.parent==='quests'){
+   for(const step of all('li[id^=step-]',art)){
+     const a=el('a',t('Link to objective','Link zum Ziel'));a.className='deep-link';a.href=url(s)+'#'+step.id;step.append(a)
+   }
+ }
+ const manual=$('.handbook')
+ if(manual){
+   for(const box of all('.standing-plan',manual)){
+     const options=all('select',box)
+     const update=ev=>{
+       for(const option of options){
+         if(ev?.target!==option&&+ev?.target.value&&['quest-out-of-sight','quest-a-new-fence-for-fisk'].includes(ev.target.dataset.standing)&&['quest-out-of-sight','quest-a-new-fence-for-fisk'].includes(option.dataset.standing))option.value='0'
+         write('standing.'+option.dataset.standing,option.value)
+       }
+       const sum=options.reduce((n,a)=>n+Number(a.value),0)
+       $('output',box).textContent=sum+' / '+box.dataset.goal+' · '+Math.max(0,box.dataset.goal-sum)+t(' remaining',' fehlen')
+     }
+     options.forEach(a=>{a.value=read('standing.'+a.dataset.standing,'0');a.onchange=update})
+     update()
+   }
+   for(const tab of all('table',manual)){
+     const heads=all('th',tab).map(h=>h.textContent)
+     for(const row of all('tbody tr',tab)){
+       all('td',row).forEach((td,i)=>{
+         td.dataset.col=heads[i]
+         const body=document.createElement('div')
+         body.append(...td.childNodes);td.append(body)
+       })
+       if(s==='weapons'&&row.cells.length===7){
+         const toggle=button(t('Show chapter and traders','Kapitel und Händler anzeigen'),()=>{
+           const open=row.classList.toggle('expanded')
+           toggle.setAttribute('aria-expanded',String(open))
+           toggle.textContent=open?t('Hide details','Details ausblenden'):t('Show chapter and traders','Kapitel und Händler anzeigen')
+         })
+         toggle.setAttribute('aria-expanded','false');toggle.className='mobile-expand'
+         row.cells[2].firstElementChild.append(toggle)
+         row.classList.add('gear-row')
+       }
+       const key=row.querySelector('input[data-save]')?.dataset.save
+       if(key)row.id='track-'+key
+     }
+   }
+   const checks=all('input[data-save]',manual)
+   if(checks.length){
+     const meter=el('output');meter.className='completion'
+     const update=()=>{
+       const unique=new Map(checks.map(c=>[c.dataset.save,c.checked]))
+       meter.textContent=[...unique.values()].filter(Boolean).length+' / '+unique.size+t(' checked',' abgehakt')
+     }
+     ;($('.reading-tools',manual)||$('details',manual)||manual).append(meter)
+     manual.addEventListener('change',()=>queueMicrotask(update));update()
+   }
+ }
+ if(s==='crafting')workshop()
+ function workshop(){
+   const data=W.workshop
+   const root=el('section');root.className='craft-plan';root.setAttribute('data-original','')
+   const recipes=Object.keys(data).filter(k=>data[k].chain.length)
+   const name=k=>tr(by[k].title)+(by[k].dist?.[+de]?' · '+by[k].dist[+de]:'')
+   const choice=el('select'),runs=el('input'),preset=el('select'),era=el('select'),result=el('div'),permalink=el('a',t('Recipe link','Rezeptlink'))
+   const q=new URLSearchParams(location.search)
+   recipes.sort((a,b)=>name(a).localeCompare(name(b)))
+   for(const k of recipes)choice.add(new Option(name(k),k))
+   if(recipes.includes(q.get('make')))choice.value=q.get('make')
+   runs.type='number';runs.min=1;runs.max=999;runs.value=String(Math.max(1,Math.min(999,Math.floor(+q.get('runs')||1))))
+   for(const v of [t('Novice','Anfänger'),'Gothic',t('Hard','Schwer')])preset.add(new Option(v))
+   preset.selectedIndex=1
+   for(let i=1;i<=(chapter||6);i++)era.add(new Option(t('Chapter ','Kapitel ')+i,i))
+   era.value=String(chapter||save?.chapter||1)
+   root.append(el('h2',t('Plan a craft','Herstellung planen')))
+   for(const [a,label] of [[choice,t('Result','Ergebnis')],[runs,t('Batches','Durchgänge')],[preset,t('Stock','Bestand')],[era,t('Through','Bis')]]){
+     const l=el('label',label+' ');l.append(a);root.append(l);a.oninput=render
+   }
+   root.append(permalink,result)
+   const held={}
+   for(const v of save?.inventory||[])held[v.slug]=(held[v.slug]||0)+v.count
+   function plan(k,n){
+     const stock={...held},need={},steps=[]
+     for(const [station,ingredients,normal,master,books,skills] of [...data[k].chain].reverse()){
+       const out=[...normal,...master].find(([key])=>key===k||need[key]>0)
+       if(!out)continue
+       const [key,count]=out
+       const batches=key===k?n:Math.ceil((need[key]||0)/count)
+       delete need[key]
+       if(!batches)continue
+       steps.unshift({station,ingredients,normal,master,batches,books,skills,key})
+       for(const [id,m] of ingredients){
+         const used=Math.min(stock[id]||0,m*batches)
+         stock[id]=(stock[id]||0)-used
+         need[id]=(need[id]||0)+m*batches-used
+       }
+     }
+     return {steps,need}
+   }
+   function render(){
+     const k=choice.value,n=Math.max(1,Math.min(999,Math.floor(+runs.value||1)))
+     permalink.href=url('crafting')+'?make='+k+'&runs='+n
+     const {steps,need}=plan(k,n)
+     result.replaceChildren()
+     const list=el('ol')
+     for(const {station,ingredients,normal,master,batches,books,skills,key} of steps){
+       const line=el('li',batches+' × '+tr(station)+' · ')
+       ingredients.forEach(([id,m],i)=>{if(i)line.append(' + ');line.append(m*batches+' × ',link(id))})
+       line.append(' → ',link(key))
+       if(master.some(r=>r[0]===key))line.append(t(' (master result)',' (Meisterergebnis)'))
+       for(const id of books)if(by[id])line.append(' · ',link(id))
+       if(skills.length)line.append(' · '+skills.map(tr).join(' / '))
+       list.append(line)
+     }
+     result.append(list,link(k),el('h3',save?t('Still needed after inventory','Fehlend nach Inventarabgleich'):t('Raw materials','Rohstoffe')))
+     const missing=Object.keys(need).filter(id=>need[id]>0)
+     let total=0,unknown=false
+     for(const id of missing){
+       const line=el('p',need[id]+' × '),source=data[id]
+       line.append(link(id))
+       const value=Number(source?.value?.replace(/[^0-9]/g,''))
+       const traders={}
+       for(const [who,c,...qty] of source?.stock||[])if(c&&c<=+era.value)traders[who]=(traders[who]||0)+qty[preset.selectedIndex]
+       let left=need[id]
+       for(const [who,m] of Object.entries(traders).sort((a,b)=>b[1]-a[1])){
+         if(!left||!m)continue
+         const buy=Math.min(left,m);left-=buy
+         line.append(' · ',link(who),' × '+buy)
+         if(value)total+=buy*value;else unknown=true
+       }
+       if(left){unknown=true;line.append(t(' · Not covered by stock · ',' · Nicht im Bestand · ')+left)}
+       if(source?.world.length)line.append(' · '+source.world.map(([a,,d])=>tr(a)+' ↻ '+d+t(' days',' Tage')).join(', '))
+       result.append(line)
+     }
+     result.append(el('p',t('Estimated purchases','Geschätzter Einkauf')+' · '+total+t(' ore',' Erz')+(unknown?t(' (partial)',' (Teilbetrag)'):'')))
+     result.append(el('small',t('Same listed price per trader. Uses cumulative stock, largest supply first. Earlier purchases, access and skills are not checked.','Gleicher Listenpreis je Händler. Kumulierte Bestände, größtes Angebot zuerst. Frühere Käufe, Zugang und Fertigkeiten bleiben unberücksichtigt.')))
+     if(missing.length){
+       const a=el('a',t('Map missing materials','Fehlende Zutaten auf der Karte'));a.href='map.html?materials=1'+(de?'&lang=de':'')
+       a.onclick=()=>{try{sessionStorage.setItem('g1r.materials',JSON.stringify(missing))}catch{}}
+       result.append(el('br'),a)
+     }
+     const stationMap=el('a',t('Workstations on map','Werkstätten auf der Karte'))
+     stationMap.href='map.html?group=Workstations'+(de?'&lang=de':'')
+     result.append(' · ',link('merchants'),' · ',link('exploration'),' · ',stationMap)
+     const branches=recipes.filter(id=>id!==k&&data[id].chain.some(r=>r[1].some(v=>v[0]===k)))
+     if(branches.length){
+       const tree=section(t('What to make next','Weiterverarbeitung'),result)
+       for(const id of branches){
+         const a=link(id,name(id));a.href=url('crafting')+'?make='+id
+         tree.append(a,' · ')
+       }
+     }
+     if(save){
+       const ready=section(t('Materials sufficient for one batch','Zutaten für einen Durchgang vorhanden'),result)
+       for(const id of recipes)if(!Object.values(plan(id,1).need).some(Boolean))ready.append(link(id),' · ')
+     }
+   }
+   ctrl.after(root);render()
+ }
+}

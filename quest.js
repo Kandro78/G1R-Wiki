@@ -25,6 +25,9 @@ function questView(W,de,dict={}){
  const disclosure=(text,body,open=false)=>body?`<details ${open?'open':''}><summary>${text}</summary>${body}</details>`:''
  const focus=['the-focus-in-the-monastery-ruins','the-focus-below-the-stone-circle','the-focus-in-the-troll-canyon','the-focus-at-the-mountain-fortress'].map((k,i)=>['quest-'+k,['gorn','diego','milten','lester'][i],'item-focus-from-'+['monastery-ruins','stone-circle','troll-canyon','mountain-fortress'][i]])
  function special(p){
+   if(p.slug==='quest-the-focus-in-the-troll-canyon')return '<p>'+t('One skin opens the dialogue. Keep the adult troll alive and bring three skins for the hand-in.','Ein Fell öffnet den Dialog. Lass den ausgewachsenen Troll leben und bring drei Felle mit.')+'</p>'
+   if(p.slug==='quest-the-forgotten-recipe')return '<p>'+t('For the ingredient route, carry two of each listed ingredient. Snaf checks for two pieces of white meat but takes one.','Für den Zutatenweg brauchst du je zwei Stück. Snaf prüft auf zwei Stück weißes Fleisch, nimmt aber nur eins.')+'</p>'
+   if(p.slug==='quest-ulberts-storage-shed')return '<p>'+t('One drink is enough. Aleph accepts either 30 or 50 ore for the key. Choose one offer.','Ein Getränk reicht. Aleph akzeptiert für den Schlüssel entweder 30 oder 50 Erz. Wähle ein Angebot.')+'</p>'
    if(p.slug.startsWith('quest-admission-to-')){
      const old=p.slug.endsWith('old-camp'),swamp=p.slug.endsWith('swamp-camp')
      if(swamp)return '<p class="qvotes"></p>'

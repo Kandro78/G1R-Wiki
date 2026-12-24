@@ -159,18 +159,20 @@
     const cur = par ? par.slug : slug, groups = [...new Set(W.pages.filter(q => q.nav).map(q => q.nav))];
     $('#nav').innerHTML = groups.map(g => `<h2>${esc(g)}</h2><ul>${W.pages.filter(q => q.nav === g).map(q => `<li><a href="#${q.slug}" class="${q.slug === (p.nav ? slug : cur) ? 'cur' : ''}">${esc(q.title)}</a></li>`).join('')}</ul>`).join('');
     // the header holds the main hubs only; the other game pages stay in the side column, or the search box gets squeezed
-    $('#topnav').innerHTML = W.pages.filter(q => ['story', 'quests', 'items', 'characters', 'bestiary', 'locations', 'crafting'].includes(q.slug)).map(q => `<a href="#${q.slug}" class="${q.slug === cur ? 'cur' : ''}">${esc(q.title.replace('Main story line', 'Story'))}</a>`).join('');
+    $('#topnav').innerHTML = W.pages.filter(q => ['story', 'quests', 'items', 'characters', 'bestiary', 'locations', 'crafting', 'spells'].includes(q.slug)).map(q => `<a href="#${q.slug}" class="${q.slug === cur ? 'cur' : ''}">${esc(q.title.replace('Main story line', 'Story'))}</a>`).join('');
     $('#tab-art').setAttribute('aria-selected', view === 'art'); $('#tab-src').setAttribute('aria-selected', view === 'src');
     $('.tabs').style.display = p.source === GEN ? 'none' : '';  // a generated page's markdown means nothing to a reader
     const art = $('#art');
     const german=document.documentElement.lang==='de';
-    $('#foot').textContent=german?'Inoffizielles Fanwiki für Gothic 1 Remake 1.1. Texte und Bilder des Spiels gehören THQ Nordic.':'Unofficial fan wiki for Gothic 1 Remake 1.1. Game text and artwork belong to THQ Nordic.';
-    if (art.querySelector('.item-sheet,.npc-page,.quest-page,.place-page,.beast-page,.handbook')) {
+    $('#foot').textContent=german?'Inoffizielles Fanwiki für Gothic 1 Remake 1.1. Texte und Bilder des Spiels gehören THQ Nordic. Teile der Website wurden automatisch übersetzt.':'Unofficial fan wiki for Gothic 1 Remake 1.1. Game text and artwork belong to THQ Nordic.';
+    if (art.querySelector('.item-sheet,.npc-page,.quest-page,.place-page,.beast-page,.handbook,.magic-page,.atlas-page')) {
       const heads=[...art.querySelectorAll('h2')];
       $('#navsec').innerHTML=heads.map((h,i)=>'<li><a href="#'+slug+'" data-go="'+(h.id='topic'+i)+'">'+esc(h.textContent)+'</a></li>').join('');
       $('#navpage').hidden=!heads.length;
       Player.mount(p,art);
       const limit=document.querySelector('#chapter')?.selectedIndex||0;
+      if(art.querySelector('.magic-page'))magicView(W,german,window.DE||{}).mount(p,art,limit);
+      if(art.querySelector('.atlas-page'))atlasView(W,german,window.DE||{}).mount(p,art,limit);
       if(art.querySelector('.place-page'))placeView(W,german,window.DE||{}).mount(p,art,limit);
       if(art.querySelector('.beast-page'))beastView(W,german,window.DE||{}).mount(p,art,limit);
       enhanceWiki(p,art,limit,german);

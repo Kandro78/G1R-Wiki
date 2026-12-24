@@ -8,7 +8,7 @@ const mapLink=p=>p?.pins?`<a href="${pins([p.slug])}">Map (${p.pins})</a>`:''
 const store=(k,v)=>{try{localStorage.setItem('g1r.'+k,JSON.stringify(v))}catch{$('#storageWarning')?.remove();document.body.insertAdjacentHTML('afterbegin','<div id="storageWarning">Browser storage unavailable. Changes cannot be saved.</div>')}}
 const read=(k,d=false)=>{try{return JSON.parse(localStorage.getItem('g1r.'+k))??d}catch{return d}}
 const check=(k,t)=>`<label><input type="checkbox" data-save="${esc(k)}" ${read(k)?'checked':''}> ${esc(t)}</label>`
-const chapter=read('chapter',0), later=p=>chapter && Number(p?.info.Chapter)>chapter
+const chapter=read('safe',false)?1:read('chapter',0), later=p=>chapter && Number(p?.info.Chapter)>chapter
 const select=(id,opts,label)=>`<select id="${id}" aria-label="${label}">${opts.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`
 const extra=(r,html)=>r.insertAdjacentHTML('afterbegin',html)
 const names={schwert:'sword',bogen:'bow',armbrust:'crossbow',erz:'ore',heiltrank:'healing',einhänder:'one handed',zweihänder:'two handed',schlösser:'lockpicking',schlossknacken:'lockpicking','schlösser knacken':'lockpicking','altes lager':'old camp','neues lager':'new camp',sumpflager:'swamp camp',stärke:'strength',geschick:'dexterity',lehrer:'teachers',waffen:'weapons',rüstung:'armor',tränke:'potions',karte:'map'}
@@ -48,20 +48,21 @@ function results(raw,hits,r){
    r.innerHTML=rec.map(s=>`<li><button data-query="${esc(s)}">${esc(s)}</button></li>`).join('')
    r.hidden=!rec.length;return []
  }
+ const matchesCategory=p=>p.parent===category||category==='guides'&&['joining-a-camp','teachers','difficulty','crafting','spells'].includes(p.slug)||category==='recipes'&&p.crafted||category==='teachers'&&p.isTeacher||category==='spells'&&['Runes','Scrolls'].includes(p.info.Category)||category==='equipment'&&p.isGear
  const aliases=pages.filter(p=>p.de&&p.de.toLowerCase().includes(v)||near(v,p.title.toLowerCase())).map(p=>({slug:p.slug,label:p.title,sub:p.de||p.parent||'Guide'}))
  const seen=new Set()
- hits=[...hits.filter(h=>h.label.toLowerCase()===v),...aliases,...hits].filter(h=>{
+ hits=[...hits.filter(h=>h.label.toLowerCase()===v),...hits,...aliases].filter(h=>{
    const p=by[h.slug],k=h.slug+'#'+(h.go||'')
-   if(later(p)||chapter&&h.go&&/spoiler|vision/i.test(h.label)||chapter&&p.parent==='locations'&&!p.title.toLowerCase().includes(v)&&!p.de.toLowerCase().includes(v)||chapter&&p.parent==='story'&&h.go||chapter&&h.go&&/chapter [1-6]/i.test(h.label)&&+h.label.match(/chapter (\d)/i)[1]>chapter||category&&p.parent!==category||seen.has(k))return false
+   if(later(p)||chapter&&h.go&&/spoiler|vision/i.test(h.label)||chapter&&p.parent==='locations'&&!p.title.toLowerCase().includes(v)&&!p.de.toLowerCase().includes(v)||chapter&&p.parent==='story'&&h.go||chapter&&h.go&&/chapter [1-6]/i.test(h.label)&&+h.label.match(/chapter (\d)/i)[1]>chapter||category&&!matchesCategory(p)||seen.has(k))return false
    seen.add(k);return true
- }).slice(0,90)
+ })
  hits=Field.rank(raw,hits,category)
  const skill=v.length>=3&&skills.find(row=>v.includes(row[0].split(' (')[0].toLowerCase()))
  const answer=skill&&!category?`<li class="answer">${link('teachers',skill[0]+' · '+skill[1])}${esc(skill[2].replace(/<br>/g,' / ').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1'))}</li>`:''
- const cats=['All results','items','characters','quests','locations','bestiary']
+ const cats=['All results','items','characters','quests','locations','bestiary','guides','recipes','teachers','spells','equipment']
  r.innerHTML='<li>'+select('category',cats,'Search category')+'</li>'+answer+(hits.map((h,i)=>{
   const p=by[h.slug]
-  return `<li class="hit"><a href="${url(h.slug)}" data-hit="${i}">${p.icon?`<img src="${p.icon}" alt="">`:''}${esc(h.label)}<small>${esc([h.sub,p?.dist?.[+(document.documentElement.lang==='de')]].filter(Boolean).join(' · '))}</small></a>${mapLink(p)}</li>`
+  return `<li class="hit"><a href="${url(h.slug)}" data-hit="${i}">${p.icon?`<img src="${p.icon}" alt="">`:''}${esc(h.label)}<small>${esc(p?.parent==='items'&&p.dist?.[+(document.documentElement.lang==='de')]||h.sub)}</small></a>${mapLink(p)}</li>`
  }).join('')||'<li>No results in this category.</li>')
  const cat=$('#category',r);cat.value=category||cats[0]
  cat.onchange=()=>{category=cat.selectedIndex?cat.value:'';q.dispatchEvent(new Event('input'));q.focus()}
@@ -69,7 +70,7 @@ function results(raw,hits,r){
 }
 function counts(){
  $$('[data-count]').forEach(n=>{
-   const boxes=$$('input[data-save]',n.parentElement)
+   const boxes=$$('input[data-save]',n.closest('details'))
    n.textContent=boxes.filter(b=>b.checked).length+' / '+boxes.length
  })
 }

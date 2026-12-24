@@ -20,13 +20,20 @@ function enhanceWiki(p,art,chapter,de){
  const filter=(root,rows)=>{
    if(!rows.length)return
    const bar=node('div',''),field=node('input',''),count=node('output','')
-   bar.className='reading-tools';field.type='search';field.placeholder=t('Filter this page','Seite filtern');field.setAttribute('aria-label',field.placeholder)
+   bar.className='reading-tools';field.type='search';field.placeholder=t('Search this guide','Seite durchsuchen');field.setAttribute('aria-label',field.placeholder)
    const entries=rows.map(r=>[r,r.textContent.toLowerCase()])
    field.oninput=()=>{
      let visible=0
      for(const [r,text] of entries){r.hidden=!text.includes(field.value.trim().toLowerCase());if(!r.hidden)visible++}
-     count.textContent=visible+' / '+entries.length
-     for(const table of all('table',root))table.hidden=!table.querySelector('tbody tr:not([hidden])')
+     count.textContent=visible+' / '+entries.length+t(' shown',' angezeigt')
+     for(const section of all('section[data-era]',root))section.hidden=!section.querySelector('tbody tr:not([hidden])')
+     for(const table of all('table',root)){
+       const wrap=table.closest('.table-wrap')||table
+       wrap.hidden=!table.querySelector('tbody tr:not([hidden])')
+       let h=wrap.previousElementSibling
+       if(h?.matches('p')&&h.previousElementSibling?.matches('h2')){h.hidden=wrap.hidden;h=h.previousElementSibling}
+       if(h?.matches('h2'))h.hidden=wrap.hidden
+     }
    }
    field.oninput();bar.append(field,count);root.prepend(bar)
  }
@@ -61,6 +68,7 @@ function enhanceWiki(p,art,chapter,de){
      if(k)for(const box of all('[data-save]',guide))if(box.dataset.save===k)box.checked=ev.target.checked
    })
  }
+ playTools(p,art,chapter,de,save)
  const story=s==='story'||p.parent==='story',books=s==='game-books',screens=s==='loading-screens'
  if(!(story||books||screens||s==='paintings'))return
  const heads=all(':scope > h2'),groups=[]

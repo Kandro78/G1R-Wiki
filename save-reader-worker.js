@@ -180,7 +180,11 @@ function readMemories(scope,numbers,items,recipes){
   progress.ACH_Ranged_01=targets.size;
   if(progress.ACH_Story_05&&!slept)progress.ACH_Challenge_01=1;
   progress.ACH_Hidden_01=bookClasses.size;
-  return {books:[...books],recipes:[...learned],visited:[...visited],kills,progress,slept};
+  const booksToCheck=Object.entries(items).filter(([id,key])=>/^It(?:Wr|Ms)_Book_/.test(id)&&!books.has(key)).map(([,key])=>key);
+  const recipesToCheck=[...new Set(Object.values(recipes))].filter(key=>!learned.has(key));
+  const areasToCheck=Object.values(areas).filter(key=>!visited.has(key));
+  return {books:[...books],recipes:[...learned],visited:[...visited],kills,progress,slept,
+    booksToCheck,recipesToCheck,areasToCheck};
 }
 
 // A vacant world-point slot may respawn. It cannot identify who took an item.
@@ -233,6 +237,10 @@ async function scan(file, decoder, quests, items, ids={}, recipes={}) {
   const events = new Map(), stats={}, questStates={}, story={};
   const hero = '\x05\0\0\0Hero\0\x15\0\0\0AttributeSetsByClass\0';
   const baseTag = '\x0a\0\0\0BaseValue\0\x0e\0\0\0FloatProperty\0\0\0\0\0\x04\0\0\0\0';
+  const currentTag='\x0d\0\0\0CurrentValue\0'+baseTag.slice(14);
+  const baseNames=['Level','Experience','SkillPoints','Strength','Dexterity','MaxMana','MaxHealth'];
+  const attributes=[...baseNames,'Health','Mana','MaxLevel','SuperArmor','MaxSuperArmor',
+    ...['Edge','Blunt','Point','Ice','Fire','Wind','Energy','Falling'].map(k=>'Resistance_'+k)];
   const overlap=16384;
   const windowBytes = new Uint8Array(chunk+overlap);
   const floats = new DataView(windowBytes.buffer);
@@ -295,12 +303,16 @@ async function scan(file, decoder, quests, items, ids={}, recipes={}) {
       const end=begin+173+attribBytes;
       if(end<=length && attribBytes>=1024 && attribBytes<overlap) {
         const scope=str.slice(begin,end);
-        for(const name of ['Level','Experience','SkillPoints','Strength','Dexterity','MaxMana','MaxHealth']){
+        for(const name of attributes){
           const token=String.fromCharCode(name.length+1)+'\0\0\0'+name+'\0'+baseTag;
           const i=scope.indexOf(token);
           if(i<0 || i+token.length+4>scope.length)continue;
           const value=floats.getFloat32(begin+i+token.length,true);
-          if(Number.isFinite(value)&&value>=0&&value<=1e9) stats[name]=value;
+          if(baseNames.includes(name)&&Number.isFinite(value)&&value>=0&&value<=1e9)stats[name]=value;
+          const pos=i+token.length+4;
+          if(!scope.startsWith(currentTag,pos)||pos+currentTag.length+4>scope.length)continue;
+          const now=floats.getFloat32(begin+pos+currentTag.length,true);
+          if(Number.isFinite(now)&&now>=-1e6&&now<=1e9)(extra.current??={})[name]=now;
         }
       }
     }

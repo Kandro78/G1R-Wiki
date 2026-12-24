@@ -41,6 +41,16 @@ function init(q){
 function rank(raw,hits,category){
  const v=raw.toLowerCase(),matches=category?[]:tools.filter(([label,keys])=>v.length>=2&&(label.toLowerCase().includes(v)||keys.includes(v))).map(([label,_,target])=>({slug:'main',label,sub:'Player tools',target:(target==='map.html'?'':prefix)+target}))
  if(/lockpicking|schlösser knacken/.test(v)&&!category)matches.push({slug:'teachers',label:'Lockpicking lessons',sub:'Skills',target:route('teachers')+'?skill=lockpicking'},{slug:'main',label:'Lockpicking teachers on map',sub:'Map',target:'map.html?pin=fingers&pin=wedge'})
+ const score=h=>{
+   const p=by[h.slug],terms=[p.title,p.de].filter(Boolean).map(x=>x.toLowerCase())
+   if(h.go)return 8
+   if(terms.includes(v))return 0
+   if(terms.some(x=>x.startsWith(v+' ')))return 1
+   if(terms.some(x=>x.split(/[^a-zäöüß0-9]+/).includes(v)))return 2
+   if(terms.some(x=>x.startsWith(v)))return 3
+   return terms.some(x=>x.includes(v))?4:6
+ }
+ hits.sort((a,b)=>score(a)-score(b))
  const exact=hits.filter(h=>by[h.slug].title.toLowerCase()===v&&!h.go)
  grouped=[...exact,...matches,...hits.filter(h=>!exact.includes(h))]
  return grouped.slice(0,15)
