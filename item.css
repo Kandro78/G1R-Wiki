@@ -27,3 +27,10 @@
 .quest-help li{padding-left:.2rem;margin:.5rem 0;line-height:1.5}
 .quest-help li::marker{font-weight:bold;color:var(--gold)}
 .quest-help p:last-child{margin-bottom:.2rem}
+
+.quest-help .qresources{font-size:.91em;margin:.2rem 0 .45rem}
+.quest-help .qresources span{display:inline-block;max-width:100%}
+.quest-help .qoptions{list-style:disc;padding-left:1.15rem}
+.quest-help .qoptions strong{display:block;color:var(--gold)}
+.quest-help .qanswer{margin:.4rem 0;padding:.4rem .65rem;border-left:2px solid var(--gold)}
+.quest-help .qpart{margin:.55rem 0}
