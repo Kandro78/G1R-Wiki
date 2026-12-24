@@ -26,7 +26,7 @@ function questView(W,de,dict={}){
  const focus=['the-focus-in-the-monastery-ruins','the-focus-below-the-stone-circle','the-focus-in-the-troll-canyon','the-focus-at-the-mountain-fortress'].map((k,i)=>['quest-'+k,['gorn','diego','milten','lester'][i],'item-focus-from-'+['monastery-ruins','stone-circle','troll-canyon','mountain-fortress'][i]])
  function special(p){
    if(p.slug==='quest-the-focus-in-the-troll-canyon')return '<p>'+t('One skin opens the dialogue. Keep the adult troll alive and bring three skins for the hand-in.','Ein Fell öffnet den Dialog. Lass den ausgewachsenen Troll leben und bring drei Felle mit.')+'</p>'
-   if(p.slug==='quest-the-forgotten-recipe')return '<p>'+t('For the ingredient route, carry two of each listed ingredient. Snaf checks for two pieces of white meat but takes one.','Für den Zutatenweg brauchst du je zwei Stück. Snaf prüft auf zwei Stück weißes Fleisch, nimmt aber nur eins.')+'</p>'
+   if(p.slug==='quest-the-forgotten-recipe')return '<p>'+t('Bring two of each ingredient. Snaf takes one of each.','Bring von jeder Zutat zwei Stück mit. Snaf nimmt jeweils eins.')+'</p>'
    if(p.slug==='quest-ulberts-storage-shed')return '<p>'+t('One drink is enough. Aleph accepts either 30 or 50 ore for the key. Choose one offer.','Ein Getränk reicht. Aleph akzeptiert für den Schlüssel entweder 30 oder 50 Erz. Wähle ein Angebot.')+'</p>'
    if(p.slug.startsWith('quest-admission-to-')){
      const old=p.slug.endsWith('old-camp'),swamp=p.slug.endsWith('swamp-camp')
@@ -183,7 +183,7 @@ function questView(W,de,dict={}){
      const filters={ch:t('Chapter','Kapitel'),camp:t('Camp','Lager'),type:t('Type','Art'),giver:t('Giver','Auftraggeber'),risk:t('Failure','Risiko'),pay:t('Rewards','Belohnungen'),cost:t('Item checks','Gegenstände'),lock:t('Camp lockout','Lagersperre'),manual:t('Checklist','Checkliste')}
      if(save)filters.status=t('Save state','Spielstand')
      const options={yes:t('Yes','Ja'),no:t('No','Nein'),items:t('Items or supplies','Gegenstände oder Material'),talk:t('Dialogue XP','Dialog-EP'),xp:'XP',recipe:t('Recipes','Rezepte'),skill:t('Skills','Talente')}
-     wrap.innerHTML=`<input type="search" aria-label="${t('Find a quest','Quest suchen')}" placeholder="${t('Quest, NPC, reward or required item','Quest, Person, Belohnung oder Zutat')}">`+Object.entries(filters).map(([k,label])=>{
+     wrap.innerHTML=`<input type="search" aria-label="${t('Find a quest','Quest suchen')}" placeholder="${t('Find a quest','Quest suchen')}">`+Object.entries(filters).map(([k,label])=>{
        const values=k==='manual'?['yes','no']:unique(cards.flatMap(x=>k==='pay'?x.dataset.pay.split(' '):[x.dataset[k]])).filter(Boolean).sort()
        return `<label>${label}<select data-k="${k}"><option value="">${t('All','Alle')}</option>${values.map(v=>`<option value="${e(v)}">${e(options[v]||v)}</option>`).join('')}</select></label>`
      }).join('')+`<button>${t('Reset filters','Filter zurücksetzen')}</button>`
@@ -195,6 +195,8 @@ function questView(W,de,dict={}){
      while(q.nextSibling)fold.lastChild.append(q.nextSibling)
      wrap.append(fold)
      function filter(){
+       const active=fields.filter(f=>f.value).length
+       fold.querySelector('summary').textContent=t('Filters','Filter')+(active?' ('+active+')':'')
        let shown=0,done=0
        for(const c of cards){
          c.dataset.manual=c.querySelector('input').checked?'yes':'no'

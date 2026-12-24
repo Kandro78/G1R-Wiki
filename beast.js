@@ -5,19 +5,19 @@ function beastView(W,de,dict={}){
  const a=(s,x=title(s))=>by[s]?'<a href="'+(de?'de/':'')+e(by[s].route)+'" data-article="'+e(s)+'">'+e(x)+'</a>':e(x)
  const map=s=>'<a href="map.html?'+(de?'lang=de&':'')+'pin='+s+'">'+t('Open map','Karte öffnen')+'</a>'
  const tactics={
- biter:['Watch for a strike from above after the side attacks.','Achte neben den seitlichen Angriffen auch auf Schläge von oben.'],
- bloodfly:['Keep it in view. It can strike from either side or from above.','Behalte sie im Blick. Sie greift von beiden Seiten und von oben an.'],
- bloodhound:['Watch for a low bite between swipes from the left and right.','Achte zwischen den seitlichen Krallenhieben auf tiefe Bisse.'],
- 'lesser-demon':['Expect swings from both sides and overhead attacks. Fire meets much higher resistance than ice.','Rechne mit Hieben von beiden Seiten und von oben. Gegen Feuer ist der Dämon wesentlich besser geschützt als gegen Eis.'],
+ biter:["An armored biter has the same fire, ice and wind protection as a regular one. Watch for an overhead blow after the side attacks.", "Gepanzerte Beißer haben gegen Feuer, Eis und Wind denselben Schutz wie gewöhnliche. Nach den Seitenhieben kann ein Schlag von oben folgen."],
+ bloodfly:["A bloodfly has just 5 protection against piercing damage. Try a bow before it gets close enough to strike from above.", "Die Blutfliege hat nur 5 Stichschutz. Schieß mit dem Bogen, bevor sie dich von oben angreifen kann."],
+ bloodhound:["Ice and wind both face 10 protection. In melee, watch for the low bite between the side swipes.", "Der Bluthund hat je 10 Schutz gegen Eis und Wind. Achte im Nahkampf zwischen den Seitenhieben auf den tiefen Biss."],
+ 'lesser-demon':["A lesser demon has 500 fire protection but only 37 against ice, wind or energy. Step back when it raises its arms to strike.", "Der niedere Dämon hat 500 Feuerschutz, aber nur 37 Schutz gegen Eis, Wind oder Energie. Halte Abstand, wenn er von oben zuschlägt."],
  'fire-demon':['Leave room to move sideways. It can charge, throw fireballs and raise walls of flame.','Halte dir seitlich Platz frei. Der Dämon stürmt vor, wirft Feuerbälle und errichtet Feuerwände.'],
  'demon-lord':['The demon lord can charge in a zigzag and spray fire. Leave yourself a way out of corners.','Der Dämonenlord kann im Zickzack auf dich zustürmen und Feuer speien. Lass dich nicht in eine Ecke drängen.'],
  'fire-golem':['Bring ice magic. Watch for thrown projectiles and a blow that cracks the ground.','Nimm Eismagie mit. Achte auf Geschosse und auf den Schlag, der den Boden aufreißt.'],
  'ice-golem':['Bring fire magic and leave room for the ice wave. The golem can summon smaller golems.','Nimm Feuermagie mit und halte Abstand für die Eiswelle. Der Golem kann kleinere Golems beschwören.'],
  'stone-golem':['Use blunt weapons or wind magic. Watch for a stone wave. Only the standard variant carries a heart.','Nutze stumpfe Waffen oder Windmagie. Achte auf die Steinwelle. Nur die normale Variante trägt ein Herz.'],
- 'fire-lizard':['Avoid fire damage. Watch for low bites and attacks from above.','Verzichte auf Feuerschaden. Achte auf tiefe Bisse und Angriffe von oben.'],
+ 'fire-lizard':["Use ice against either fire lizard. The regular one has 15 ice protection and the prime one has 20. Both have 9,999 fire protection.", "Nimm gegen beide Feuerwarane Eiszauber. Der gewöhnliche Feuerwaran hat 15 Eisschutz, der besondere 20. Beide haben 9.999 Feuerschutz."],
  goblin:['Goblins can throw stones. Check what each one carries before you close in.','Goblins können Steine werfen. Schau vor dem Nahkampf auf ihre Waffen.'],
- harpy:['Watch for a diving charge. On the ground, expect attacks from the sides.','Achte auf Sturzangriffe. Am Boden greift die Harpyie von den Seiten an.'],
- lizard:['Expect low attacks as well as strikes from both sides.','Rechne mit tiefen Angriffen und Schlägen von beiden Seiten.'],
+ harpy:["A harpy has just 1 fire protection but 50 against ice. Dodge the dive and cast a fire spell as it lands.", "Die Harpyie hat nur 1 Schutz gegen Feuer, aber 50 gegen Eis. Weiche dem Sturzflug aus und nutze beim Landen einen Feuerzauber."],
+ lizard:["For bone scutes, learn the skill from Cavalorn before you hunt. A lizard has 10 protection against fire, ice and wind.", "Für die Hornschuppen brauchst du die Fertigkeit von Cavalorn. Die Echse hat je 10 Schutz gegen Feuer, Eis und Wind."],
  lurker:['Make room for a sudden charge. At close range the lurker can strike high or low.','Weiche dem Ansturm seitlich aus. Im Nahkampf greift der Lurker von oben und unten an.'],
  meatbug:['Look for bugmeat when gathering ingredients for Snaf.','Sammle für Snafs Rezept Wanzenfleisch.'],
  minecrawler:['Look for warriors when collecting plates. Ordinary minecrawlers carry mandibles only.','Jage Krieger, wenn du Panzerplatten brauchst. Gewöhnliche Minecrawler tragen nur Zangen.'],
@@ -65,7 +65,7 @@ function beastView(W,de,dict={}){
      (Object.keys(r.resist).length?'<dl class="b-strip b-prot">'+Object.keys(kinds).map(k=>'<div class="'+(best.includes(k)?'b-low':r.resist[k]>=999?'b-immune':'')+'"><dt>'+type(k)+'</dt><dd data-resist="'+k+'">'+value(r.resist[k])+'</dd></div>').join('')+'</dl>':'<p>'+t('No protection values listed.','Keine Schutzwerte angegeben.')+'</p>')+
      (best.length?'<p>'+low+' · '+best.map(k=>type(k)+' ('+r.resist[k]+')').join(', ')+'</p>':'')+
      '<div class="b-load"></div>'+
-     '<div class="b-loot">'+(r.loot.map(([s,n])=>'<span data-loot="'+s+'">'+(by[s].icon?'<img loading="lazy" src="'+e(by[s].icon)+'" width="32" height="32" alt="">':'')+n+' × '+a(s)+'</span>').join('')||t('No items listed.','Keine Gegenstände verzeichnet.'))+'</div></section>'
+     '<div class="b-loot">'+(r.loot.map(([s,n])=>'<span data-loot="'+s+'">'+(by[s].icon?'<img loading="lazy" src="'+e(by[s].icon)+'" width="32" height="32" alt="">':'')+n+' × '+a(s)+(by[s].guide?.hunt?'<small> · '+e(by[s].guide.hunt[+de])+'</small>':'')+'</span>').join('')||t('No items listed.','Keine Gegenstände verzeichnet.'))+'</div></section>'
  }
  const hunts=p=>{
    const ch=new Map()
@@ -108,7 +108,7 @@ function beastView(W,de,dict={}){
     (best.length?'<p>'+rowName(r)+' · '+low+'<br>'+best.map(k=>type(k)+' '+r.resist[k]+' · '+a('item-'+example[k])).join('<br>')+'</p>':'')+
     kills(p.slug)+(p.pins?map(p.slug):'')+'</div></div>'+
     '<h2>'+t('Where to find them','Fundorte')+'</h2>'+spots(p)+
-    '<h2>'+t('Combat and loot','Kampf und Beute')+'</h2><p>'+t('Lower protection favors that damage type. Even protection of 999 or more can leave a point of damage. A question mark means no value is listed. Loot may require training.','Je niedriger der Schutz, desto günstiger die Schadensart. Auch ab 999 Schutz kann ein Schadenspunkt übrig bleiben. Ein Fragezeichen kennzeichnet fehlende Werte. Für manche Beute brauchst du eine Ausbildung.')+'</p>'+
+    '<h2>'+t('Combat and loot','Kampf und Beute')+'</h2>'+
     (p.slug==='minecrawler'?'<p'+when(2)+'>'+t('The queen spits in both phases. Watch for stomps in phase two and keep an eye on her nymphs. She resists freezing and paralysis.','Die Königin spuckt in beiden Phasen. Achte in der zweiten Phase auf Stampfer und behalte die Nymphen im Blick. Die Königin ist gegen Einfrieren und Lähmung immun.')+'</p>':'')+
     b.rows.map(variant).join('')+hunts(p)+(related?'<section class="b-opt"><h2>'+t('Related quests','Passende Quests')+'</h2><ul>'+related+'</ul></section>':'')+(family?'<p>'+t('Compare','Vergleichen')+' · '+family.map(s=>a(s)).join(' · ')+'</p>':'')+gallery(p)+'</section>'
  }
@@ -120,7 +120,7 @@ function beastView(W,de,dict={}){
      return '<li data-low="'+ks.join(' ')+'" data-hp="'+r.health+'" data-xp="'+r.xp+'"><img loading="lazy" src="'+e(p.icon)+'" alt=""><div><h3>'+a(p.slug)+'</h3>'+search+
        '<div>'+r.health+t(' HP',' LP')+' · '+r.xp+' '+xp+'</div><div>'+ks.map(type).join(', ')+'</div>'+kills(p.slug)+'</div></li>'
    }).join('')
-   return '<section class="beast-page" data-original><p>'+t('Each entry shows health, XP and the lowest protection of the first variant. Search all variants by name or loot.','Die Übersicht zeigt Lebenspunkte, EP und den niedrigsten Schutz der ersten Variante. Die Suche erfasst Namen und Beute aller Varianten.')+'</p><div class="b-controls" hidden><label>'+t('Creature or loot','Kreatur oder Beute')+'<input type="search"></label>'+select+
+   return '<section class="beast-page" data-original><details><summary>'+t('Reading protection and loot','Schutzwerte und Beute verstehen')+'</summary><p>'+t('Lower protection makes that damage type more effective. Even 999 protection may let one point of damage through. A question mark means the value is unknown. Learn trophy skills before hunting.','Je niedriger der Schutz, desto wirksamer die Schadensart. Selbst bei 999 Schutz kann ein Schadenspunkt durchkommen. Ein Fragezeichen steht für einen unbekannten Wert. Lerne vor der Jagd, wie du Trophäen entnimmst.')+'</p></details><p>'+t('Each entry shows health, XP and the lowest protection of the first variant. Search all variants by name or loot.','Die Übersicht zeigt Lebenspunkte, EP und den niedrigsten Schutz der ersten Variante. Die Suche erfasst Namen und Beute aller Varianten.')+'</p><div class="b-controls" hidden><label>'+t('Creature or loot','Kreatur oder Beute')+'<input type="search"></label>'+select+
      '<label>'+t('Sort by','Sortieren nach')+'<select><option value="">'+t('Name','Name')+'</option><option value="hp">'+t('Health','Lebenspunkte')+'</option><option value="xp">'+xp+'</option></select></label><button type="button">'+t('Reset','Zurücksetzen')+'</button><output aria-live="polite"></output></div><ul class="b-cards">'+cards+'</ul></section>'
  }
  function page(p){return p.slug==='bestiary'?directory():p.beast?profile(p):''}

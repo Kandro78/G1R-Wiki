@@ -120,7 +120,7 @@ const area=p=>{
  let html=`<div class="place-intro">${anchor}<div>${link('locations',t('All locations','Alle Orte'))} ${tag(s)}<p>${approach}</p>${d.center?[map(d.center,t('Show on map','Auf der Karte zeigen')),...gates].join(' · '):list(refs.split(' ').filter(k=>by[k]?.parent==='locations'))}</div></div>`
  html+=fold(t('What to bring and what to do · spoilers','Vorbereitung und Aufgaben · Spoiler'),`<p>${hint}</p><p>${list(refs.split(' ').filter(k=>by[k]&&(d.center||by[k].parent!=='locations')))}</p>`)
  if(d.maps.length)html+=fold(t('Open the in-game map','Spielkarte ansehen'),d.maps.map(src=>figure(src,title(s))).join(''))
- if(d.members.length)html+=fold(t('Camp roster in the glossary','Lagerzugehörigkeit im Glossar')+' ('+d.members.length+')',`<p>${t('The glossary includes people stationed elsewhere. For their daily routine, open a person’s page.','Das Glossar zählt auch Personen an anderen Orten zum Lager. Den Tagesablauf findest du auf der jeweiligen Personenseite.')}</p><ul class="place-list">${d.members.sort(sort).map(k=>`<li>${link(k)}</li>`).join('')}</ul>`)
+ if(d.members.length)html+=fold(t('Camp members','Lagermitglieder')+' ('+d.members.length+')',`<p>${t('The glossary includes people stationed elsewhere. For their daily routine, open a person’s page.','Das Glossar zählt auch Personen an anderen Orten zum Lager. Den Tagesablauf findest du auf der jeweiligen Personenseite.')}</p><ul class="place-list">${d.members.sort(sort).map(k=>`<li>${link(k)}</li>`).join('')}</ul>`)
  if(d.quests.length)html+=`<section data-place-quests><h2>${t('Related quests','Zugehörige Quests')}</h2><div class="place-quests">${d.quests.map(q=>`<div data-quest="${q}" data-ch="${by[q].info.Chapter}"><small>${t('Ch. ','Kap. ')}${by[q].info.Chapter} · ${by[q].info.Type==='Main quest'?t('Main quest','Hauptquest'):t('Side quest','Nebenquest')}</small><br> ${link(q)} <span></span></div>`).join('')}</div><small data-qlimit hidden>${t('Later quests are hidden by your chapter setting.','Spätere Quests sind durch deine Kapitelauswahl ausgeblendet.')}</small></section>`
  if(local.length||d.doors.length)html+=`<h2>${t('Chests and doors','Truhen und Türen')}</h2>`
  if(local.length){
@@ -131,7 +131,7 @@ const area=p=>{
  }
  if(d.doors.length)html+=fold(t('Doors and their keys','Türen und passende Schlüssel'),table([t('Door','Tür'),t('Lock','Schloss'),t('Keys','Schlüssel')],d.doors.map(([,n,,v,keys,id,pos])=>`<tr><td data-unlock="${id}">${pos?map(pos,nameDoor(n)):e(nameDoor(n))}</td><td>${tier(v)}</td><td>${list(keys)}</td></tr>`)))
  if(!d.center)return html
- html+=`<section data-place-near><h2>${t('Nearby on the map','In der Nähe')}</h2><p class="place-note">${t('These lists use the nearest landmark, entrance or interaction point within about 90 m. Different floors and neighboring areas can overlap. People are shown at noon in their starting routines.','Für die Zuordnung zählt der nächste Ort, Eingang oder Interaktionspunkt im Umkreis von etwa 90 m. Stockwerke und benachbarte Gebiete können sich überschneiden. Bei Personen gilt der anfängliche Tagesablauf um die Mittagszeit.')}</p>`
+ html+=`<section data-place-near><h2>${t('Nearby on the map','In der Nähe')}</h2><details class="place-note"><summary>${t('How are locations matched?','Wie werden die Orte zugeordnet?')}</summary><p>${t('We use the nearest landmark, entrance or interaction point within about 90 m. The match can include a different floor or a neighboring area. People are shown at noon on their usual schedule.','Wir verwenden den nächsten Orientierungspunkt, Eingang oder Interaktionspunkt im Umkreis von etwa 90 m. Auch andere Stockwerke oder Nachbargebiete können dazugehören. Für Personen gilt der übliche Tagesablauf um 12 Uhr.')}</p></details>`
  const role=(role,label)=>{
    const ss=d.people.filter(k=>by[k]?.npc?.roles.includes(role)).sort(sort)
    return ss.length?`<p><strong>${label}</strong> · ${list(ss)}</p>`:''
@@ -139,7 +139,7 @@ const area=p=>{
  html+=role('Merchant',t('Merchants','Händler'))+role('Teacher',t('Teachers','Lehrer'))
  const stations=Object.entries(d.stations).map(([name,pts])=>`<p>${e(station(name))} · ${pts.map((xy,i)=>map(xy,t('Spot ','Punkt ')+(i+1))).join(' · ')}</p>`).join('')
  html+=fold(t('Workstations and mining','Werkstätten und Bergbau'),stations)
- for(const [ss,text]of [[d.people,t('People','Personen')],[d.animals,t('Creatures','Kreaturen')],[d.items,t('Loose items','Lose Gegenstände')]]){
+ for(const [ss,text]of [[d.people,t('Nearby at noon','Mittags in der Nähe')],[d.animals,t('Creatures','Kreaturen')],[d.items,t('Loose items','Lose Gegenstände')]]){
    if(ss.length)html+=fold(text+' ('+ss.length+')',`<ul class="place-list">${ss.slice().sort(sort).map(k=>`<li>${link(k)}</li>`).join('')}</ul>`)
  }
  return html+'</section>'

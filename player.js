@@ -123,7 +123,7 @@ function catalog(art){
  ${select('kind',['All categories',...new Set(items.map(p=>p.info.Category))],'Item category')}
  ${select('dtype',['Damage type',...new Set(items.filter(p=>p.info.Damage).flatMap(p=>p.info.Damage.split(', ').map(v=>v.split(' ')[0])))],'Damage type')}
  <label>Min. damage <input type="number" min="0" id="dmg"></label>
- <label>Strength <input type="number" min="0" id="str"></label><label>Dexterity <input type="number" min="0" id="dex"></label><label>Magic circle <input id="magic" type="number" min="0" max="6"></label>
+ <label>Strength <input type="number" min="0" id="str"></label><label>Dexterity <input type="number" min="0" id="dex"></label><label>${german?'Magiekreis':'Magic circle'} <input id="magic" type="number" min="0" max="6"></label>
  ${select('vendor',['Any merchant',...distinct(0)],'Merchant')}
  ${select('camp',['Any trader camp',...distinct(1)],'Trader camp')}
  ${select('availability',['Any stock',...Array.from({length:6},(_,i)=>'Sold by chapter '+(i+1))],'Merchant chapter')}
@@ -164,7 +164,9 @@ function catalog(art){
     (!active('vendor')||n===val('vendor'))&&(!active('camp')||c===val('camp'))&&(!active('availability')||ch&&ch<=active('availability')))
   })
   rows.sort((a,b)=>dir*(sort==='Name'?a.title.localeCompare(b.title):numbers(a.info[sort])-numbers(b.info[sort])))
-  $('#matches').textContent=rows.length+' items · '+sort+(dir>0?' ↑':' ↓')
+  const count=[...foldFilters.querySelectorAll('input,select')].filter(el=>el.type==='checkbox'?el.checked:el.tagName==='SELECT'?el.selectedIndex>0:el.value!=='').length
+  foldFilters.querySelector('summary').textContent=(german?'Filter':'Filters')+(count?' ('+count+')':'')
+  $('#matches').textContent=rows.length+(german?' Gegenstände · ':' items · ')+(german?window.DE[sort]||sort:sort)+(dir>0?' ↑':' ↓')
   $('#rows').innerHTML=rows.map(p=>`<tr><td>${p.isGear||p.extra?`<input type="checkbox" aria-label="Compare ${esc(p.title)}" data-compare="${p.slug}" ${chosen.has(p.slug)?'checked':''}>`:''}</td><td>${p.icon?`<img class="ico" loading="lazy" src="${p.icon}" alt="">`:''} ${display(p)}</td>${['Damage','Requires','Value','Weight'].map(k=>`<td>${esc(p.info[k]||'')}</td>`).join('')}</tr>`).join('')
  }
  $('.bar',section).oninput=update
@@ -206,7 +208,8 @@ function recipe(art){
    r.hidden=!r.textContent.toLowerCase().includes(term)
    r.cells[2].innerHTML=source[i].replace(/(?:(\d+) × )?<a /g,(_,v)=>n*(v||1)+' × <a ')
   })
-  $('output',box).textContent=rows.filter(r=>!r.hidden).length+' recipes · quantities per batch of '+n
+  const count=rows.filter(r=>!r.hidden).length
+  $('output',box).textContent=document.documentElement.lang==='de'?count+' Rezepte · Mengen für '+n+(n===1?' Durchgang':' Durchgänge'):count+' recipes · quantities for '+n+(n===1?' batch':' batches')
  }
  box.oninput()
 }
@@ -232,9 +235,11 @@ function mount(p,art){
   extra(art,'<div class="player bar"><input id="teacher" type="search" aria-label="Find teacher" placeholder="Skill or teacher"><a href="./#build">Plan learning points</a></div>')
   $('#teacher').oninput=e=>$$('tbody tr',art).forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase()))
  }else if(s==='joining-a-camp'){
-  const entry={'Old Camp':'Level 5 · More than 15 standing points','New Camp':'Level 5 · 45 standing points and a special job','Swamp Camp':'Level 5 · Support from four of five baals'}
+  const german=document.documentElement.lang==='de'
+  const entry=german?{'Old Camp':'Stufe 5 · Mehr als 15 Rufpunkte','New Camp':'Stufe 5 · 45 Rufpunkte und der Überfall','Swamp Camp':'Stufe 5 · Vier der fünf Baals müssen zustimmen'}:{'Old Camp':'Level 5 · More than 15 standing points','New Camp':'Level 5 · 45 standing points and The Raid','Swamp Camp':'Level 5 · Support from four of five baals'}
+  const ranks={'Old Camp':'Schatten, dann Gardist oder Feuermagier.','New Camp':'Bandit, dann Söldner und später Wassermagier.','Swamp Camp':'Novize, dann Templer.'}
   const paths=p.md.split(/^## /m).slice(1).filter(t=>t.includes('Ranks:'))
-  extra(art,'<div class="welcome">'+paths.map(t=>`<section><h3>${esc(t.split('\n')[0])}</h3><p>${entry[t.split('\n')[0]]||''}</p>${esc(t.match(/Ranks: (.+)/)[1])}</section>`).join('')+'</div>')
+  extra(art,'<div class="welcome">'+paths.map(t=>`<section><h3>${esc(t.split('\n')[0])}</h3><p>${entry[t.split('\n')[0]]||''}</p>${esc(german?ranks[t.split('\n')[0]]:t.match(/Ranks: (.+)/)[1])}</section>`).join('')+'</div>')
  }
  if(chapter){
   document.documentElement.classList.add('limited')

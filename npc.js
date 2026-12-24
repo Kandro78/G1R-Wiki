@@ -32,6 +32,7 @@ function day(p,sched,time='12:00',rain=false){
 }
 function rules(p,l){
  const s=p.slug
+ if(s==='cavalorn'&&l.name==='Take Fur')return t('Free when you offer to bring him the pelt during the shadowbeast conversation, if you have not learned it yet.','Kostenlos, wenn du ihm im Gespräch über den Schattenläufer das Fell versprichst und die Fertigkeit noch nicht beherrschst.')
  if(s==='diego')return t('Ask Diego about teachers and hear his advice about Fingers, or reach chapter 2.','Frage Diego nach Lehrern und höre seinen Rat zu Fingers an. Ab Kapitel 2 entfällt das Gespräch.')
  if(s==='fingers')return (l.name.startsWith('Lock')?t('Ask Diego about teachers, then speak to Fingers before joining a camp. ','Frage Diego nach Lehrern und sprich vor dem Lagerbeitritt mit Fingers. '):'')+t('Once Fingers agrees to train you, return before chapter 4.','Nach seiner Zusage kannst du bis Ende Kapitel 3 zurückkehren.')
  if(s==='chokta')return l.name.includes('Master')?t('Defeat the arena fire lizards. Three provocations block this lesson.','Besiege die Feuerwarane der Arena. Drei Provokationen sperren diese Lektion.'):t('Defeat the arena biters without angering Chokta.','Besiege die Beißer der Arena, ohne Chokta zu verärgern.')
@@ -47,7 +48,7 @@ function rules(p,l){
      const q=link(m[1])
      if(x.startsWith('until'))return t('Before starting ','Vor Beginn von ')+q
      if(x.startsWith('after'))return t('After completing ','Nach Abschluss von ')+q
-     if(x.startsWith('not while'))return t('Unavailable during ','Gesperrt während ')+q
+     if(x.startsWith('not while'))return t('Unavailable while ','Kein Unterricht, solange „')+q+t(' is active.','“ läuft.')
      return t('During a step of ','Während eines Abschnitts von ')+q
    }
    if(x.startsWith('after learning '))return t('Learn first · ','Zuvor lernen · ')+e(skill(x.slice(15)))
@@ -129,11 +130,11 @@ function profile(p){
  if(gear.length||c.inventory.length||c.pouch.length){
    const questItems=[...c.inventory,...c.pouch].filter(([s])=>by[s]?.info.Category==='Quest items')
    content+=section('equipment',t('Equipment and inventory','Ausrüstung und Inventar'),
-    note(t('Starting records include appearance and NPC supplies. Availability as loot can differ.','Anfangsdaten enthalten auch Aussehen und Vorräte. Die tatsächliche Beute kann abweichen.'))+
-    (gear.length?list(gear):'')+(c.inventory.length?'<h3>'+t('Inventory','Inventar')+'</h3>'+list(c.inventory.map(item)):'')+
+    (gear.length?'<h3>'+t('Starting equipment','Startausrüstung')+'</h3>':'')+
+    (gear.length?list(gear):'')+note(t('Some items cannot be looted.','Du kannst nicht alle Gegenstände erbeuten.'))+(c.inventory.length?'<h3>'+t('Inventory','Inventar')+'</h3>'+list(c.inventory.map(item)):'')+
     (questItems.length?'<h3>'+t('Quest items','Questgegenstände')+'</h3>'+list(questItems.map(item)):'')+
     (c.pouch.length?'<h3>'+t('Pouch','Beutel')+'</h3>'+list(c.pouch.map(item))+
-    '<details><summary>'+t('Pickpocketing','Taschendiebstahl')+'</summary>'+note(t('Potential targets only. The human ability checks sight within 500 game units at a 90° detection angle, with a minimum sight time of one second. Success rates are unconfirmed.','Mögliche Beute. Die Fähigkeit für Menschen prüft Sichtkontakt innerhalb von 500 Spieleinheiten bei einem Erkennungswinkel von 90° und mindestens einer Sekunde Sichtkontakt. Erfolgschancen sind unbestätigt.'))+link('characters',t('Find a teacher','Lehrer suchen'),'?skill=Pickpocketing')+'</details>':''))
+    note(t('Possible pickpocket loot','Mögliche Beute beim Taschendiebstahl')+' · '+link('theft',t('Detection and training','Entdeckung und Unterricht'))):''))
  }
  const card=p.md.match(/<ul class="gallery card"[^>]*>.*?<\/ul>/)?.[0]||''
  content+=section('story-notes',t('Story and glossary','Geschichte und Glossar'),'<details><summary>'+t('Reveal journal entries and the complete glossary card','Tagebucheinträge und vollständige Glossarkarte anzeigen')+'</summary>'+g.notes.map(x=>'<p>'+e(de&&Object.hasOwn(dict,x)?dict[x]:x)+'</p>').join('')+card+'</details>')
@@ -157,7 +158,7 @@ function directory(people){
  ${search('person-item',t('Sells item','Verkauft Gegenstand'))}
  ${select('person-location',t('Starting locations','Anfangsorte'),choices(a=>val(a,'places'),x=>x))}
  ${select('person-ch',t('Quest or stock chapter','Quest- oder Handelskapitel'),[['',t('All','Alle')],...chapterOptions])}
- <button id="person-reset">${t('Reset','Zurücksetzen')}</button></div></details></div><div class="npc-quick"><output id="npc-count"></output><a id="npc-map" href="map.html">${t('Map starting locations at noon','Anfangsorte mittags auf der Karte')}</a></div>
+ <button id="person-reset">${t('Reset','Zurücksetzen')}</button></div></details></div><div class="npc-quick"><output id="npc-count"></output><a id="npc-map" href="map.html">${t('Usual locations at noon','Übliche Orte um 12 Uhr')}</a></div>
  <section id="npc-comparison"></section><div id="merchant-match"></div><div class="npc-grid">${cards}</div></div>`
 }
 
@@ -220,6 +221,8 @@ function mount(p,art){
      all('[data-vs]').forEach(x=>x.checked=chosen.has(x.dataset.vs))
    }
    function filter(){
+     const count=[...controls.querySelectorAll('.more-filters input,.more-filters select')].filter(el=>el.value).length
+     controls.querySelector('summary').textContent=t('Filters','Filter')+(count?' ('+count+')':'')
      const q=get('name').trim().toLowerCase(),item=get('item').trim().toLowerCase(),ch=+get('ch'),matches=[],wares=[]
      for(const a of people){
        const p=by[a.slug],stock=a.stock.filter(([s,c])=>s!=='item-ore-nugget'&&(!ch||c===ch)&&(!limit||c>0&&c<=limit)&&[by[s].title,by[s].de].join(' ').toLowerCase().includes(item))
@@ -333,7 +336,7 @@ function mount(p,art){
    }
  }
 }
-return {profile,directory,compact,mount}
+return {profile,directory,compact,mount,rules,skill}
 }
 if(typeof module!=='undefined')module.exports=npcView
 

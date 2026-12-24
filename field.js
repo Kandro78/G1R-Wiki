@@ -196,7 +196,7 @@ function decorate(p,art,chapter){
   const q=$('#teacher');q.value=params.get('skill');q.dispatchEvent(new Event('input'))
  }
  if(s==='items'){
-  const label=()=>all('#rows tr',art).forEach(row=>Array.from(row.cells).forEach((el,i)=>el.dataset.label=['Compare','Item','Damage','Requires','Value','Weight'][i]))
+  const label=()=>all('#rows tr',art).forEach(row=>Array.from(row.cells).forEach((el,i)=>el.dataset.label=(de?['Vergleich','Gegenstand','Schaden','Voraussetzung','Wert','Gewicht']:['Compare','Item','Damage','Requires','Value','Weight'])[i]))
   label()
   new MutationObserver(label).observe($('#rows'),{childList:true})
  }

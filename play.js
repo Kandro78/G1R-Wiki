@@ -54,6 +54,15 @@ function playTools(p,art,chapter,de,save){
    home.append(link('chapter-check',(ch?t('Chapter ','Kapitel ')+ch+' · ':'')+(!checked?t('Track quests','Quests verfolgen'):checked+t(' of ',' von ')+quests.length+t(' checked off',' abgehakt'))))
    if(!safe&&now.length)home.append(link(now[0].slug,t('Resume quest · ','Quest fortsetzen · ')+tr(now[0].title)))
    home.append(link('updates',t('24 Dec 2026 · What changed','24.12.2026 · Änderungen')))
+   const resume=!safe&&(now.length||latest.length)
+   if(resume){
+     const active=now.length?home.querySelector('a[href="'+url(now[0].slug)+'"]'):home.querySelector('a')
+     if(active){
+       active.className='resume-primary'
+       $('.hero .shortcuts').before(active)
+       for(const recentLink of home.querySelectorAll('a'))if(recentLink.href===active.href&&recentLink.parentElement===home)recentLink.remove()
+     }
+   }
    ctrl?.after(home)
    const offline=section(t('Offline reading','Offline lesen'),$('#tools'))
    const message=el('output')
