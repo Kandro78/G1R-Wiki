@@ -88,7 +88,7 @@ function questView(W,de,dict={}){
    ${w.take.length?disclosure(t('Possible hand-ins and costs by route','Mögliche Abgaben und Kosten je nach Weg'),w.take.map(item).join(' ')):''}
    ${typeof module!=='undefined'&&module.exports?require('./tutorial.cjs')(by,de,link,dict).render(s):''}
    ${special(p)}
-   <section class="walk"><h2>${t('Walkthrough','Lösungsweg')}</h2>
+   <section class="walk"><h2>${t('Objective checklist','Checkliste der Ziele')}</h2>
    ${t('Tick the objectives on your route. Some are alternatives.','Markiere die Ziele deines Weges. Manche schließen sich aus.')}
    <p>${pin(hits,t('Map of quest targets','Ziele auf der Karte'))} <span class="qprogress"></span></p>
    ${choice}<ol>${tasks}</ol></section>
