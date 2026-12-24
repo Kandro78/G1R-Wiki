@@ -33,6 +33,11 @@ window.ItemPage=(()=>{
      try{localStorage.setItem('g1r.compare',JSON.stringify([...set]));render()}catch{btn.textContent=t('Storage unavailable','Speicher nicht verfügbar')}
    }
    const data=get(),limit=document.querySelector('#chapter')?.selectedIndex
+   for(const help of art.querySelectorAll('.quest-help')){
+     if(limit&&+help.dataset.chapter>limit){help.remove();continue}
+     if(limit)help.open=false
+     if(data?.questStates?.[help.dataset.for]==='Running'&&!limit)help.open=true
+   }
    for(const a of art.querySelectorAll('[data-quest]')){
      if(limit&&+a.dataset.ch>limit)a.replaceWith(t('Later quest','Spätere Quest'))
      else if(data?.completed.includes(a.dataset.quest))a.append(t(' (completed)',' (abgeschlossen)'))

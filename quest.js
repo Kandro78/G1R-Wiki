@@ -86,6 +86,7 @@ function questView(W,de,dict={}){
    ${danger.length||w.locks.length?`<div class="qwarn">${disclosure(t('What can fail the quest','Wann die Quest scheitert'),danger.join(' ')+group('Finish before joining','Vor dem Beitritt abschließen',w.locks),true)}</div>`:''}
    ${group('Joining closes these quests','Beim Beitritt scheitern diese Quests',w.risks)}
    ${w.take.length?disclosure(t('Possible hand-ins and costs by route','Mögliche Abgaben und Kosten je nach Weg'),w.take.map(item).join(' ')):''}
+   ${typeof module!=='undefined'&&module.exports?require('./tutorial.cjs')(by,de,link,dict).render(s):''}
    ${special(p)}
    <section class="walk"><h2>${t('Walkthrough','Lösungsweg')}</h2>
    ${t('Tick the objectives on your route. Some are alternatives.','Markiere die Ziele deines Weges. Manche schließen sich aus.')}

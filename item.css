@@ -21,3 +21,9 @@
 .item-sheet .spotmap{float:none;max-width:420px;margin:15px auto}
 .item-sheet small{color:var(--gold)}
 @media(max-width:600px){.item-summary{grid-template-columns:1fr;padding:6px 0;gap:8px}.item-art .item-icon{height:112px}.item-sheet .facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.item-sheet .wikitable td,.item-sheet .wikitable th{padding:7px}.item-sheet .table-wrap{font-size:.93rem}}
+.quest-help{margin:1rem 0;border:1px solid var(--border);background:var(--panel);padding:.8rem 1rem;overflow-wrap:anywhere}
+.quest-help summary{color:var(--gold);cursor:pointer;font-weight:600}
+.quest-help ol{padding-left:1.55rem}
+.quest-help li{padding-left:.2rem;margin:.5rem 0;line-height:1.5}
+.quest-help li::marker{font-weight:bold;color:var(--gold)}
+.quest-help p:last-child{margin-bottom:.2rem}
