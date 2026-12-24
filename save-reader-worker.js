@@ -77,7 +77,140 @@ function npcReader(ids){
   }
   return {read,values:()=>Object.fromEntries([...found].filter(([slug])=>!conflict.has(slug)).map(([slug,r])=>[slug,r.fields]))};
 }
-async function scan(file, decoder, quests, items, ids={}) {
+// The same events can also be present in other characters' memories.
+// Only read the array belonging to Hero. Never retain target IDs.
+function readMemories(scope,numbers,items,recipes){
+  const marker='\x09\0\0\0position\0';
+  if(scope.length<4||numbers.getUint32(0,true)>24000)return {};
+  const count=numbers.getUint32(0,true);
+  const books=new Set(),learned=new Set(),visited=new Set(),kills={};
+  const bookClasses=new Set(),targets=new Set();
+  const areas={
+    AbandonedMine:'abandoned-mine',BanditsCamp:'outlaw-camp',ExchangeZone:'exchange-zone',
+    FreeMine:'free-mine',MonasteryRuins:'monastery-ruins',MountainFortress:'mountain-fortress',
+    NewCamp:'new-camp',OldCamp:'old-camp',OldMine:'old-mine',OrcEnclave:'orc-enclave',
+    OrcTerritory:'orc-territory',SleeperTemple:'sleeper-temple',Stonehenge:'stonehenge',
+    SwampCamp:'swamp-camp',TrollCanyon:'troll-canyon',XardasSunkenTower:'xardas-sunken-tower',XardasTower:'xardas-tower'
+  };
+  const species={
+    Biter:'biter',Bloodfly:'bloodfly',Bloodhound:'bloodhound',Goblin:'goblin',Harpy:'harpy',
+    'Golem.Fire':'fire-golem','Golem.Ice':'ice-golem','Golem.Stone':'stone-golem',
+    Lizard:'lizard','Lizard.Fire':'fire-lizard',Lurker:'lurker',Meatbug:'meatbug',
+    Minecrawler:'minecrawler',Molerat:'molerat',Orcdog:'orc-dog',Razor:'razor',
+    Scavenger:'scavenger',Shadowbeast:'shadow-beast',Snapper:'snapper',Swampshark:'swampshark',
+    Troll:'troll','Undead.Skeleton':'skeleton','Undead.Skeleton.Mage':'skeleton-mage',
+    'Undead.Zombie':'zombie',Wolf:'wolf-2'
+  };
+  const maps=new Set(),forms=new Set(),fists=new Set(),bestiary=new Set();
+  const mapNames='Cliff Focus NewCamp OldCamp OldMine OldMineSC Orc SwampCamp Temple World WorldComplete Lighthouse'.split(' ');
+  const transformations='Meatbug Scavenger Molerat Bloodfly Wolf Lizard Lizard.Fire Lurker Orcdog Minecrawler Snapper Shadowbeast Biter Razor Bloodhound Harpy Swampshark'.split(' ');
+  let cursor=4,slept=false;
+  const progress={ACH_Thief_01:0,ACH_Thief_02:0,ACH_Crafter_01:0,ACH_Fight_02:0};
+  for(let n=0;n<count;n++){
+    if(!scope.startsWith(marker,cursor))return {};
+    const start=cursor;
+    cursor=scope.indexOf(marker,start+marker.length);
+    if(cursor<0)cursor=scope.length;
+    const row=scope.slice(start,cursor);
+    const begin=row.indexOf('EventTags\0'),end=row.indexOf('Magnitude\0');
+    if(begin<0||end<=begin)return {};
+    const tags=row.slice(begin,end);
+    const has=tag=>tags.includes(tag+'\0');
+    const id=row.match(/OptionalClass1\0.{1,90}?\/Script\/Angelscript\0.{4}(\w{1,160})\0/s)?.[1];
+    if(has('Memory.Learned.Recipe')&&Object.hasOwn(recipes,id))learned.add(recipes[id]);
+    if(has('Memory.Document.Read')&&has('Item.Property.Book')&&id){
+      bookClasses.add(id);
+      if(Object.hasOwn(items,id))books.add(items[id]);
+    }
+    if(has('Memory.Area.Entered')){
+      const area=tags.match(/\0.{4}Area\.(\w{1,80})[.\0]/s)?.[1];
+      if(Object.hasOwn(areas,area))visited.add(areas[area]);
+    }
+    if(has('Memory.Character.Defeated.Kill')&&/InstigatorGlobalId\0.{4}NameProperty\0.{9}\x05\0\0\0Hero\0/s.test(row)){
+      let kind=tags.match(/Species\.Creature\.([\w.]{1,100})\0/)?.[1];
+      // The bestiary groups variants under their base species, except skeleton mages.
+      if(kind&&!Object.hasOwn(species,kind))kind=kind.match(/^(Minecrawler|Molerat|Golem\.Ice|Undead\.Skeleton)\./)?.[1];
+      if(Object.hasOwn(species,kind)){
+        const key=species[kind];
+        kills[key]=(kills[key]||0)+1;
+      }
+    }
+    // Story/Achievements.as counts distinct headshot targets and book classes.
+    const target=row.match(/AffectedCharacterGlobalId\0.{4}NameProperty\0.{13}([\w.-]{1,250})\0/s)?.[1];
+    if(target&&target!=='None'){
+      if(has('Memory.Headshot'))targets.add(target);
+      if(target!=='Hero'&&has('Item.Weapon.Fist')&&tags.includes('Memory.Character.Defeated')&&!has('Memory.Execution'))fists.add(target);
+    }
+    if(has('Memory.Item.Obtained')){
+      if(id==='Ore_Armor_M')progress.ACH_Armor_01=1;
+      if(id?.startsWith('ItWr_Map_')&&mapNames.includes(id.slice(9)))maps.add(id);
+    }
+    if(has('Memory.Transformation'))for(const form of transformations){
+      if(has('Species.Creature.'+form))forms.add(form);
+    }
+    if(has('Memory.Quest.Succeeded')){
+      if(id==='Quest_OldCamp_OCCHAPTER4_ESCAPEPLAN')progress.ACH_Story_08=1;
+      if(id==='Quest_ValleyOfMines_CHROMANIN')progress.ACH_Story_10=1;
+      if(/^Quest_ValleyOfMines_VoMCHAPTER(?:1_BESTIARY_1|2_BESTIARY_2|3_BESTIARY_3|4_BESTIARY_[45])$/.test(id))bestiary.add(id);
+    }
+    if(has('Memory.Guild.Joined')){
+      for(const [i,camp] of ['OldCamp','NewCamp','SwampCamp'].entries()){
+        if(new RegExp('Guild\\.Human\\.'+camp+'[.\\0]').test(tags))progress['ACH_Camp_0'+(i+1)]=1;
+      }
+      if(/Guild\.Human\.(OldCamp\.(Guard|FireMage)|NewCamp\.(Mercenary|WaterMage)|SwampCamp\.Templar)\0/.test(tags))progress.ACH_Rank_01=1;
+    }
+    if(/Area\.SleeperTemple[.\0]/.test(tags))progress.ACH_Story_06=1;
+    if(/Area\.XardasTower\.Bedroom[.\0]/.test(tags))progress.ACH_Secret_02=1;
+    if(has('Memory.Sleep'))slept=true;
+    if(has('Memory.Crime.Pickpocket'))progress.ACH_Thief_01++;
+    if(has('Memory.Crime.Lockpick'))progress.ACH_Thief_02++;
+    const mag='Magnitude\0\x0e\0\0\0FloatProperty\0\0\0\0\0\x04\0\0\0\0';
+    if(row.startsWith(mag,end)&&end+mag.length+4<=row.length){
+      const amount=Math.floor(numbers.getFloat32(start+end+mag.length,true));
+      if(has('Memory.Chapter.Completed')&&id==='StoryG1R'&&amount>=2&&amount<=6)progress['ACH_Story_0'+(amount-1)]=1;
+      if(has('Memory.Combat.Parry')&&amount>=5)progress.ACH_Fight_02=1;
+      if(has('Memory.Item.Crafted')&&Object.hasOwn(items,id)&&!id.split('_').includes('Smith')&&amount>=1&&amount<=100000)progress.ACH_Crafter_01+=amount;
+    }
+  }
+  if(cursor!==scope.length)return {};
+  progress.ACH_Fight_01=fists.size;
+  progress.ACH_Maps_01=maps.size;
+  progress.ACH_Mage_02=forms.size;
+  progress.ACH_Story_09=bestiary.size;
+  progress.ACH_Ranged_01=targets.size;
+  if(progress.ACH_Story_05&&!slept)progress.ACH_Challenge_01=1;
+  progress.ACH_Hidden_01=bookClasses.size;
+  return {books:[...books],recipes:[...learned],visited:[...visited],kills,progress,slept};
+}
+
+// A vacant world-point slot may respawn. It cannot identify who took an item.
+function emptySlots(scope,v,items){
+  const tag='m_EmptyCoordItem\0\x0c\0\0\0MapProperty\0\x02\0\0\0\x0c\0\0\0IntProperty\0\0\0\0\0\x0d\0\0\0NameProperty\0\0\0\0\0';
+  const empty={};
+  let at=0;
+  while((at=scope.indexOf(tag,at))>=0){
+    at+=tag.length;
+    if(at+13>scope.length)break;
+    const end=at+5+v.getUint32(at,true),count=v.getUint32(at+9,true);
+    if(end>scope.length||count>4096||v.getUint32(at+5,true)!==0)continue;
+    at+=13;
+    const slots=new Map();
+    for(let i=0;i<count&&at+8<=end;i++){
+      const index=v.getUint32(at,true),len=v.getUint32(at+4,true);
+      at+=8;
+      if(len<2||len>256||at+len>end||scope[at+len-1]!=='\0')break;
+      slots.set(index,scope.slice(at,at+len-1));
+      at+=len;
+    }
+    if(at===end&&slots.size===count)for(const id of slots.values()){
+      if(Object.hasOwn(items,id))empty[items[id]]=(empty[items[id]]||0)+1;
+    }
+    at=Math.max(end,at);
+  }
+  return empty;
+}
+
+async function scan(file, decoder, quests, items, ids={}, recipes={}) {
   const npc=npcReader(ids);
   check(file.size <= 64*1024*1024);
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -105,7 +238,10 @@ async function scan(file, decoder, quests, items, ids={}) {
   const floats = new DataView(windowBytes.buffer);
   // Copy only bounded sections needed by the preview.
   // Records may straddle blocks. The trailing overlap lets us find a split property tag.
+  const extra={};
   const sections=[
+    {key:'memories',needle:'\x05\0\0\0Hero\0\x10\0\0\0MemorizedEvents\0',sizeAt:117,limit:25165824},
+    {key:'world',needle:'m_WorldPoint\0',sizeAt:128,limit:16777216},
     {key:'npcTags',needle:'LooseTagsByGlobalId\0',sizeAt:142,limit:2097152},
     {key:'npcPoints',needle:'PositionByGlobalId\0',sizeAt:147,limit:4194304},
     {key:'npcRoutine',needle:'DailyRoutineByGlobalId\0',sizeAt:155,limit:4194304},
@@ -135,6 +271,13 @@ async function scan(file, decoder, quests, items, ids={}) {
           const inv=str.indexOf('m_Inventory\0',index);
           if(inv<0||inv-index>4096||!str.slice(index,inv).includes('/Script/G1R.PlayersSaveData\0'))continue;
           sizeAt=inv+86;
+          const location='m_Location\0\x0f\0\0\0StructProperty\0\x01\0\0\0\x07\0\0\0Vector\0\x01\0\0\0\x14\0\0\0/Script/CoreUObject\0\0\0\0\0\x18\0\0\0\x08';
+          const p=str.indexOf(location,index),first=p+location.length;
+          if(p>=0&&first+24<=inv&&str.startsWith('\x0b\0\0\0m_Rotation\0',first+24)){
+            const fx=(227583-floats.getFloat64(first,true))/138.39/1600;
+            const fy=(-45351-floats.getFloat64(first+8,true))/131.92/900;
+            if(fx>=0&&fx<=1&&fy>=0&&fy<=1)extra.point=[fx,fy];
+          }
         }
         if(sizeAt+5>length)continue;
         const size=floats.getUint32(sizeAt,true);
@@ -192,7 +335,7 @@ async function scan(file, decoder, quests, items, ids={}) {
     windowBytes.copyWithin(0,length-tail,length);
   }
   check(next===file.size-44);
-  const result={stats,story,questStates,completed:[],started:[],failed:[],ambiguous:[]};
+  const result={extra,stats,story,questStates,completed:[],started:[],failed:[],ambiguous:[]};
   for(const [slug,flags] of events) {
     if(flags.has('Succeeded')&&flags.has('Failed'))result.ambiguous.push(slug);
     else if(flags.has('Succeeded'))result.completed.push(slug);
@@ -208,6 +351,8 @@ async function scan(file, decoder, quests, items, ids={}) {
     const scope=ascii.decode(data);
     const numbers=new DataView(data.buffer);
     if(key.startsWith('npc'))npc.read(key,scope,numbers);
+    else if(key==='memories')Object.assign(extra,readMemories(scope,numbers,items,recipes));
+    else if(key==='world')extra.empty=emptySlots(scope,numbers,items);
     else if(key==='effects'){
       for(const [,type,id] of scope.matchAll(/Def\0\x0f\0\0\0ObjectProperty\0.{13}\/Script\/Angelscript\.Default__GE_(Guild|Skill)_(\w{1,100})\0/sg)){
         if(type==='Guild')result.guilds.push(id);
@@ -235,18 +380,26 @@ async function scan(file, decoder, quests, items, ids={}) {
       }
     }
   }
+  if(extra.progress&&result.skills.length){
+    const trained=skills=>skills.filter(s=>result.skills.includes(s)).length;
+    extra.progress.ACH_Weapons_01=trained(['Melee_Fists_Master','Melee_OneHanded_Master','Melee_TwoHanded_Master','Melee_Orc_Master']);
+    extra.progress.ACH_Weapons_02=trained(['Ranged_Bow_Master','Ranged_Crossbow_Master']);
+    if(result.skills.includes('Orcish_Master'))extra.progress.ACH_Story_07=1;
+    if(result.skills.includes('Mage_Circle_6'))extra.progress.ACH_Mage_01=1;
+  }
   result.npcs=npc.values();
   return result;
 }
 self.onmessage=async({data:file})=>{
   try {
-    const [module,quests,items,ids] = await Promise.all([
+    const [module,quests,items,recipes,ids] = await Promise.all([
       fetch('save-reader.wasm').then(r=>r.arrayBuffer()).then(buf=>WebAssembly.instantiate(buf)),
       fetch('save-reader-quests.json').then(r=>r.json()),
       fetch('save-reader-items.json').then(r=>r.json()),
+      fetch('save-reader-recipes.json').then(r=>r.json()).catch(()=>({})),
       fetch('save-reader-npcs.json').then(r=>r.json()).catch(()=>({}))
     ]);
-    self.postMessage(await scan(file,module.instance.exports,quests,items,ids));
+    self.postMessage(await scan(file,module.instance.exports,quests,items,ids,recipes));
   } catch {
     self.postMessage({error:true});
   }

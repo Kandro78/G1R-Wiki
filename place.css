@@ -1,0 +1,58 @@
+.place-page{clear:both;min-width:0;overflow-wrap:anywhere;--place-edge:1px solid var(--border-soft)}
+.place-page [hidden]{display:none!important}
+.place-page section{margin:1rem 0}
+.place-page details{margin:.65rem 0;border-top:var(--place-edge);padding:.55rem 0}
+.place-page summary{cursor:pointer;color:var(--gold);font-weight:600;line-height:1.55}
+.place-page figure{margin:.7rem auto;text-align:center}
+.place-page figure img{display:block;max-height:62vh;max-width:100%;margin:auto;cursor:zoom-in;box-shadow:var(--frame)}
+.place-page figcaption{font-size:.92rem;margin-top:.5rem}
+.place-grid,.place-atlas,.place-quests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.8rem}
+.place-grid>a{display:flex;align-items:center;gap:.8rem;border:var(--place-edge);background:#100f0a36;padding:.5rem;line-height:1.3}
+.place-grid>a:hover,.place-grid>a:focus-visible{border-color:var(--gold)}
+.place-grid img{width:5.2rem;height:4.5rem;object-fit:cover}
+.place-grid strong{font:600 1.18rem var(--display)}
+.place-page small,.place-note{font-size:.92rem;line-height:1.45}
+.place-grid small,.place-page td small{display:block;margin:.2rem 0}
+.place-atlas figure img{width:100%;height:160px;object-fit:contain}
+.place-visit,.place-quests span{font-size:.88rem;color:#a6d9bc}
+.place-grid .place-visit{display:block}
+.place-quests{gap:.15rem 1rem}
+.place-quests>div{border-bottom:var(--place-edge);padding:.4rem 0}
+.place-quests small{white-space:nowrap;margin-right:.45rem}
+.place-intro{display:grid;grid-template-columns:minmax(0,42%) 1fr;gap:1.25rem;margin:1.25rem 0;align-items:center}
+.place-intro img{display:block;width:100%;height:auto;box-shadow:var(--frame)}
+.place-locator{position:relative;display:block}
+.place-locator i{position:absolute;width:14px;height:14px;transform:translate(-50%,-50%);background:#a52414;border:2px solid #fff4bd;border-radius:50%;box-shadow:0 0 0 2px #32180e,0 0 0 7px #72232855}
+.place-list{columns:14rem;padding-left:1.4rem}
+.place-list li{break-inside:avoid}
+.place-tools{display:flex;align-items:end;gap:.75rem;flex-wrap:wrap;margin:1rem 0}
+.place-tools label{flex:1 1 9rem;font-size:.95rem;min-width:0}
+.place-tools label:first-child{flex-basis:15rem}
+.place-tools select,.place-tools input,.place-tools button{display:block;background:var(--panel,#211b14);color:inherit;border:var(--place-edge);min-height:44px;font:inherit;padding:.45rem .6rem;margin-top:.2rem;max-width:100%}
+.place-tools select,.place-tools input{width:100%}
+.place-tools button{cursor:pointer;color:var(--gold)}
+.place-tools output{padding:.6rem 0}
+.place-page .table-wrap{overflow:auto}
+.place-page .wikitable{width:100%;table-layout:fixed}
+.place-page th,.place-page td{vertical-align:top}
+.place-page td:first-child,.place-page th:first-child{width:30%}
+.place-page td:nth-child(2),.place-page th:nth-child(2){width:25%}
+.place-page td details{margin:0;border:0;padding:.3rem 0;font-size:.88rem}
+@media(max-width:680px){
+ .place-intro{grid-template-columns:1fr;gap:.85rem}
+ .place-tools label{flex-basis:44%}
+ .place-tools label:first-child{flex-basis:100%}
+ .place-page .wikitable,.place-page .wikitable tbody,.place-page .wikitable tr,.place-page .wikitable td{display:block;min-width:0;width:100%;box-sizing:border-box}
+ .place-page .wikitable thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .place-page .wikitable tr{border:var(--place-edge);margin:.55rem 0}
+ .place-page .wikitable td{padding:.4rem .65rem;border:none;white-space:normal}
+ .place-page .wikitable td+td{border-top:var(--place-edge)}
+}
+.temple-plan{position:relative;max-width:760px;margin:auto;border:var(--place-edge);background-color:#171510;background-image:linear-gradient(#d5b27817 1px,transparent 1px),linear-gradient(90deg,#d5b27817 1px,transparent 1px);background-size:8% 15%}
+.temple-plan a{position:absolute;width:6px;height:6px;background:#ffdd9e;border-radius:50%;transform:translate(-50%,-50%)}
+.temple-plan span{position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;min-width:22px;min-height:22px;border:1px solid var(--gold);background:#34271e;color:#ffe1a3;font:600 .85rem var(--display)}
+.temple-plan a:hover span,.temple-plan a:focus-visible span{background:#ffdfaa;color:#201810}
+.temple-plan .west span{right:7px}
+.temple-plan .east span{left:7px}
+.temple-plan a:last-child span{left:7px}
+.place-page .place-list li{padding:.1rem 0}

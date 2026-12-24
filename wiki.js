@@ -63,7 +63,7 @@
     const n = countImgs(p.slug);
     if (n) rows.push(['Screenshots', String(n)]);
     rows.push(p.source === 'generated from the game files' ? ['Game version', '1.1'] : ['Source', `<code>${esc(p.file)}</code>`]);
-    rows.push(['Last edited', new Date(p.edited * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })]);
+
     return `<aside class="infobox"><div class="ib-title">${esc(p.title)}</div>${lead ? `<figure><img src="${lead.src}" alt="${esc(lead.cap)}" data-cap="${esc(lead.cap)}" tabindex="0"><figcaption>${esc(lead.cap)}</figcaption></figure>` : ''}<table>${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${v.startsWith('<') ? v : esc(v)}</td></tr>`).join('')}</table></aside>`;
   }
 
@@ -163,11 +163,17 @@
     $('#tab-art').setAttribute('aria-selected', view === 'art'); $('#tab-src').setAttribute('aria-selected', view === 'src');
     $('.tabs').style.display = p.source === GEN ? 'none' : '';  // a generated page's markdown means nothing to a reader
     const art = $('#art');
-    if (art.querySelector('.item-sheet,.npc-page,.quest-page')) {
+    const german=document.documentElement.lang==='de';
+    $('#foot').textContent=german?'Inoffizielles Fanwiki für Gothic 1 Remake 1.1. Texte und Bilder des Spiels gehören THQ Nordic.':'Unofficial fan wiki for Gothic 1 Remake 1.1. Game text and artwork belong to THQ Nordic.';
+    if (art.querySelector('.item-sheet,.npc-page,.quest-page,.place-page,.beast-page,.handbook')) {
       const heads=[...art.querySelectorAll('h2')];
       $('#navsec').innerHTML=heads.map((h,i)=>'<li><a href="#'+slug+'" data-go="'+(h.id='topic'+i)+'">'+esc(h.textContent)+'</a></li>').join('');
       $('#navpage').hidden=!heads.length;
       Player.mount(p,art);
+      const limit=document.querySelector('#chapter')?.selectedIndex||0;
+      if(art.querySelector('.place-page'))placeView(W,german,window.DE||{}).mount(p,art,limit);
+      if(art.querySelector('.beast-page'))beastView(W,german,window.DE||{}).mount(p,art,limit);
+      enhanceWiki(p,art,limit,german);
       if(art.querySelector('.npc-page'))npcView(W,document.documentElement.lang==='de',window.DE||{}).mount(p,art);
       else if(art.querySelector('.item-sheet')) ItemPage.mount(p,art);
       if(!document.documentElement.classList.contains('limited'))document.title=document.querySelector('[property="og:title"]').content;
@@ -203,8 +209,9 @@
       art.insertBefore(toc, first);
     }
     if(window.Player) Player.mount(p,art);
+    enhanceWiki(p,art,document.querySelector('#chapter')?.selectedIndex||0,german);
     if(window.Player && document.title.indexOf("Later quest")!==0)document.title=document.querySelector('[property="og:title"]').content;
-    $('#foot').innerHTML = `This page was last edited on ${new Date(p.edited * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}. ${p.source === 'generated from the game files' ? 'Written for Gothic 1 Remake version 1.1.' : `Built from <code>${esc(p.source)}</code>. Game 1.1 screenshots taken with the test driver.`} Gothic 1 Remake and its text and art belong to THQ Nordic. This is an unofficial fan wiki, not made, endorsed or supported by THQ Nordic.`;
+
   }
 
   const reveal = sp => { const on = sp.classList.toggle('shown'); sp.setAttribute('aria-expanded', on); };

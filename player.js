@@ -61,7 +61,7 @@ function results(raw,hits,r){
  const cats=['All results','items','characters','quests','locations','bestiary']
  r.innerHTML='<li>'+select('category',cats,'Search category')+'</li>'+answer+(hits.map((h,i)=>{
   const p=by[h.slug]
-  return `<li class="hit"><a href="${url(h.slug)}" data-hit="${i}">${p.icon?`<img src="${p.icon}" alt="">`:''}${esc(h.label)}<small>${esc(h.sub)}</small></a>${mapLink(p)}</li>`
+  return `<li class="hit"><a href="${url(h.slug)}" data-hit="${i}">${p.icon?`<img src="${p.icon}" alt="">`:''}${esc(h.label)}<small>${esc([h.sub,p?.dist?.[+(document.documentElement.lang==='de')]].filter(Boolean).join(' · '))}</small></a>${mapLink(p)}</li>`
  }).join('')||'<li>No results in this category.</li>')
  const cat=$('#category',r);cat.value=category||cats[0]
  cat.onchange=()=>{category=cat.selectedIndex?cat.value:'';q.dispatchEvent(new Event('input'));q.focus()}
@@ -217,7 +217,7 @@ function mount(p,art){
   $('.hero h1').innerHTML='Gothic 1 Remake <span class="hl">Wiki</span>'
   $('.hero .sub').textContent='Find a teacher, follow a quest or explore the Valley of Mines.'
   $('.hero').insertAdjacentHTML('beforeend',`<div class="shortcuts"><a href="map.html">Interactive map</a>${link('quests','Quest guide')}${link('items','Item database')}</div>`)
-  $('.hero').insertAdjacentHTML('afterend',`<div class="welcome"><section><h2>Getting started</h2>${link('joining-a-camp','Compare camps')}${link('teachers','Teachers and learning points')}${link('difficulty')}${link('missable')}</section><section><h2>Player tools</h2><a href="#build">Character planner</a><a href="#tracker">Quest tracker</a>${link('crafting','Crafting calculator')}<a href="#bonus">Permanent bonuses</a></section><section><h2>Recently edited</h2>${pages.filter(x=>x.slug!=='main'&&!later(x)).sort((a,b)=>b.edited-a.edited).slice(0,4).map(x=>link(x.slug)).join('')}</section></div><section class="player" id="tools"></section>`)
+  $('.hero').insertAdjacentHTML('afterend',`<div class="welcome"><section><h2>Getting started</h2>${link('joining-a-camp','Compare camps')}${link('teachers','Teachers and learning points')}${link('difficulty')}${link('missable')}</section><section><h2>Player tools</h2><a href="#build">Character planner</a><a href="#tracker">Quest tracker</a>${link('crafting','Crafting calculator')}<a href="#bonus">Permanent bonuses</a></section><section><h2>Wiki updates</h2>${link('updates')}${link('guides')}${link('bestiary')}${link('locations')}</section></div><section class="player" id="tools"></section>`)
   tools($('#tools'))
  }else if(s==='items')catalog(art)
  else if(p.parent==='quests'||s==='quests')questView(window.WIKI,document.documentElement.lang==='de',window.DE||{}).mount(p,art,{chapter,read})
@@ -233,13 +233,13 @@ function mount(p,art){
  if(chapter){
   document.documentElement.classList.add('limited')
   if(later(p))$('#navpage').hidden=true
-  if(['locations','loading-screens','missable','joining-a-camp','time-and-weather','paintings','game-books'].includes(s)||p.parent==='guides'){
+  if(['missable','joining-a-camp','time-and-weather'].includes(s)){
     const guard=document.createElement('details')
     guard.innerHTML='<summary>Reveal entries from all chapters</summary>'
     guard.append(...art.childNodes);art.append(guard)
     $('#navpage').hidden=true
   }
-  if(p.parent==='characters'||p.parent==='locations'||p.parent==='bestiary'){
+  if(p.parent==='characters'){
    const gallery=$('ul.gallery.card',art)
    if(gallery){
      const details=document.createElement('details')

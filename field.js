@@ -185,21 +185,6 @@ function decorate(p,art,chapter){
  if(s==='teachers'&&params.get('skill')){
   const q=$('#teacher');q.value=params.get('skill');q.dispatchEvent(new Event('input'))
  }
- if(s==='chests'){
-  const table=$('table',art)
-  if(table){
-   table.parentElement.insertAdjacentHTML('beforebegin','<div class="player bar"><input id="chestquery" type="search" aria-label="Filter chests" placeholder="Chest, item, area or key"><output id="chestcount"></output></div>')
-   $('#chestquery').oninput=e=>{
-    const rows=all('tbody tr',table)
-    rows.forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(e.target.value.toLowerCase()))
-    $('#chestcount').textContent=rows.filter(x=>!x.hidden).length+' chests'
-   }
-   if(params.has('chest')){
-    $('#chestquery').value=params.get('chest')
-    $('#chestquery').dispatchEvent(new Event('input'))
-   }
-  }
- }
  if(s==='items'){
   const label=()=>all('#rows tr',art).forEach(row=>Array.from(row.cells).forEach((el,i)=>el.dataset.label=['Compare','Item','Damage','Requires','Value','Weight'][i]))
   label()
@@ -217,9 +202,6 @@ function decorate(p,art,chapter){
   }
   if(p.pins&&p.parent!=='bestiary'){
    box.insertAdjacentHTML('beforeend',`<a class="minimap" href="map.html?pin=${s}"><img loading="lazy" src="img/worldmap.webp" alt="Show on map">${(W.coords||[]).map(([x,y])=>`<i style="left:${x*100}%;top:${y*100}%"></i>`).join('')}</a>`)
-  }
-  if(p.parent==='locations'&&['old-camp','new-camp','swamp-camp'].includes(s)&&!chapter){
-   $('.control',art).insertAdjacentHTML('afterend',`<img class="vista" alt="${esc(p.title)}" src="img/beat-${p.title.replace(' ','')}Start.webp">`)
   }
  }
  if(s==='teachers'){
@@ -240,14 +222,6 @@ function decorate(p,art,chapter){
     })
    }
    if(filter.value)filter.dispatchEvent(new Event('input'))
-  }
- }
- if(p.parent==='bestiary'){
-  for(const tr of all('tbody tr',art)){
-   const cell=tr.cells[5]
-   if(!cell)continue
-   const values=[...cell.textContent.matchAll(/(\w+) (\d+)/g)]
-   if(values.length){const least=Math.min(...values.map(x=>+x[2]));cell.insertAdjacentHTML('beforeend','<br><small>Lowest listed: '+values.filter(x=>+x[2]===least).map(x=>x[1]).join(', ')+'</small>')}
   }
  }
  if(chapter){

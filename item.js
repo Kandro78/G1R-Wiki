@@ -12,7 +12,7 @@ window.ItemPage=(()=>{
    b.onclick=()=>{
      const stats=data.stats, inventory=data.inventory.map(({slug,count,slot})=>({slug,count,slot,info:slot==='MainContainer'||slot==='Pouch'||slot==='QuickItems'?undefined:pages.get(slug)?.info}))
      try{
-       sessionStorage.setItem(key,JSON.stringify({questStates:data.questStates,story:data.story,stats,inventory,completed:data.completed,locks:data.locks,chapter,started:data.started,failed:data.failed,skills:data.skills,guilds:data.guilds,npcs:data.npcs}))
+       sessionStorage.setItem(key,JSON.stringify({extra:data.extra,questStates:data.questStates,story:data.story,stats,inventory,completed:data.completed,locks:data.locks,chapter,started:data.started,failed:data.failed,skills:data.skills,guilds:data.guilds,npcs:data.npcs}))
        b.textContent=t('Clear item and NPC preview including quests','Vorschau löschen')
        b.onclick=()=>{clear();b.remove();offer(root,data,pages,chapter)}
      }catch{b.textContent=t('Tab storage unavailable','Sitzungsspeicher nicht verfügbar')}

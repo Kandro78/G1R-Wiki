@@ -94,6 +94,8 @@
     return result;
   }
 
+  const goals={ACH_Thief_01:20,ACH_Thief_02:20,ACH_Maps_01:12,ACH_Mage_02:17,ACH_Story_09:5,
+    ACH_Weapons_01:4,ACH_Weapons_02:2,ACH_Hidden_01:10,ACH_Ranged_01:10,ACH_Fight_01:10};
   function mount(el, wiki=window.WIKI) {
     const de = document.documentElement.lang.startsWith('de');
     const t = (en,ger) => de?ger:en;
@@ -105,7 +107,87 @@
       parent.append(node);
       return node;
     }
-    add(el,'p',t('Choose a Gothic 1 Remake .sav file to preview its chapter. An optional second scan reads hero stats, skills, inventory, unlocked locks, quests and NPC records. Everything stays on this device.','Wähle einen Spielstand (.sav) aus Gothic 1 Remake. Auf Wunsch liest der Browser auch Heldenwerte, Talente, Inventar, geöffnete Schlösser, Quests und NPC-Daten. Alles bleibt auf diesem Gerät.'));
+    const pages=new Map(wiki.pages.map(p=>[p.slug,p]));
+    const title=p=>de?(window.DE?.[p.title]||p.title):p.title;
+    const path=p=>(de?'de/':'')+p.route;
+    function dashboard(root,data){
+      const x=data.extra;
+      if(!x)return;
+      const box=add(root,'section','');
+      add(box,'h3',t('Your playthrough','Dein Spielstand'));
+      const links=add(box,'p','');
+      function link(parent,slug){
+        const p=pages.get(slug);
+        if(!p)return;
+        if(parent.childNodes.length)parent.append(' · ');
+        add(parent,'a',title(p)).href=path(p);
+      }
+      if(x.point&&window.ItemPage){
+        const map=add(links,'a',t('Show my position','Meine Position anzeigen'));
+        map.href='map.html#hero';
+        const hint=add(links,'span',t('Enable the tab preview to see your map position.','Aktiviere die Vorschau für deine Kartenposition.'));
+        const refresh=()=>{
+          map.hidden=!window.ItemPage.get()?.extra?.point;
+          hint.hidden=!map.hidden;
+        };
+        root.addEventListener('click',refresh);
+        refresh();
+      }
+      for(const key of ['locations','game-books','achievements'])link(links,key);
+      const scores=add(box,'p','');
+      for(const [key,camp] of [['Points_OC','old-camp'],['Points_NC','new-camp'],['Kalom_Counter','swamp-camp']]){
+        if(data.story?.[key]==null||!pages.has(camp))continue;
+        if(!scores.childNodes.length)scores.append(t('Admission points','Aufnahmepunkte'));
+        link(scores,camp);
+        scores.append(' '+data.story[key]);
+      }
+      if(!scores.childNodes.length)scores.remove();
+      function list(label,keys,counts,note){
+        const rows=(keys||[]).filter(key=>pages.has(key));
+        if(!rows.length)return;
+        const section=add(box,'details','');
+        add(section,'summary',label+' ('+rows.length+')');
+        if(note)add(section,'p',note);
+        const ul=add(section,'ul','');
+        for(const key of rows){
+          const li=add(ul,'li','');
+          link(li,key);
+          if(counts)li.append(' × '+counts[key]);
+        }
+      }
+      const active=Object.entries(data.questStates||{}).filter(([,state])=>state==='Running').map(([key])=>key.split('/')[0]);
+      list(t('Active quests','Laufende Quests'),[...new Set(active)]);
+      list(t('Books read','Gelesene Bücher'),x.books);
+      list(t('Recipes learned','Erlernte Rezepte'),x.recipes);
+      list(t('Places visited','Besuchte Orte'),x.visited);
+      list(t('Creature kills by species','Getötete Kreaturen nach Art'),Object.keys(x.kills||{}),x.kills,
+        t('Counts include variants grouped under the same creature.','Die Zahlen enthalten auch Varianten derselben Kreatur.'));
+      if(x.progress&&wiki.achievements){
+        const section=add(box,'details','');
+        add(section,'summary',t('Achievement progress in this save (spoilers)','Erfolgsfortschritt im Spielstand (Spoiler)'));
+        add(section,'p',t('These counts come from saved events and skills. Records can be incomplete. Steam unlocks and your checklist stay separate.','Die Werte stammen aus gespeicherten Ereignissen und Talenten. Einträge können fehlen. Steam-Erfolge und deine Checkliste bleiben getrennt.'));
+        const ul=add(section,'ul','');
+        for(const [key,label] of Object.entries(wiki.achievements)){
+          const value=x.progress[key],goal=goals[key]||1;
+          if(!value)continue;
+          const li=add(ul,'li',label+' · '+Math.min(goal,value)+' / '+goal);
+          const desc=wiki.goals?.[key];
+          if(desc)add(li,'small',' ('+(de?window.DE?.[desc]||desc:desc)+')');
+        }
+        add(section,'p',x.slept?t('Sleep recorded. This run no longer qualifies for the no-sleep challenge.','Schlaf gespeichert. Der Erfolg ohne Schlaf ist in diesem Durchlauf nicht mehr möglich.'):t('No sleep event found.','Kein Schlafereignis gefunden.'));
+      }
+      list(t('Items with empty spawn slots','Gegenstände mit leeren Fundstellen'),Object.keys(x.empty||{}),x.empty,
+        t('The save lists vacant slots. Items may respawn, and the record does not say who took them.','Der Spielstand enthält leere Fundstellen. Gegenstände können wieder erscheinen. Wer sie mitgenommen hat, bleibt offen.'));
+    }
+    const saved=window.ItemPage?.get();
+    const previous=add(el,'div','');
+    if(saved?.extra){
+      dashboard(previous,saved);
+      const clear=add(previous,'button',t('Clear tab preview','Vorschau löschen'));
+      clear.type='button';
+      clear.onclick=()=>{window.ItemPage.clear();previous.remove()};
+    }
+    add(el,'p',t('Choose a Gothic 1 Remake .sav file to preview its chapter. An optional second scan reads your position, stats, skills, inventory, quest and NPC records, and event history. Everything stays on this device.','Wähle einen Spielstand (.sav) aus Gothic 1 Remake. Auf Wunsch liest der Browser auch deine Position, Heldenwerte, Talente, Inventar, Quests, NPC-Daten und frühere Ereignisse. Alles bleibt auf diesem Gerät.'));
     const credits=add(el,'a',t('Decoder licenses','Lizenzen des Decoders'));
     credits.href='save-reader-LICENSE.txt';
     const label=add(el,'label',t('Save file','Spielstand'));
@@ -121,6 +203,7 @@
       panel.replaceChildren();
       if(!file) return;
       window.ItemPage?.clear();
+      previous.remove();
       let info;
       try { info = await inspect(file); }
       catch {
@@ -171,7 +254,6 @@
               }
 
             }
-            const pages=new Map(wiki.pages.map(p=>[p.slug,p]));
             if(data.npcs){
               add(results,'p',Object.keys(data.npcs).length+t(' saved NPC records. Enable this tab preview to see positions, assigned routines and personal attitudes.',' gespeicherte Personen. Die Vorschau zeigt Positionen, Tagesabläufe und persönliche Einstellungen.'))
             }
@@ -182,8 +264,7 @@
               paths.append(' · ')
               add(paths,'a',t('Open character directory','Personenverzeichnis öffnen')).href=(de?'de/':'')+'characters/'
             }
-            const title=p=>de?(window.DE?.[p.title]||p.title):p.title;
-            const path=p=>(de?'de/':'')+p.route;
+            dashboard(results,data);
             if(wiki.pages.some(p=>p.parent==='quests')&&info.chapter){
               const events=new Set([...data.completed,...data.failed,...data.started,...data.ambiguous]);
               const candidates=wiki.pages.filter(p=>p.parent==='quests'&&!events.has(p.slug)&&(!data.questStates?.[p.slug]||data.questStates[p.slug]==='Available')&&Number(p.info.Chapter)<=info.chapter);
@@ -279,5 +360,5 @@
       };
     };
   }
-  window.SaveReader = {mount,inspect};
+  window.SaveReader = {mount,inspect,goals};
 })();

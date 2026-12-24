@@ -1,0 +1,16 @@
+#ptitle,.reader h2,.handbook a{overflow-wrap:anywhere}
+.handbook,.reader{min-width:0;max-width:100%}
+.handbook .table-wrap{overflow:auto;max-width:100%;margin-block:1rem}
+.handbook td,.handbook th{text-align:left;vertical-align:top;padding:.55rem .7rem;white-space:normal}
+.handbook tr:nth-child(even){background:#ffffff05}
+.handbook .shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem}
+.handbook .shelf a,.reading-tools,.reader details{border:1px solid var(--border);background:var(--panel);padding:.75rem 1rem}
+.reader details{margin:.65rem 0}
+.reader summary,.handbook summary{cursor:pointer;color:var(--gold)}
+#art .reader summary h2{display:inline;font-size:1.15rem;border:none;margin:0;padding:0}
+.reader details[open] summary{margin-bottom:1rem}
+.reading-tools{display:flex;align-items:center;gap:1em;flex-wrap:wrap;margin-block:1rem}
+.reading-tools input{font:inherit;background:#14120f;color:inherit;padding:.45rem;min-width:0;flex:1;border:1px solid var(--border)}
+.handbook input,.reader input{accent-color:var(--gold)}
+.handbook [hidden],.reader [hidden]{display:none!important}
+@media(max-width:600px){.handbook td,.handbook th{padding:.45rem;min-width:4rem;font-size:.88rem}.reader details{padding:.6rem}}
