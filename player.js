@@ -119,6 +119,7 @@ function catalog(art){
  const chosen=new Set(read('compare',[]).filter(s=>by[s]))
  section.innerHTML=`<h2>Find equipment</h2><div class="bar">
  <input id="finditem" type="search" placeholder="Item name" aria-label="Item name">
+ <details class="more-filters"><summary>${german?'Filter':'Filters'}</summary><div class="filter-options">
  ${select('kind',['All categories',...new Set(items.map(p=>p.info.Category))],'Item category')}
  ${select('dtype',['Damage type',...new Set(items.filter(p=>p.info.Damage).flatMap(p=>p.info.Damage.split(', ').map(v=>v.split(' ')[0])))],'Damage type')}
  <label>Min. damage <input type="number" min="0" id="dmg"></label>
@@ -128,9 +129,11 @@ function catalog(art){
  ${select('availability',['Any stock',...Array.from({length:6},(_,i)=>'Sold by chapter '+(i+1))],'Merchant chapter')}
  <label><input id="made" type="checkbox"> Craftable</label>
  <label><input id="sold" type="checkbox"> Sold</label>
- </div><small>Chapter and camp refer to traders. The item data has no faction requirement field. A merchant’s camp does not imply a membership requirement.</small>
+ </div><small>${german?'Kapitel und Lager beziehen sich auf Händler.':'Chapter and camp refer to traders.'}</small></details></div>
  <div id="compare"></div><p id="matches" aria-live="polite"></p>
  <div class="table-wrap"><table class="wikitable"><thead><tr><th>Compare</th>${['Name','Damage','Requires','Value','Weight'].map(k=>`<th><button data-sort="${k}">${k}</button></th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>`
+ const foldFilters=document.querySelector('.more-filters')
+ if(foldFilters)foldFilters.open=matchMedia('(min-width:761px)').matches
  const accessories=list=>{
    if(list.length<2||list.some(p=>!['Item_Ring','Item_Amulet'].includes(p.slot)))return ''
    if(list.filter(p=>p.slot==='Item_Ring').length>2||list.filter(p=>p.slot==='Item_Amulet').length>1)return '<p data-original>'+(german?'Zwei Ringplätze und ein Amulettplatz verfügbar.':'Two ring slots and one amulet slot available.')+'</p>'
@@ -162,7 +165,7 @@ function catalog(art){
   })
   rows.sort((a,b)=>dir*(sort==='Name'?a.title.localeCompare(b.title):numbers(a.info[sort])-numbers(b.info[sort])))
   $('#matches').textContent=rows.length+' items · '+sort+(dir>0?' ↑':' ↓')
-  $('#rows').innerHTML=rows.map(p=>`<tr><td><input type="checkbox" aria-label="Compare ${esc(p.title)}" data-compare="${p.slug}" ${chosen.has(p.slug)?'checked':''}></td><td>${p.icon?`<img class="ico" loading="lazy" src="${p.icon}" alt="">`:''} ${display(p)}</td>${['Damage','Requires','Value','Weight'].map(k=>`<td>${esc(p.info[k]||'')}</td>`).join('')}</tr>`).join('')
+  $('#rows').innerHTML=rows.map(p=>`<tr><td>${p.isGear||p.extra?`<input type="checkbox" aria-label="Compare ${esc(p.title)}" data-compare="${p.slug}" ${chosen.has(p.slug)?'checked':''}>`:''}</td><td>${p.icon?`<img class="ico" loading="lazy" src="${p.icon}" alt="">`:''} ${display(p)}</td>${['Damage','Requires','Value','Weight'].map(k=>`<td>${esc(p.info[k]||'')}</td>`).join('')}</tr>`).join('')
  }
  $('.bar',section).oninput=update
  section.onclick=e=>{
@@ -175,11 +178,12 @@ function catalog(art){
   if(s){e.target.checked?chosen.add(s):chosen.delete(s);compare()}
  }
  const controls=$$('.bar input,.bar select',section)
- const remember=()=>history.replaceState({...history.state,filters:controls.map(el=>el.type==='checkbox'?el.checked:el.value),sort,dir},'')
+ const remember=()=>history.replaceState({...history.state,filterOpen:foldFilters.open,filters:controls.map(el=>el.type==='checkbox'?el.checked:el.value),sort,dir},'')
  function restore(){
    const state=history.state
    if(state?.filters){
      controls.forEach((el,i)=>{if(el.type==='checkbox')el.checked=state.filters[i];else el.value=state.filters[i]})
+     if(state.filterOpen!=null)foldFilters.open=state.filterOpen
      sort=state.sort;dir=state.dir
    }
    update()
@@ -215,6 +219,7 @@ function mount(p,art){
   $('#navsec').replaceChildren()
   art.innerHTML='<p>Hidden until chapter '+p.info.Chapter+'. Change your chapter to read this quest.</p>'
  }else if(s==='main'){
+  $('#q').placeholder=document.documentElement.lang==='de'?'Diego, Uriziel, Alte Mine …':'Diego, Uriziel, Old Mine …'
   $('.hero h1').innerHTML='Gothic 1 Remake <span class="hl">Wiki</span>'
   $('.hero .sub').textContent='Find a teacher, follow a quest or explore the Valley of Mines.'
   $('.hero').insertAdjacentHTML('beforeend',`<div class="shortcuts"><a href="map.html">Interactive map</a>${link('quests','Quest guide')}${link('items','Item database')}</div>`)
@@ -265,7 +270,7 @@ function mount(p,art){
     }
   })
  }
- const bar=`<div class="player bar control">${select('chapter',['All chapters',...Array.from({length:6},(_,i)=>'Chapter '+(i+1))],'Spoiler limit')}${s==='main'?'':check('star.'+s,'Bookmark')} ${p.parent==='quests'&&!later(p)?check('done.'+s,'Quest complete'):''} ${mapLink(p)} ${p.pins&&p.parent==='characters'?`<small>${document.documentElement.lang==='de'?'Anfangsort mittags':'Starting routine at noon'}</small>`:''}<a href="./#tools">My playthrough</a></div>`
+ const bar=`<div class="player bar control">${select('chapter',['All chapters',...Array.from({length:6},(_,i)=>'Chapter '+(i+1))],'Spoiler limit')}${s==='main'?'':check('star.'+s,'Bookmark')} ${p.parent==='quests'&&!later(p)?check('done.'+s,'Quest complete'):''} ${mapLink(p)} ${p.pins&&p.parent==='characters'?`<small>${document.documentElement.lang==='de'?'Üblicher Ort mittags':'Usual location at noon'}</small>`:''}<a href="./#tools">My playthrough</a></div>`
  if(s==='quests'){
    $$('tbody tr',art).forEach(row=>{
      const a=$('a[href^="#quest-"]',row)

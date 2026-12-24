@@ -304,9 +304,14 @@ function revealMarker(a){
  focused=a
  if(!a.fg.hasLayer(a.m))a.fg.addLayer(a.m)
 }
+let showPeople=false
+side.addEventListener('change',ev=>{
+ if(ev.target.closest('.lay')?.querySelector('summary input')?.getAttribute('aria-label')==='Show People')showPeople=true
+})
 function draw(){
  overlay.clearLayers()
  const labels=[]
+ const overview=map.getZoom() < -1.5 && all.some(b=>b.lay==='Places'&&map.hasLayer(b.fg))
  const buckets=new Map(),progress=new Map(), zoom=map.getZoom()
  for(const a of all){
   const meta=catalog[a.p[3]],picked=a.item&&saved(a.id)
@@ -330,12 +335,25 @@ function draw(){
    }
    continue
   }
+  if(overview && !showPeople && a.lay==='People' && !role.selectedIndex && !personalFilter && !q.value && !params.has('pin') && !params.has('group')){
+    a.fg.removeLayer(a.m)
+    continue
+  }
   const pos=map.project(ll(a.p),zoom)
   const k=zoom<0?[Math.floor(pos.x/36),Math.floor(pos.y/36)].join(':'):a
   if(!buckets.has(k))buckets.set(k,[])
   buckets.get(k).push(a)
  }
+ const boundsPx=map.getContainer().getBoundingClientRect()
  for(const group of buckets.values()){
+  if(zoom<0&&!showPeople&&!role.selectedIndex&&!personalFilter&&!q.value&&!params.has('pin')&&!params.has('group')){
+   const center=map.latLngToContainerPoint(L.latLngBounds(group.map(node=>ll(node.p))).getCenter())
+   const x=boundsPx.left+center.x,y=boundsPx.top+center.y,r=group.length>1?17:8
+   if(labels.some(b=>x+r>b.left&&x-r<b.right&&y+r>b.top&&y-r<b.bottom)){
+     for(const node of group)node.fg.removeLayer(node.m)
+     continue
+   }
+  }
   const a=group[0],src=catalog[a.p[3]]?.icon
   if(group.length>1){
    for(const node of group)node.fg.removeLayer(node.m)
@@ -429,7 +447,7 @@ if(params.get('lang')==='de'){
     if(a.getAttribute('href').startsWith('index.html'))a.href='de/'+a.hash
    }
   }
-  q.placeholder='Ort, Person, Kreatur oder Gegenstand suchen'
+  mapHint()
   translateNode(document.body)
   new MutationObserver(records=>{for(const r of records)if(r.addedNodes.length)translateNode(r.target)}).observe(document.body,{subtree:true,childList:true})
  }
@@ -461,6 +479,12 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('offline.js').c
    }else box.textContent=de?'Lies zuerst einen Spielstand mit Standort in diesem Tab ein.':'Preview a save with a known position in this tab first.'
  }
 }
+
+const compactMap=matchMedia('(max-width:700px)')
+const fullMapHint=germanMap?'Ort oder Person suchen':'Find a place or person'
+function mapHint(){q.placeholder=compactMap.matches?(germanMap?'Karte durchsuchen':'Find on map'):fullMapHint}
+compactMap.addEventListener('change',mapHint)
+mapHint()
 
 </script>
 </body>

@@ -49,8 +49,9 @@ function playTools(p,art,chapter,de,save){
    const quests=W.pages.filter(q=>q.walk||q.parent==='quests').filter(q=>!chapter||+q.info.Chapter<=chapter)
    const left=quests.filter(q=>!read('done.'+q.slug,false)&&!['Succeeded','Failed'].includes(save?.questStates?.[q.slug]))
    const now=left.filter(q=>save?.questStates?.[q.slug]==='Running')
+   const checked=quests.filter(q=>read('done.'+q.slug,false)||save?.questStates?.[q.slug]==='Succeeded').length
    const ch=save?.chapter||chapter
-   home.append(link('chapter-check',(ch?t('Chapter ','Kapitel ')+ch+' · ':'')+left.length+t(' unchecked quests',' ungeprüfte Quests')))
+   home.append(link('chapter-check',(ch?t('Chapter ','Kapitel ')+ch+' · ':'')+(!checked?t('Track quests','Quests verfolgen'):checked+t(' of ',' von ')+quests.length+t(' checked off',' abgehakt'))))
    if(!safe&&now.length)home.append(link(now[0].slug,t('Resume quest · ','Quest fortsetzen · ')+tr(now[0].title)))
    home.append(link('updates',t('24 Dec 2026 · What changed','24.12.2026 · Änderungen')))
    ctrl?.after(home)

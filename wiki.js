@@ -142,7 +142,13 @@
   }
 
   const wide = matchMedia('(min-width: 761px)');
-  const syncNav = () => { $('#navmenu').open = $('#navpage').open = wide.matches; };
+  const syncNav = () => {
+    const menu=$('#navmenu'), page=$('#navpage')
+    if(wide.matches)menu.after(page)
+    else menu.insertBefore(page,$('#nav'))
+    menu.open=wide.matches
+    page.open=true
+  };
   wide.addEventListener('change', syncNav);
   document.querySelectorAll('.navd > summary').forEach(s => s.addEventListener('click', e => { if (wide.matches) e.preventDefault(); }));
 
@@ -183,7 +189,8 @@
     }
     if (view === 'src') { art.innerHTML = `<pre class="source">${esc(p.md)}</pre>`; $('#navsec').innerHTML = ''; return; }
     let md = p.md.replace(/^# .*\n+/, '');
-    art.innerHTML = infobox(p) + marked.parse(md);
+    if(!['game-books','bug-tracker','writings-art','book-reader-bug'].includes(slug))art.innerHTML = infobox(p) + marked.parse(md);
+    else art.querySelectorAll('.book-text').forEach(el=>el.setAttribute('data-original',''));
     art.querySelectorAll('strong').forEach(s => { const t = s.textContent.trim().toLowerCase(); if (['tested', 'read', 'guess'].includes(t)) { s.className = 'badge ' + t; } });
     if (slug === 'testing-and-modding') { const first = art.querySelector('h2'); const tpl = document.createElement('template'); tpl.innerHTML = featured(); art.insertBefore(tpl.content, first); }
     insertGalleries(art, slug);

@@ -26,8 +26,8 @@ window.ItemPage=(()=>{
      btn.textContent=selected?t('Remove from comparison','Aus Vergleich entfernen'):t('Add to comparison','Zum Vergleich hinzufügen')
      btn.setAttribute('aria-pressed',String(selected))
    }
-   render()
-   btn.onclick=()=>{
+   if(btn)render()
+   if(btn)btn.onclick=()=>{
      const set=read()
      if(set.has(p.slug))set.delete(p.slug);else set.add(p.slug)
      try{localStorage.setItem('g1r.compare',JSON.stringify([...set]));render()}catch{btn.textContent=t('Storage unavailable','Speicher nicht verfügbar')}

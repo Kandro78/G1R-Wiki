@@ -19,15 +19,16 @@ const search=(id,label)=>`<label>${label}<input type="search" id="${id}" autocom
 const tags=a=>'<div class="npc-tags">'+a.map(x=>'<span>'+e(x)+'</span>').join('')+'</div>'
 const badges=p=>tags([tr(p.info.Camp),...p.npc.roles.map(tr)])
 const stats=obj=>'<dl class="facts">'+Object.entries(obj).map(([k,v])=>`<div><dt>${e(tr(k))}</dt><dd>${e(v)}</dd></div>`).join('')+'</dl>'
-const loc=(r)=>val(r,'place')
+const loc=r=>r.place==='No fixed location'?t('Varies','Wechselt'):val(r,'place')
+const action=r=>r.activity==='Stands around'?t('Waiting','Wartet'):val(r,'activity')
 const current=(rows,time)=>rows.filter(r=>r.time<=time).at(-1)||rows.at(-1)
 const map=(slug,xy,saved=false)=>'map.html?pin='+slug+(de?'&amp;lang=de':'')+(saved?'#saved':xy?'#spot='+xy.join(','):'')
 const position=(s,r)=>r.xy?`<a href="${map(s,r.xy)}">${e(loc(r))} ↗</a>`:e(loc(r))
 function day(p,sched,time='12:00',rain=false){
  const rows=rain&&sched.rainRows||sched.rows,r=current(rows,time)
  const xy=r.xy
- return `<div class="npc-where"><div><strong>${time} · ${e(val(r,'activity'))}</strong><p>${position(p.slug,r)}</p>${sched.trigger?note(t('Script context','Skriptbezug')+' · '+e(val(sched,'trigger'))):''}</div>${xy?`<a class="minimap" href="${map(p.slug,xy)}"><img src="img/worldmap.webp" alt="${t('Open map','Karte öffnen')}"><i style="left:${xy[0]*100}%;top:${xy[1]*100}%"></i></a>`:''}</div>`+
- table([t('From','Ab'),t('Activity','Tätigkeit'),t('Location','Ort')],rows.map(x=>[x===r?'<strong aria-current="time">'+x.time+'</strong>':x.time,e(val(x,'activity')),position(p.slug,x)]))
+ return `<div class="npc-where"><div><strong>${time} · ${e(action(r))}</strong><p>${position(p.slug,r)}</p>${sched.trigger?('<details><summary>'+t('When does this change?','Wann ändert sich der Ablauf?')+'</summary>'+e(val(sched,'trigger'))+'</details>'):''}</div>${xy?`<a class="minimap" href="${map(p.slug,xy)}"><img src="img/worldmap.webp" alt="${t('Open map','Karte öffnen')}"><i style="left:${xy[0]*100}%;top:${xy[1]*100}%"></i></a>`:''}</div>`+
+ table([t('From','Ab'),t('Activity','Tätigkeit'),t('Location','Ort')],rows.map(x=>[x===r?'<strong aria-current="time">'+x.time+'</strong>':x.time,e(action(x)),position(p.slug,x)]))
 }
 function rules(p,l){
  const s=p.slug
@@ -71,7 +72,7 @@ function goods(p,state={},save){
  const ch=x=>x||t('Orc enclave battle','Kampf in der Orkenklave')
  const price=ore.map(r=>(chapter==='all'?ch(r.ch)+' · ':'')+r.count).join(' / ')
  return note(t('Merchant ore','Erz des Händlers')+' · '+(price||t('No entry','Keine Angabe'))+' &nbsp; | &nbsp; '+list.length+t(' stock entries',' Warenposten'))+
- table([...(chapter==='all'?[t('Chapter','Kapitel')]:[]),t('Item','Gegenstand'),t('Qty','Anzahl'),tr('Value'),tr('Damage'),tr('Requires'),...(save?[t('Owned','Besitz')]:[])],list.map(r=>[
+ table([...(chapter==='all'?[t('Chapter','Kapitel')]:[]),t('Item','Gegenstand'),t('Added','Zugang'),tr('Value'),tr('Damage'),tr('Requires'),...(save?[t('Owned','Besitz')]:[])],list.map(r=>[
  ...(chapter==='all'?[ch(r.ch)]:[]),`${by[r.s].icon?'<img class="ico" loading="lazy" src="'+by[r.s].icon+'" alt="">':''} ${link(r.s)}`,r.count,e(tr(r.value)),e(tr(r.damage)),e(tr(r.requires)),...(save?[held(save,r.s)]:[])]))
 }
 const held=(save,s)=>save.inventory.reduce((n,x)=>n+(x.slug===s?x.count:0),0)
@@ -83,7 +84,8 @@ function shop(p){
  ${select('shop-mode',t('Quantities','Mengen'),[['sum',t('Through chapter','Bis zum Kapitel')],['new',t('Added this chapter','Neu im Kapitel')]])}
  ${select('shop-diff',t('Difficulty','Schwierigkeit'),[[1,'Gothic'],[0,t('Novice','Anfänger')],[2,t('Hard','Schwer')]])}
  ${select('shop-sort',t('Sort by','Sortieren nach'),[['name',t('Name','Name')],['value',tr('Value')],['damage',tr('Damage')],['requires',tr('Requires')]])}</div>
- ${note(t('Quantities are scripted additions. Totals exclude purchases and restocks. Values are base ore values. Restock timing is unverified.','Die Mengen stammen aus den Skripten. Summen berücksichtigen weder Käufe noch Nachschub. Angegeben ist der Grundwert in Erz. Der Zeitpunkt der Auffüllung ist unbestätigt.'))}
+ ${p.npc.tradeNote?note(e(p.npc.tradeNote[+de])):''}
+ ${link('merchants',t('How stock and prices work','Wie Vorräte und Preise funktionieren'))}
  <p>${link('characters',t('Compare merchants','Händler vergleichen'),'?role=Merchant')}</p><div id="shop-results">${goods(p)}</div>`
 }
 
@@ -102,19 +104,23 @@ function profile(p){
    return qlink(q,[ch?t('Chapter ','Kapitel ')+ch:'',a.filter(x=>x!=='Failure').map(tr).join(', ')].filter(Boolean).join(' · ')+(a.includes('Failure')?' <details><summary>'+t('Failure condition','Grund für Fehlschlag')+'</summary>'+tr('Failure')+'</details>':''))
  }).join('')
  let content=section('where',t('Where to find '+p.title,'Aufenthaltsort'),`<div class="npc-controls">
- ${select('npc-routine',t('Routine','Tagesablauf'),p.routines.map((r,i)=>[i,val(r,'name')]))}
+ ${select('npc-routine',t('Routine','Tagesablauf'),p.routines.map((r,i)=>{
+   const at=current(r.rows,'12:00')
+   const label=!i?t('Usual day','Normaler Tagesablauf'):/Stands around|No fixed location/.test(r.name)?[at.place==='No fixed location'?'':val(at,'place'),at.activity==='Stands around'?t('Waiting','Wartet'):val(at,'activity')].filter(Boolean).join(' · '):val(r,'name')
+   return [i,label+(i&&p.routines.some((other,j)=>i!==j&&other.name===r.name)?' ('+(i+1)+')':'')]
+ }))}
  <label id="npc-weather"><input type="checkbox" id="npc-rain"> ${t('Rain','Regen')}</label></div>
  <div class="npc-hours"><label for="npc-hour">${t('Time','Uhrzeit')}</label><input id="npc-hour" type="range" min="0" max="1439" step="1" value="720"><output id="npc-time">12:00</output></div>
  <div class="npc-quick">${[6,12,18,23].map((h,i)=>`<button data-hour="${h}">${t(['Morning','Noon','Evening','Night'][i],['Morgens','Mittags','Abends','Nachts'][i])}</button>`).join('')}</div>
  <div id="npc-day">${day(p,p.routines[0])}</div>
- ${note(t('Times refer to scheduled activities. Travel, weather and quests can move a character. Alternate routines may reveal story events.','Die Zeiten richten sich nach dem Tagesablauf. Wege, Wetter und Quests können den Standort ändern. Andere Abläufe können die Handlung verraten.'))}`)
+ ${note(t('Travel, rain and quests can change these times.','Wege, Regen und Quests können die Zeiten verschieben.'))}`)
  if(quests||g.rewards.length){
    const gifts=g.rewards.map(([s,n,q])=>q?qlink(q,' · '+item([s,n])):'<div>'+item([s,n])+'</div>').join('')
    content+=section('quests-npc',t('Quests and dialogue','Quests und Gespräche'),quests+(gifts?'<details><summary>'+t('Possible dialogue rewards','Mögliche Gesprächsbelohnungen')+'</summary>'+gifts+'</details>':''))
  }
  if(g.lessons.length)content+=section('training',t('Training','Unterricht'),table([t('Skill','Talent'),'LP',t('Ore','Erz'),t('Access','Zugang')],g.lessons.map((l,i)=>[e(skill(l.name))+`<small data-lesson="${i}"></small>`,l.lp+(l.attr?t(' per point',' je Punkt'):''),l.ore,(l.attr?t('1 or 5 points, up to 100. ','1 oder 5 Punkte, bis 100. '):'')+rules(p,l)]))+link('teachers',t('All teachers','Alle Lehrer')))
  if(g.stock.length)content+=section('trade',t('Trade goods','Handelswaren'),shop(p))
- content+=section('combat',t('Combat','Kampf'),stats(c.stats)+note(t('Starting values. XP bounties are script settings. An actual award depends on the encounter.','Anfangswerte. EP sind Skriptwerte. Die tatsächliche Belohnung hängt von der Begegnung ab.'))+
+ content+=section('combat',t('Combat','Kampf'),stats(c.stats).replace(/(Defeat XP|EP für Sieg|Execution XP|EP für Hinrichtung)/g,'<abbr title="'+t('XP can vary by encounter.','Die EP hängen vom Kampf ab.')+'">$1</abbr>')+
  (c.flags.length?'<p>'+t('Protected against death at the start of the game.','Zu Spielbeginn vor dem Tod geschützt.')+'</p>':'')+
  '<h3>'+t('Resistances','Widerstände')+'</h3>'+stats(c.res)+(Object.keys(c.skills).length?'<h3>'+t('Skills','Talente')+'</h3>'+stats(c.skills):'')+
  (c.personality?note(t('AI profile','KI-Profil')+' · '+e(c.personality)):''))
@@ -144,14 +150,14 @@ function directory(people){
    return `<section data-person="${p.slug}"><a href="${base+p.route}"><img src="${e(p.icon)}" alt="" loading="lazy"><strong>${e(title(p))}</strong></a><small>${e(tr(p.info.Camp))} · ${e(rank(a))}</small>${tags(a.roles.map(tr))}<label><input type="checkbox" data-vs="${p.slug}"> ${t('Compare','Vergleichen')}</label></section>`
  }).join('')
  return `<div class="npc-page" data-original><div class="npc-controls" id="npc-filter">
- ${search('person-name',t('Name','Name'))}${select('person-camp',t('Camp','Lager'),choices(a=>by[a.slug].info.Camp))}
+ ${search('person-name',t('Name','Name'))}<details class="more-filters"><summary>${t('Filters','Filter')}</summary><div class="filter-options">${select('person-camp',t('Camp','Lager'),choices(a=>by[a.slug].info.Camp))}
  ${select('person-guild',t('Guild','Gilde'),choices(a=>rank(a),x=>x))}
  ${select('person-role',t('Role','Rolle'),choices(a=>a.roles))}
  ${select('person-skill',t('Teaches','Unterrichtet'),choices(a=>a.lessons,skill))}
  ${search('person-item',t('Sells item','Verkauft Gegenstand'))}
  ${select('person-location',t('Starting locations','Anfangsorte'),choices(a=>val(a,'places'),x=>x))}
  ${select('person-ch',t('Quest or stock chapter','Quest- oder Handelskapitel'),[['',t('All','Alle')],...chapterOptions])}
- <button id="person-reset">${t('Reset','Zurücksetzen')}</button></div><div class="npc-quick"><output id="npc-count"></output><a id="npc-map" href="map.html">${t('Map starting locations at noon','Anfangsorte mittags auf der Karte')}</a></div>
+ <button id="person-reset">${t('Reset','Zurücksetzen')}</button></div></details></div><div class="npc-quick"><output id="npc-count"></output><a id="npc-map" href="map.html">${t('Map starting locations at noon','Anfangsorte mittags auf der Karte')}</a></div>
  <section id="npc-comparison"></section><div id="merchant-match"></div><div class="npc-grid">${cards}</div></div>`
 }
 
@@ -191,6 +197,8 @@ function mount(p,art){
    const set=(id,x)=>{const a=$('#person-'+id);if(x&&[...a.options].some(o=>o.value===x))a.value=x}
    set('role',params.get('role'))
    set('skill',[...$('#person-skill').options].find(o=>params.has('skill')&&o.value.startsWith(params.get('skill')))?.value)
+ const foldFilters=document.querySelector('.more-filters')
+ if(foldFilters)foldFilters.open=matchMedia('(min-width:761px)').matches
    const controls=$('#npc-filter'),get=k=>$('#person-'+k).value
    const compare=()=>{
      const group=people.filter(a=>chosen.has(a.slug))
@@ -245,9 +253,6 @@ function mount(p,art){
  const matched=saved&&!saved.dead?p.routines.findIndex(r=>r.id===saved.routine):-1
  if(matched>=0)index.value=matched
  if(p.routines.length===1)index.parentElement.hidden=true
- if(p.routines.length>1&&p.routines.some(r=>r.trigger==='Trigger unconfirmed')){
-   index.insertAdjacentHTML('afterend','<small>'+t('Some switches have no confirmed trigger.','Bei einigen Wechseln ist der Auslöser unklar.')+'</small>')
- }
  if(limit&&p.routines.length>1){
    const reveal=document.createElement('button')
    reveal.textContent=t('Reveal story routines','Weitere Tagesabläufe zeigen')

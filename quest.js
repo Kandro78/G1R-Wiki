@@ -48,7 +48,7 @@ function questView(W,de,dict={}){
    }
    return ''
  }
- function page(p,bugs=[]){
+ function page(p){
    const w=p.walk,s=p.slug,r=p.rewards
    const who=w.giver
    const group=(a,b,ss)=>ss?.length?`<p><b>${t(a,b)}</b> · ${ss.map(k=>link(k)+state(k)).join(' · ')}</p>`:''
@@ -76,17 +76,30 @@ function questView(W,de,dict={}){
    }
    const journal=[...w.journal,...w.rows.map(x=>x.original)].map(x=>x[+de]||(missing[s]?'(Nachübersetzt) '+missing[s]:x[0]))
    const talkRows=unique(r.talk.map(([key,n])=>e(talk[key][+de])+' +'+n+' XP'))
+   const costs=s==='quest-test-of-faith'?t('Optional map from Graham · 20 ore. Threaten him to get it for free.','Karte von Graham · 20 Erz. Wenn du ihm drohst, bekommst du sie umsonst.'):
+     s==='quest-forged-rivalries'?t('Pay Stone 1,000 ore or bring 5 steel.','Zahle Stone 1.000 Erz oder bring ihm 5 Stahl.')+' '+w.take.filter(([k])=>!['item-ore-nugget','item-steel'].includes(k)).map(item).join(' '):w.take.map(item).join(' ')
+   const issues={
+     'quest-trial-of-fire':[[4,'Lighting the altar candles early could block the trial. Fixed in game version 1.0.3.','Wer die Kerzen am Innosaltar zu früh anzündete, konnte die Prüfung blockieren. Seit Spielversion 1.0.3 behoben.']],
+     'quest-forged-rivalries':[
+       [131,'The option to leave could disappear, forcing you to name Darrion. Fixed in Unofficial Patch 1.0.9.','Die Option zum Gehen konnte fehlen. Dann musstest du Darrion verraten. Behoben im Unofficial Patch 1.0.9.'],
+       [163,'Stone could keep following you after the quest. Unofficial Patch 1.0.0 fixes this. Version 1.0.9 also repairs affected saves.','Stone konnte dir nach der Quest weiter folgen. Der Unofficial Patch 1.0.0 behebt den Fehler. Version 1.0.9 repariert auch betroffene Spielstände.']],
+     'quest-yberion':[
+       [17,"Gor Na Bar carries Y'Berion's amulet, which lets you enter the castle. Optional Tweaks 1.0.0 changes this.","Mit Y'Berions Amulett von Gor Na Bar kommst du in die Burg. Optional Tweaks 1.0.0 ändert das."],
+       [51,"Taran, Parvez and Joru can keep preaching about Y'Berion after his death. No fix is planned.","Taran, Parvez und Joru predigen auch nach Y'Berions Tod weiter über ihn. Eine Korrektur ist nicht geplant."],
+       ['1.0.0',"Giving Y'Berion's focus to Saturas could freeze the conversation. Fixed in Unofficial Patch 1.0.0.","Bei der Übergabe von Y'Berions Fokus an Saturas konnte das Gespräch hängen bleiben. Behoben im Unofficial Patch 1.0.0."],
+       ['1.0.30',"Handing the focus to Y'Berion could freeze the conversation. Fixed in Unofficial Patch 1.0.30.","Bei der Übergabe des Fokus an Y'Berion konnte das Gespräch hängen bleiben. Behoben im Unofficial Patch 1.0.30."]]
+   }[s]||[]
    const intro=`<table class="infobox"><tbody>${[[t('Chapter','Kapitel'),p.info.Chapter],[t('Camp','Lager'),tr(p.info.Camp)],[t('Type','Art'),tr(p.info.Type)],[t('Experience','Erfahrung'),experience(p)]].map(([k,v])=>`<tr><th>${k}</th><td>${e(v)}</td></tr>`).join('')}</tbody></table>
    <h2>${t('Before you start','Vor dem Start')}</h2>
    ${who?`<p>${t('Speak to','Sprich mit')} ${actor(who)}</p>`:''}
-   <p class="qrisk">${risk(p)}</p>${w.note?'<p class="qspoiler">'+bilingual(w.note)+'</p>':''}${group('Required along the way','Im Verlauf erforderlich',w.require)}`
+   ${w.note?'<p class="qspoiler">'+bilingual(w.note)+'</p>':''}${group('Required along the way','Im Verlauf erforderlich',w.require)}`
    return `<section class="quest-page" data-original>${intro}
    <aside class="qpreview" hidden></aside>
    <div class="qbody">
-   ${danger.length||w.locks.length?`<div class="qwarn">${disclosure(t('What can fail the quest','Wann die Quest scheitert'),danger.join(' ')+group('Finish before joining','Vor dem Beitritt abschließen',w.locks),true)}</div>`:''}
+   ${danger.length||w.locks.length?`<div class="qwarn">${danger.join(' ')}${group('Finish before joining','Vor dem Beitritt abschließen',w.locks)}</div>`:''}
    ${group('Joining closes these quests','Beim Beitritt scheitern diese Quests',w.risks)}
-   ${w.take.length?disclosure(t('Possible hand-ins and costs by route','Mögliche Abgaben und Kosten je nach Weg'),w.take.map(item).join(' ')):''}
    ${typeof module!=='undefined'&&module.exports?require('./tutorial.cjs')(by,de,link,dict).render(s):''}
+   ${w.take.length?disclosure(t('Possible hand-ins and costs by route','Mögliche Abgaben und Kosten je nach Weg'),costs):''}
    ${special(p)}
    <section class="walk"><h2>${t('Objective checklist','Checkliste der Ziele')}</h2>
    ${t('Tick the objectives on your route. Some are alternatives.','Markiere die Ziele deines Weges. Manche schließen sich aus.')}
@@ -104,7 +117,7 @@ function questView(W,de,dict={}){
    ${link('quests')}
    ${disclosure(t('Original journal and objectives','Tagebuch und Originalziele'),journal.map(x=>'<p>'+e(x)+'</p>').join(''))}
    ${disclosure(t('Technical details','Technische Details'),w.order.map(i=>`<p>${e(w.rows[i].text[+de])}<br><code>${e(w.classes[i])}</code></p>`).join(''))}
-   ${bugs.length?disclosure(t('Known issues','Bekannte Probleme'),link('bug-tracker')+bugs.map(x=>'<p lang="en">'+e(x.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1'))+'</p>').join('')):''}
+   ${issues.length?disclosure(t('Known issues and fixes','Bekannte Probleme und Korrekturen'),issues.map(([id,en,ger])=>`<p><a href="${base+by['bug-tracker'].route}#issue-${id}">${typeof id==='number'?'#':'v'}${id}</a> · ${e(t(en,ger))}</p>`).join('')):''}
    </div></section>`
  }
  function directory(pages){
@@ -119,7 +132,7 @@ function questView(W,de,dict={}){
        ${give.length?`<small>${e(give.slice(0,2).join(' · '))}${give.length>2?' …':''}</small>`:''}</section>`
    }).join('')
    return `<section data-original class="quest-page qdir"><div class="qfilters"></div><aside class="qpreview" hidden></aside>
-    <p>${t('Suggested order by chapter, with quests that can fail first. Camp indicates the area, not eligibility.','Vorschlag nach Kapitel. Quests mit Fehlschlagrisiko stehen zuerst. Das Lager bezeichnet das Gebiet.')}</p>
+    <p>${t('Quests at risk come first in each chapter.','Quests, die scheitern können, stehen pro Kapitel zuerst.')}</p>
     <p role="status" class="qcount"></p><div class="qcards">${cards}</div></section>`
  }
 

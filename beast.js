@@ -23,16 +23,16 @@ function beastView(W,de,dict={}){
  minecrawler:['Look for warriors when collecting plates. Ordinary minecrawlers carry mandibles only.','Jage Krieger, wenn du Panzerplatten brauchst. Gewöhnliche Minecrawler tragen nur Zangen.'],
  molerat:['Watch for attacks from below and above. A molerat carries one piece of raw meat.','Achte auf Angriffe von unten und oben. Ein Molerat trägt ein Stück rohes Fleisch.'],
  'orc-dog':['Expect bites from both sides and a headbutt from above.','Rechne mit seitlichen Bissen und einem Kopfstoß von oben.'],
- razor:['Watch for low attacks and side strikes. Ice and wind face much less protection than fire.','Achte auf tiefe Angriffe und seitliche Hiebe. Der Razor hat gegen Eis und Wind viel weniger Schutz als gegen Feuer.'],
+ razor:["A razor resists fire more than ice or wind. Watch for low attacks and side strikes.", "Ein Razor ist gegen Feuer besser geschützt als gegen Eis oder Wind. Achte auf tiefe und seitliche Angriffe."],
  scavenger:['Check its size before attacking. An adult has four times the health of a young scavenger.','Achte auf die Größe. Ein ausgewachsener Scavenger hat viermal so viele Lebenspunkte wie ein Jungtier.'],
  'shadow-beast':['Leave space to dodge a charge. At close range, watch for headbutts and stomps.','Halte Platz zum Ausweichen frei, wenn der Schattenläufer anstürmt. Rechne im Nahkampf mit Kopfstößen und Stampfern.'],
  skeleton:['Try a blunt weapon. Check for scouts carrying a bow and arrows.','Versuche es mit einer stumpfen Waffe. Achte auf Späher mit Bogen und Pfeilen.'],
  'skeleton-mage':['Keep track of the mage when it teleports. It can summon skeletons and attack with a magic beam.','Behalte den Magier im Blick, wenn er sich teleportiert. Er kann Skelette beschwören und mit einem Magiestrahl angreifen.'],
- snapper:['Watch both flanks and be ready for high and low attacks.','Achte auf beide Seiten und rechne auch mit Angriffen von oben und unten.'],
- swampshark:['Watch the water. A swampshark can swim and strike from either side.','Behalte das Wasser im Blick. Der Sumpfhai schwimmt und greift von beiden Seiten an.'],
+ snapper:["A snapper has 20 protection each against fire, ice and wind. Use whichever of those spells you have ready.", "Ein Snapper hat gegen Feuer, Eis und Wind jeweils 20 Schutz. Nimm den Zauber, den du gerade zur Hand hast."],
+ swampshark:["Swimming away won’t shake a swampshark. It can follow you into the water and attack from either side.", "Ein Sumpfhai kann dir ins Wasser folgen und von beiden Seiten angreifen."],
  troll:['Distance alone won’t keep you safe. Adults can throw rocks and even goblins.','Auch aus der Ferne bist du in Gefahr. Ausgewachsene Trolle werfen Steine und sogar Goblins.'],
  'wolf-2':['Watch for low and sideways bites. An alpha has more than three times the health of a regular wolf.','Achte auf tiefe und seitliche Bisse. Ein Alphawolf hat mehr als dreimal so viele Lebenspunkte wie ein gewöhnlicher Wolf.'],
- zombie:['Expect blows from both sides. Pointed weapons face twice as much protection as blunt weapons.','Rechne mit Schlägen von beiden Seiten. Der Schutz gegen Stichwaffen ist doppelt so hoch wie der gegen stumpfe Waffen.']
+ zombie:["Use a blunt weapon against a zombie. Its protection against piercing attacks is twice as high.", "Nimm gegen einen Zombie eine stumpfe Waffe. Sein Schutz gegen Stichwaffen ist doppelt so hoch."],
  }
  const kinds={Edge:'Klinge',Blunt:'Stumpf',Point:'Stich',Fire:'Feuer',Ice:'Eis',Wind:'Wind',Energy:'Energie'}
  const type=k=>de?kinds[k]:k
