@@ -82,7 +82,6 @@ body.home .welcome section{padding-block:.8rem}
 #art tr[id^="issue-"]:target{background:var(--panel-2);outline:2px solid var(--gold-ink);scroll-margin-top:8rem}
 
 .hero .resume-primary{display:inline-block;background:var(--stone);color:var(--gold);padding:.65rem 1rem;margin:.5rem auto;border:1px solid var(--gold-ink);font-weight:bold;max-width:90%;overflow-wrap:anywhere}
-.hero .shortcuts a:nth-child(n+4){background:none;border-color:transparent;text-decoration:underline;text-underline-offset:.2em}
 #art .issue-scroll{max-width:100%;overflow:auto}
 #art .issue-scroll table{width:100%;overflow-wrap:anywhere;white-space:normal}
 #art .issue-scroll td{min-width:0;white-space:normal;overflow-wrap:anywhere}
