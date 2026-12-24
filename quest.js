@@ -1,0 +1,230 @@
+function questView(W,de,dict={}){
+ const by=Object.fromEntries(W.pages.map(p=>[p.slug,p])),t=(a,b)=>de?b:a
+ const tr=x=>de?dict[x]||x:x
+ const e=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+ const title=s=>{const p=by[s];return p?(de?p.npcTitleDe||p.de||tr(p.title):p.title):s}
+ const base=de?'de/':''
+ const link=(s,text=title(s))=>by[s]?`<a href="${base+by[s].route}" data-article="${s}">${e(text)}</a>`:e(text)
+ const pin=(ss,label=t('Map','Karte'),saved=false)=>ss.length?`<a class="qpin" href="map.html?${de?'lang=de&':''}${ss.map(s=>'pin='+encodeURIComponent(s)).join('&')}${saved?'#saved':''}">${e(label)}</a>`:''
+ const actor=s=>`<span class="qactor" data-person="${s}">${link(s)} ${by[s]?.pins?pin([s]):''}</span>`
+ const item=([s,n,who])=>`<span class="qitem" data-item="${s}" data-n="${n}">${by[s]?.icon?`<img width="28" height="28" loading="lazy" src="${e(by[s].icon)}" alt="">`:''}${n>1?n+' × ':''}${link(s)}${who?' · '+(who==='Xardas Demon'?t("Xardas' demon","Xardas' Dämon"):link(who)):''}</span>`
+ const check=(key,label)=>`<label><input type="checkbox" data-save="${key}"> ${e(label)}</label>`
+ const state=k=>`<small data-state="${k}"></small>`
+ const bilingual=s=>e(s?.split('|')[+de])
+ const experience=p=>{
+   const n=p.info.Experience
+   if(n==='none')return t('None listed','Keine Angabe')
+   if(n==='only in talks')return t('Dialogue only','Nur im Dialog')
+   const amount=n.split(' ')[0]
+   return (de?amount.replaceAll(',','.'):amount)+(n.includes('plus talks')?t(' + dialogue',' + Dialoge'):'')
+ }
+ const risk=p=>p.info['Can fail']==='yes'?t('Quest can fail','Quest kann scheitern'):p.info['Can fail']==='Objective only'?t('Individual objective can fail','Einzelziel kann scheitern'):t('No known failure trigger','Kein Auslöser für Fehlschlag bekannt')
+ const labels={Running:t('Active','Aktiv'),Succeeded:t('Completed','Abgeschlossen'),Failed:t('Failed','Gescheitert'),Available:t('Available','Verfügbar'),Unknown:t('No record','Kein Eintrag')}
+ const talk={confront:['Confront Lefty','Lefty zur Rede stellen'],complete:['Complete','Abschluss'],laresring:["Mordrag's ring",'Mordrags Ring'],lareshut:["Lares' hut",'Lares’ Hütte'],kharimloss:['Loss against Kharim','Niederlage gegen Kharim'],kharimvictory:['Beat Kharim','Sieg gegen Kharim'],kirgovictory:['Beat Kirgo','Sieg gegen Kirgo'],opened:['Opened letter','Geöffneter Brief'],kill:['Kill Mordrag','Mordrag töten'],convince:['Persuade Mordrag','Mordrag überzeugen'],escort:['Travel with Mordrag','Mordrag begleiten'],report:['Report to Baal Orun','Baal Orun berichten'],cipher:['Cipher','Cipher'],arrive:['Arrive with Baal Parvez','Mit Baal Parvez ankommen'],bribe:['Bribe the guard','Wache bestechen']}
+ const unique=a=>[...new Set(a)]
+ const disclosure=(text,body,open=false)=>body?`<details ${open?'open':''}><summary>${text}</summary>${body}</details>`:''
+ const focus=['the-focus-in-the-monastery-ruins','the-focus-below-the-stone-circle','the-focus-in-the-troll-canyon','the-focus-at-the-mountain-fortress'].map((k,i)=>['quest-'+k,['gorn','diego','milten','lester'][i],'item-focus-from-'+['monastery-ruins','stone-circle','troll-canyon','mountain-fortress'][i]])
+ function special(p){
+   if(p.slug.startsWith('quest-admission-to-')){
+     const old=p.slug.endsWith('old-camp'),swamp=p.slug.endsWith('swamp-camp')
+     if(swamp)return '<p class="qvotes"></p>'
+     const jobs=old?[['the-cults-recipe',5],['the-vanished-warder',4],['a-ring-for-fingers',3],['whistlers-sword',3],['out-of-sight',5],['a-new-fence-for-fisk',5]]:[['up-to-his-neck',20],['the-dam-lurker',5],['thirsty-farmers',5],['a-piece-of-the-pie',5],['something-the-matter',20]]
+     const tip=old?t('Choose either the Mordrag job or the fence bonus. Losing the Mordrag job costs 5 points. Arena wins against Kirgo and Kharim give 2 and 5 points.','Wähle entweder den Mordrag-Auftrag oder den Hehlerbonus. Scheitert der Mordrag-Auftrag, verlierst du 5 Punkte. Siege gegen Kirgo und Kharim bringen 2 und 5 Punkte.'):t("Showing the original list to Lares first gives another 10 points. Mordrag's ring is worth 5.","Zeig Lares vorher die ursprüngliche Liste für weitere 10 Punkte. Mordrags Ring bringt 5.")
+     return disclosure(t('Standing opportunities','Ruf sammeln')+' · '+(old?16:45),'<p>'+tip+'</p>'+jobs.map(([k,n])=>'<p>'+check('done.quest-'+k,'+'+n)+' '+link('quest-'+k)+state('quest-'+k)+'</p>').join(''),true)
+   }
+   if(p.walk.books){
+     const hints=t(['Skeleton mage at the lighthouse','Lake near Stonehenge','Library in the mountain fortress','Dungeon in the Old Camp','Castle ruins with a bell','Return to the Fog Tower'],['Skelettmagier im Nebelturm','See am Steinkreis','Bibliothek der Bergfestung','Kerker im Alten Lager','Burgruine mit Glocke','Zurück zum Nebelturm'])
+     return `<h2>Chromanin</h2>${hints.map((h,i)=>{
+       const k='item-chromanin-'+(i+1)
+       return disclosure(t('Volume ','Band ')+(i+1),`<p>${check('book.'+p.slug+'.'+i,t('Read','Gelesen'))} ${link(k)} · ${h} ${i?pin([k]):''} ${p.walk.books[i]?'+'+p.walk.books[i]+' XP':''} ${state(p.slug+'/'+((i+1)%6))}</p>`,i===0)
+     }).join('')}`
+   }
+   if(p.slug==='quest-the-focus-stones'){
+     const pins=focus.map(([s,c,k])=>by[k].pins?k:c).filter(k=>by[k].pins)
+     return `<h2>${t('Four expeditions','Vier Expeditionen')}</h2>${focus.map(([s,c,k])=>`<p>${check('done.'+s,title(c))} · ${link(s)} ${state(s)} ${by[k].pins?pin([k]):pin([c],t('Diego on map','Diego auf der Karte'))}</p>`).join('')}${pin(pins,t('Three stones and Diego','Drei Steine und Diego'))}`
+   }
+   return ''
+ }
+ function page(p,bugs=[]){
+   const w=p.walk,s=p.slug,r=p.rewards
+   const who=w.giver
+   const group=(a,b,ss)=>ss?.length?`<p><b>${t(a,b)}</b> · ${ss.map(k=>link(k)+state(k)).join(' · ')}</p>`:''
+   const hits=unique([who,...w.rows.flatMap(x=>x.targets),...w.rows.flatMap(x=>x.items.map(a=>a[0])).filter(k=>by[k].pins===1)].filter(k=>by[k]?.pins))
+   const danger=[w.deaths.length?t('Keep alive','Am Leben halten')+' · '+w.deaths.map(x=>e(tr(x))).join(', ')+'.':'',bilingual(w.fail)].filter(Boolean)
+   const paths={
+    'quest-bar-the-truth':[[t('Free Arlin','Arlin befreien'),[]],[t('Leave him in prison','Im Kerker lassen'),[4,5]]],
+    'quest-between-a-rock-and-a-hard-place':[[t('Forged key','Geschmiedeter Schlüssel'),[6]],[t('Stolen key','Gestohlener Schlüssel'),[1,2]]],
+    'quest-forged-rivalries':[[t('Supply steel','Stahl liefern'),[3]],[t('Pay ore','Erz zahlen'),[1]]],
+    'quest-the-templars-blade':[[t('Get the sword','Schwert besorgen'),[4,5,6]],[t('Forge it','Selbst schmieden'),[2]]],
+    'quest-the-focus-in-the-troll-canyon':[[t('Keep the troll alive','Troll am Leben lassen'),[4]],[t('Kill the troll','Troll töten'),[3]]]
+   }[s]
+   const choice=paths?'<p><label>'+t('Show route','Weg anzeigen')+' <select class="qpath"><option value="">'+t('All objectives','Alle Ziele')+'</option>'+paths.map(([name,skip])=>'<option value="'+skip.join(',')+'">'+name+'</option>').join('')+'</select></label></p>':''
+   const tasks=w.order.map(i=>{
+     const x=w.rows[i], next=x.then.map(n=>`<a href="${base+p.route}#step-${n+1}" data-jump="${n+1}">${e(w.rows[n].text[+de])}</a>`)
+     const extras=x.targets.map(actor).concat(x.items.map(row=>item(row)+(by[row[0]].pins===1?pin([row[0]]):'')))
+     return `<li id="step-${i+1}">${check('step.'+s+'.'+i,x.text[+de])} ${x.xp?`<b>+${x.xp} XP</b>`:''} ${state(s+'/'+i)}
+     ${x.fail?`<div class="qwarn">${t('This objective can fail independently.','Dieses Ziel kann einzeln scheitern.')}</div>`:''}
+     ${extras.length?`<div class="qextras">${extras.join(' ')}</div>`:''}
+     ${next.length>1?disclosure(t('Paths from here','Mögliche nächste Ziele'),next.map(a=>'<p>'+a+'</p>').join('')):''}</li>`
+   }).join('')
+   const missing={
+     'quest-uriziel':'Um das Schwert aufzuladen, brauche ich die Energie des Erzhaufens und einen Magier für den Zauber. Hoffentlich hilft mir Milten.',
+     'quest-flames-to-the-flood':'Die Wassermagier brauchen die Hilfe der Feuermagier, um die Barriere zu sprengen.'
+   }
+   const journal=[...w.journal,...w.rows.map(x=>x.original)].map(x=>x[+de]||(missing[s]?'(Nachübersetzt) '+missing[s]:x[0]))
+   const talkRows=unique(r.talk.map(([key,n])=>e(talk[key][+de])+' +'+n+' XP'))
+   const intro=`<table class="infobox"><tbody>${[[t('Chapter','Kapitel'),p.info.Chapter],[t('Camp','Lager'),tr(p.info.Camp)],[t('Type','Art'),tr(p.info.Type)],[t('Experience','Erfahrung'),experience(p)]].map(([k,v])=>`<tr><th>${k}</th><td>${e(v)}</td></tr>`).join('')}</tbody></table>
+   <h2>${t('Before you start','Vor dem Start')}</h2>
+   ${who?`<p>${t('Speak to','Sprich mit')} ${actor(who)}</p>`:''}
+   <p class="qrisk">${risk(p)}</p>${w.note?'<p class="qspoiler">'+bilingual(w.note)+'</p>':''}${group('Required along the way','Im Verlauf erforderlich',w.require)}`
+   return `<section class="quest-page" data-original>${intro}
+   <aside class="qpreview" hidden></aside>
+   <div class="qbody">
+   ${danger.length||w.locks.length?`<div class="qwarn">${disclosure(t('What can fail the quest','Wann die Quest scheitert'),danger.join(' ')+group('Finish before joining','Vor dem Beitritt abschließen',w.locks),true)}</div>`:''}
+   ${group('Joining closes these quests','Beim Beitritt scheitern diese Quests',w.risks)}
+   ${w.take.length?disclosure(t('Possible hand-ins and costs by route','Mögliche Abgaben und Kosten je nach Weg'),w.take.map(item).join(' ')):''}
+   ${special(p)}
+   <section class="walk"><h2>${t('Walkthrough','Lösungsweg')}</h2>
+   ${t('Tick the objectives on your route. Some are alternatives.','Markiere die Ziele deines Weges. Manche schließen sich aus.')}
+   <p>${pin(hits,t('Map of quest targets','Ziele auf der Karte'))} <span class="qprogress"></span></p>
+   ${choice}<ol>${tasks}</ol></section>
+   <h2>${t('Rewards','Belohnungen')}</h2>
+   <p>${t('Completion','Abschluss')} · ${r.base} XP ${r.hidden?' · '+t('Hidden stages','Verborgene Ziele')+' +'+r.hidden+' XP':''}</p>
+   ${r.talk.length?'<p>'+t('Dialogue XP varies by choice. Alternative payouts cannot be added together.','Die Dialog-EP hängen von deiner Wahl ab. Alternative Belohnungen schließen sich aus.')+'</p>':''}
+   ${talkRows.join(' · ')}
+   ${w.recipe?'<p>'+t('Recipe','Rezept')+' · '+link(w.recipe)+'</p>':''}
+   ${w.skill?'<p>'+t('Hunting lesson','Jagdtalent')+' · '+bilingual(w.skill)+'</p>':''}
+   ${w.give.length?`<h3>${t('Possible rewards and supplies during the quest','Mögliche Belohnungen und Hilfsmittel im Verlauf')}</h3>${w.give.map(item).join(' ')}`:''}
+   <h2>${t('Quest links','Verknüpfte Quests')}</h2>
+   ${group('Earlier leads','Vorgeschichte',w.before.filter(k=>!w.require?.includes(k)))}${group('Where to go next','Danach',w.next)}${group('Related','Siehe auch',w.related.filter(k=>![...w.before,...w.next||[],...w.locks,...w.risks,...w.require||[]].includes(k)))}
+   ${link('quests')}
+   ${disclosure(t('Original journal and objectives','Tagebuch und Originalziele'),journal.map(x=>'<p>'+e(x)+'</p>').join(''))}
+   ${disclosure(t('Technical details','Technische Details'),w.order.map(i=>`<p>${e(w.rows[i].text[+de])}<br><code>${e(w.classes[i])}</code></p>`).join(''))}
+   ${bugs.length?disclosure(t('Known issues','Bekannte Probleme'),link('bug-tracker')+bugs.map(x=>'<p lang="en">'+e(x.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1'))+'</p>').join('')):''}
+   </div></section>`
+ }
+ function directory(pages){
+   const cards=pages.slice().sort((a,b)=>a.info.Chapter-b.info.Chapter||Number(b.info['Can fail']==='yes')-Number(a.info['Can fail']==='yes')||title(a.slug).localeCompare(title(b.slug))).map(p=>{
+     const w=p.walk,s=p.slug
+     const req=unique([...w.take,...w.rows.flatMap(x=>x.items)].map(r=>title(r[0]))),give=unique(w.give.map(r=>title(r[0])))
+     const hints=[p.title,...req,...give,w.recipe?title(w.recipe):'',w.skill?.split('|')[+de]||'',...w.rows.flatMap(x=>x.targets.map(title)),...w.rows.map(x=>x.text[+de])]
+     return `<section class="qcard" data-key="${s}" data-search="${e(hints.join(' '))}" data-risk="${e(risk(p))}" data-type="${e(tr(p.info.Type))}" data-camp="${e(tr(p.info.Camp))}" data-ch="${p.info.Chapter}" data-giver="${e(w.giver?title(w.giver):t('Event or discovery','Ereignis oder Fund'))}" data-pay="${[w.give.length?'items':'',w.recipe?'recipe':'',w.skill?'skill':'',p.rewards.talk.length?'talk':'',p.info.Experience!=='none'?'xp':''].filter(Boolean).join(' ')}" data-cost="${req.length?'yes':'no'}" data-lock="${w.locks.length?'yes':'no'}">
+       <div>${check('done.'+s,'')} ${link(s)} ${state(s)}</div>
+       <small>${t('Ch. ','Kap. ')+p.info.Chapter} · ${e(tr(p.info.Camp))} · ${w.giver?link(w.giver):e(tr(p.info.Type))}</small>
+       <div>${risk(p)} · XP ${e(experience(p))}</div>
+       ${give.length?`<small>${e(give.slice(0,2).join(' · '))}${give.length>2?' …':''}</small>`:''}</section>`
+   }).join('')
+   return `<section data-original class="quest-page qdir"><div class="qfilters"></div><aside class="qpreview" hidden></aside>
+    <p>${t('Suggested order by chapter, with quests that can fail first. Camp indicates the area, not eligibility.','Vorschlag nach Kapitel. Quests mit Fehlschlagrisiko stehen zuerst. Das Lager bezeichnet das Gebiet.')}</p>
+    <p role="status" class="qcount"></p><div class="qcards">${cards}</div></section>`
+ }
+
+ function mount(p,art,{chapter,read}){
+   if(!art.querySelector('.quest-page')&&p.walk)art.innerHTML=page(p)
+   const root=art.querySelector('.quest-page')
+   if(!root)return
+   const all=q=>[...root.querySelectorAll(q)],box=root.querySelector('.qpreview'),save=window.ItemPage?.get(),states=save?.questStates||{}
+   const add=(el,v)=>{const a=document.createElement('span');a.textContent=' · '+v;el.append(a)}
+   for(const a of all('[data-article]'))if(chapter&&Number(by[a.dataset.article]?.info.Chapter)>chapter)a.replaceWith(t('Later quest','Spätere Quest'))
+   for(const b of all('[data-save]'))b.checked=read(b.dataset.save)
+   if(save){
+     box.hidden=false
+     box.textContent=t('Save preview','Spielstand')+' · '+t('Chapter ','Kapitel ')+(save.chapter||'?')
+     if(p.walk)add(box,labels[states[p.slug]]||labels.Unknown)
+     if(!p.walk||states[p.slug]==='Available')add(box,t('Available is a save flag. Check the chapter and faction requirements.','Verfügbar ist ein Spielstandwert. Prüfe Kapitel und Lagerbedingungen.'))
+     const clear=document.createElement('button')
+     clear.textContent=t('Clear preview','Vorschau löschen')
+     clear.onclick=()=>{ItemPage.clear();location.reload()}
+     box.append(' ',clear)
+     for(const a of all('[data-state]')){
+       const v=states[a.dataset.state]
+       if(labels[v]&&!(chapter&&+by[a.dataset.state]?.info.Chapter>chapter))a.textContent=' · '+labels[v]
+     }
+     for(const a of all('.qextras [data-item],details [data-item]')){
+       const n=save.inventory?.filter(i=>i.slug===a.dataset.item).reduce((sum,i)=>sum+i.count,0)
+       if(n!==undefined)add(a,t('Carried ','Dabei ')+n+'/'+a.dataset.n)
+     }
+     for(const el of all('[data-person]')){
+       const key=el.dataset.person,npc=save.npcs?.[key]
+       if(npc?.point)el.insertAdjacentHTML('beforeend',' '+pin([key],t('Saved position','Gespeicherter Ort'),true))
+       if(npc?.dead)add(el,t('Recorded dead','Als tot vermerkt'))
+     }
+     const v=save.story||{},timer=p.walk?.timers
+     if(timer&&v[timer]>0&&v.seconds>=v[timer]&&states[p.slug]==='Running')add(box,t('Hours since timer started ','Spielstunden seit Beginn der Wartezeit ')+Math.floor((v.seconds-v[timer])/3600))
+     const stat={'quest-admission-to-the-old-camp':'Points_OC','quest-casting-shadows':'Points_OC','quest-admission-to-the-new-camp':'Points_NC','quest-admission-to-the-swamp-camp':'Kalom_Counter','quest-canvassing-customers':'NC_JointsDistributed'}[p.slug]
+     if(stat&&v[stat]!=null)add(box,t('Progress ','Fortschritt ')+v[stat]+'/'+({Points_OC:16,Points_NC:45,Kalom_Counter:4,NC_JointsDistributed:10})[stat])
+     if(timer==='Wolf_Crafting_Armor'&&v.MCPlatesDelivered===1)add(box,t('Plates delivered','Platten abgegeben'))
+   }else box.insertAdjacentHTML('afterend',`<p><a href="${base||'./'}#save">${t('Check a save in this tab','Spielstand in diesem Tab prüfen')}</a></p>`)
+   if(root.classList.contains('qdir')){
+     const wrap=root.querySelector('.qfilters')
+     for(const c of all('.qcard'))if(chapter&&+c.dataset.ch>chapter)c.remove()
+     const cards=all('.qcard')
+     for(const c of cards){
+       c.querySelector('input').setAttribute('aria-label',title(c.dataset.key))
+       c.dataset.status=labels[states[c.dataset.key]]||labels.Unknown
+     }
+     const filters={ch:t('Chapter','Kapitel'),camp:t('Camp','Lager'),type:t('Type','Art'),giver:t('Giver','Auftraggeber'),risk:t('Failure','Risiko'),pay:t('Rewards','Belohnungen'),cost:t('Item checks','Gegenstände'),lock:t('Camp lockout','Lagersperre'),manual:t('Checklist','Checkliste')}
+     if(save)filters.status=t('Save state','Spielstand')
+     const options={yes:t('Yes','Ja'),no:t('No','Nein'),items:t('Items or supplies','Gegenstände oder Material'),talk:t('Dialogue XP','Dialog-EP'),xp:'XP',recipe:t('Recipes','Rezepte'),skill:t('Skills','Talente')}
+     wrap.innerHTML=`<input type="search" aria-label="${t('Find a quest','Quest suchen')}" placeholder="${t('Quest, NPC, reward or required item','Quest, Person, Belohnung oder Zutat')}">`+Object.entries(filters).map(([k,label])=>{
+       const values=k==='manual'?['yes','no']:unique(cards.flatMap(x=>k==='pay'?x.dataset.pay.split(' '):[x.dataset[k]])).filter(Boolean).sort()
+       return `<label>${label}<select data-k="${k}"><option value="">${t('All','Alle')}</option>${values.map(v=>`<option value="${e(v)}">${e(options[v]||v)}</option>`).join('')}</select></label>`
+     }).join('')+`<button>${t('Reset filters','Filter zurücksetzen')}</button>`
+     const fields=all('select[data-k]'),q=wrap.querySelector('input')
+     const fold=document.createElement('details')
+     fold.className='qmore'
+     fold.innerHTML='<summary>'+t('Filters','Filter')+'</summary><div></div>'
+     fold.open=!matchMedia('(max-width:700px)').matches
+     while(q.nextSibling)fold.lastChild.append(q.nextSibling)
+     wrap.append(fold)
+     function filter(){
+       let shown=0,done=0
+       for(const c of cards){
+         c.dataset.manual=c.querySelector('input').checked?'yes':'no'
+         c.hidden=fields.some(f=>f.value&&(f.dataset.k==='pay'?!c.dataset.pay.split(' ').includes(f.value):c.dataset[f.dataset.k]!==f.value))||!(c.textContent+' '+c.dataset.search).toLowerCase().includes(q.value.toLowerCase().trim())
+         if(!c.hidden){shown++;if(c.dataset.manual==='yes')done++}
+       }
+       root.querySelector('.qcount').textContent=shown+' / '+cards.length+t(' quests · Checked ',' Quests · Abgehakt ')+done+(save?' · '+['Running','Succeeded','Failed','Available','Unknown'].map(k=>labels[k]+' '+cards.filter(c=>!c.hidden&&c.dataset.status===labels[k]).length).join(' · '):'')
+     }
+     wrap.querySelector('button').onclick=()=>{for(const f of [...fields,q])f.value='';filter()}
+     root.oninput=filter;filter()
+   }else{
+     const body=root.querySelector('.qbody')
+     if(chapter){
+       const guard=document.createElement('details')
+       guard.innerHTML='<summary>'+t('Reveal walkthrough and outcomes','Lösungsweg und Folgen anzeigen')+'</summary>'
+       for(const el of all('.qspoiler'))body.prepend(el)
+       body.before(guard);guard.append(body)
+     }
+     const tasks=all('.walk li')
+     const choice=root.querySelector('.qpath')
+     const votes=root.querySelector('.qvotes')
+     function progress(){
+       let checked=0,next=null
+       const skip=choice?.value.split(',')||[]
+       if(votes){
+         const n=[1,2,3,5,7].filter(i=>root.querySelector('#step-'+i+' input')?.checked).length
+         votes.textContent=t('Supporters checked','Markierte Fürsprecher')+' · '+n+' / 4'
+       }
+       for(const li of tasks){
+         li.hidden=skip.includes(li.id.slice(5))
+         if(li.hidden)continue
+         const done=li.querySelector('input').checked
+         li.classList.toggle('qdone',done)
+         if(done)checked++
+         else if(!next&&states[li.querySelector('[data-state]').dataset.state]==='Running')next=li
+       }
+       const part=root.querySelector('.qprogress')
+       part.textContent=t('Checked ','Abgehakt ')+checked+'/'+tasks.filter(li=>!li.hidden).length
+       if(next)part.insertAdjacentHTML('beforeend',` · <a href="${base+p.route}#${next.id}" data-jump="${next.id.slice(5)}">${t('Next active objective','Nächstes aktives Ziel')}</a>`)
+     }
+     root.onchange=progress;progress()
+     root.onclick=ev=>{
+       const a=ev.target.closest('[data-jump]')
+       if(a){ev.preventDefault();const node=root.querySelector('#step-'+a.dataset.jump);if(node?.hidden&&choice){choice.value='';progress()}node?.scrollIntoView({block:'center'});node?.querySelector('input').focus({preventScroll:true})}
+     }
+   }
+ }
+ return {page,directory,mount}
+}
+if(typeof module!=='undefined')module.exports=questView

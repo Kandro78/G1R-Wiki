@@ -188,37 +188,6 @@ function catalog(art){
  addEventListener('pageshow',()=>setTimeout(restore,0))
  compare();restore()
 }
-function walkthrough(p,art){
- const steps=$$('ol:not(.toc ol) > li',art).filter(li=>!li.closest('.toc'))
- if(!steps.length)return
- const text=el=>el.textContent.replace(/\s+/g,' ').trim()
- const routes=[],targets=new Set()
- const giver=p.info['Given by']?.match(/href="#([^"]+)/)?.[1]
- if(by[giver]?.pins)targets.add(giver)
- const rows=steps.map((li,i)=>{
-  const copy=li.cloneNode(true)
-  $$('ul,ol',copy).forEach(n=>n.remove())
-  const line=text(copy)
-  const next=text(li).match(/Then:\s*steps? ([\d, ]+)/i)?.[1].match(/\d+/g)||[]
-  if(next.length)routes.push(`<div>${i+1} → ${next.map(n=>`<button data-go="step-${n}">${n}</button>`).join(' or ')}</div>`)
-  const pinsHere=pages.filter(x=>x.pins&&x.title.length>=3&&new RegExp('\\b'+x.title.replace(/[.*+?^$`{}()|[\]\\]/g,'\\$&')+'\\b','i').test(line))
-  pinsHere.forEach(x=>targets.add(x.slug))
-  return `<li id="step-${i+1}">${check('step.'+p.slug+'.'+i,line)} ${pinsHere.map(x=>`<a href="${pins([x.slug])}">${esc(x.title)} on map</a>`).join(' ')}${text(li).includes('Fails:')?' <small>Can fail. Check conditions below.</small>':''}</li>`
- })
- const details=document.createElement('details')
- details.innerHTML='<summary>Technical details, outcomes and journal</summary>'
- const start=$('.toc',art)||$('h2',art)
- if(!start)return
- while(start.nextSibling)details.append(start.nextSibling)
- details.prepend(start)
- const walk=document.createElement(chapter?'details':'section')
- walk.className='player walk'
- walk.innerHTML=`${chapter?'<summary>Reveal walkthrough and possible paths</summary>':'<h2>Walkthrough</h2>'}<p>${p.info['Given by']?'Start with '+p.info['Given by']+' '+mapLink(by[giver])+'. ':''}These are possible objectives. Some paths exclude others.</p><ol>${rows.join('')}</ol>${targets.size?`<a href="${pins([...targets])}">Map of people and places mentioned</a>`:''}${routes.length?'<details><summary>Quest flow</summary><div class="bar">'+routes.join('')+'</div></details>':''}`
- art.append(walk,details)
- Field.quest(p,walk,steps,details)
- const show=$('.spall',art)
- if(show)details.querySelector('summary').after(show)
-}
 function recipe(art){
  const rows=$$('tbody tr',art).filter(r=>r.cells.length>=3)
  const box=document.createElement('div')
@@ -251,7 +220,7 @@ function mount(p,art){
   $('.hero').insertAdjacentHTML('afterend',`<div class="welcome"><section><h2>Getting started</h2>${link('joining-a-camp','Compare camps')}${link('teachers','Teachers and learning points')}${link('difficulty')}${link('missable')}</section><section><h2>Player tools</h2><a href="#build">Character planner</a><a href="#tracker">Quest tracker</a>${link('crafting','Crafting calculator')}<a href="#bonus">Permanent bonuses</a></section><section><h2>Recently edited</h2>${pages.filter(x=>x.slug!=='main'&&!later(x)).sort((a,b)=>b.edited-a.edited).slice(0,4).map(x=>link(x.slug)).join('')}</section></div><section class="player" id="tools"></section>`)
   tools($('#tools'))
  }else if(s==='items')catalog(art)
- else if(p.parent==='quests')walkthrough(p,art)
+ else if(p.parent==='quests'||s==='quests')questView(window.WIKI,document.documentElement.lang==='de',window.DE||{}).mount(p,art,{chapter,read})
  else if(s==='crafting')recipe(art)
  else if(s==='teachers'){
   extra(art,'<div class="player bar"><input id="teacher" type="search" aria-label="Find teacher" placeholder="Skill or teacher"><a href="./#build">Plan learning points</a></div>')

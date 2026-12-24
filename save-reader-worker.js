@@ -97,7 +97,7 @@ async function scan(file, decoder, quests, items, ids={}) {
   const count = Math.ceil(total/chunk);
   let next = start+33+count*16;
   check(next+size(start+17)===file.size-44);
-  const events = new Map(), stats={};
+  const events = new Map(), stats={}, questStates={}, story={};
   const hero = '\x05\0\0\0Hero\0\x15\0\0\0AttributeSetsByClass\0';
   const baseTag = '\x0a\0\0\0BaseValue\0\x0e\0\0\0FloatProperty\0\0\0\0\0\x04\0\0\0\0';
   const overlap=16384;
@@ -161,11 +161,30 @@ async function scan(file, decoder, quests, items, ids={}) {
         }
       }
     }
+    // CurrentState is distinct from historical Memory.Quest events.
+    for(const m of str.matchAll(/\/Script\/Angelscript\.(Quest_\w{1,220})\0.{4}CurrentState\0.{4}EnumProperty\0.{8}EQuestState\0.{1,90}?EQuestState::(Available|Running|Succeeded|Failed)\0/gs)){
+      const key=quests[m[1]];
+      if(typeof key==='string')questStates[key]=m[2];
+    }
+    for(const m of str.matchAll(/(MCPlatesDelivered|Points_OC|Points_NC|Kalom_Counter|NC_JointsDistributed|Wolf_Crafting_Armor|Bow_Artisan|Snaf_SyraRecipe|Darrion_MakeKey|Scavenger_Preparation|Stone_StartMaceCraft|Stone_OreArmor)\0/gs)){
+      const at=m.index+m[0].length;
+      if(m.index<4||at+4>length||floats.getUint32(m.index-4,true)!==m[0].length)continue;
+      const v=floats.getInt32(at,true);
+      if(v>=-100&&v<=1e9)story[m[1]]=v;
+    }
+    const clock=/CurrentTime\0.{4}StructProperty\0.{8}InGameTime\0.{33}TotalSeconds\0.{4}DoubleProperty\0/s.exec(str);
+    if(clock){
+      const offset=clock.index+clock[0].length+9;
+      if(offset+8<=length){
+        const seconds=floats.getFloat64(offset,true);
+        if(Number.isFinite(seconds)&&seconds>0&&seconds<1e9)story.seconds=seconds;
+      }
+    }
     const pattern=/Memory\.Quest\.(Started|Succeeded|Failed)\0\x0a\0\0\0Magnitude\0.{1,1400}?OptionalClass1\0.{1,56}?\/Script\/Angelscript\0.{4}(Quest_\w+)\0/sg;
     for(const match of str.matchAll(pattern)){
       if(match[0].indexOf('Memory.Quest.',1)!==-1) continue;
       const slug=quests[match[2]];
-      if(!slug) continue;
+      if(!slug||slug.includes('/')) continue;
       if(!events.has(slug))events.set(slug,new Set());
       events.get(slug).add(match[1]);
     }
@@ -173,7 +192,7 @@ async function scan(file, decoder, quests, items, ids={}) {
     windowBytes.copyWithin(0,length-tail,length);
   }
   check(next===file.size-44);
-  const result={stats,completed:[],started:[],failed:[],ambiguous:[]};
+  const result={stats,story,questStates,completed:[],started:[],failed:[],ambiguous:[]};
   for(const [slug,flags] of events) {
     if(flags.has('Succeeded')&&flags.has('Failed'))result.ambiguous.push(slug);
     else if(flags.has('Succeeded'))result.completed.push(slug);

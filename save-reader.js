@@ -178,13 +178,15 @@
             window.ItemPage?.offer(results,data,pages,info.chapter);
             if(data.npcs&&window.ItemPage){
               const paths=add(results,'p','')
+              add(paths,'a',t('Quest progress','Questfortschritt')).href=(de?'de/':'')+'quests/'
+              paths.append(' · ')
               add(paths,'a',t('Open character directory','Personenverzeichnis öffnen')).href=(de?'de/':'')+'characters/'
             }
             const title=p=>de?(window.DE?.[p.title]||p.title):p.title;
             const path=p=>(de?'de/':'')+p.route;
             if(wiki.pages.some(p=>p.parent==='quests')&&info.chapter){
               const events=new Set([...data.completed,...data.failed,...data.started,...data.ambiguous]);
-              const candidates=wiki.pages.filter(p=>p.parent==='quests'&&!events.has(p.slug)&&Number(p.info.Chapter)<=info.chapter);
+              const candidates=wiki.pages.filter(p=>p.parent==='quests'&&!events.has(p.slug)&&(!data.questStates?.[p.slug]||data.questStates[p.slug]==='Available')&&Number(p.info.Chapter)<=info.chapter);
               const group=add(results,'details','');
               add(group,'summary',t('Quests to check','Zu prüfende Quests')+' ('+candidates.length+')');
               add(group,'p',t('No matching event found through this chapter. Check prerequisites and faction restrictions before travelling.','Bis zu diesem Kapitel fehlt ein passendes Ereignis. Prüfe vor dem Aufbruch die Voraussetzungen und die Gilde.'));

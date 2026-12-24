@@ -162,40 +162,6 @@ function planner(root,skills,read,store,calc){
  refresh()
 }
 
-function quest(p,walk,steps,details){
- const reward=p.rewards
- const talks=p.md.split('## Experience in talks')[1]?.split('##')[0].split('\n').filter(l=>l.startsWith('- ')).map(l=>l.slice(2).replace(/\[([^\]]+)\]\([^)]+\)/g,'$1'))||[]
- const ends=all('li',details).filter(li=>!li.closest('ol')&&/^(Fails|Succeeds|Done):/.test(li.textContent)).map(el=>el.textContent)
- const branch=steps.map((el,i)=>{
-  const effects=all('ul li',el).map(n=>n.textContent)
-  const goal=effects.find(t=>t.startsWith('Done:'))?.slice(5).trim().split(', after ')[0]
-  const start=effects.find(t=>t.startsWith('Starts:'))?.slice(7).trim()
-  const actor=goal?.match(/^in a talk with ([^,(]+)/)?.[1].trim()
-  const person=actor&&W.pages.find(p=>p.parent==='characters'&&actor===p.title)
-  const next=effects.find(t=>t.startsWith('Then:'))?.match(/\d+/g)||[]
-  const line=$('#step-'+(i+1),walk)
-  if(person&&line){
-    const who='<a href="'+route(person.slug)+'">'+esc(actor)+'</a>'
-    const pin=person.pins&&!line.querySelector('a[href*="pin='+person.slug+'"]')?' · <a href="map.html?pin='+person.slug+'">'+(de?'Karte':'Map')+'</a>':''
-    line.insertAdjacentHTML('beforeend','<div>'+(de?'Sprich mit ':'Speak to ')+who+pin+'</div>')
-  }
-  if(start&&/when step \d+ is done/.test(start)&&line){
-    const n=start.match(/step (\d+)/)[1]
-    line.insertAdjacentHTML('afterbegin','<small>'+(de?'Nach Schritt ':'After step ')+n+'</small><br>')
-  }
-  const xp=line?.textContent.match(/[\d,]+ XP/)?.[0]
-  if(line&&effects.length)line.insertAdjacentHTML('beforeend',`<details><summary>Conditions and consequences</summary>${effects.map(x=>'<p>'+esc(x)+'</p>').join('')}</details>`)
-  return `<div class="node"><button data-go="step-${i+1}">${i+1} ${xp||''}</button>${next.length?' → '+next.map(n=>`<button data-go="step-${n}">${n}</button>`).join(' / '):' · No recorded next step'}${effects.some(x=>x.startsWith('Fails:'))?' · Can fail':''}</div>`
- }).join('')
- $(':scope > details',walk)?.remove()
- walk.insertAdjacentHTML('beforeend',`<details><summary>Quest flow and rewards</summary>${branch}
- <p>${reward?`Quest completion: ${reward.base} XP. ${reward.hidden?'Other stages: '+reward.hidden+' XP.':''}`:''} Journal total: ${esc(p.info.Experience)}. Mutually exclusive steps may reduce this.</p>
- ${talks.map(t=>'<p>'+esc(t)+'</p>').join('')}
- ${ends.map(x=>'<p>'+esc(x)+'</p>').join('')}</details>`)
- 
- if(p.related?.length&&!document.querySelector('.limited')&&walk.tagName!=='DETAILS')walk.insertAdjacentHTML('beforeend','<p>Related quests · '+p.related.map(s=>`<a href="${route(s)}">${esc(by[s].title)}</a>`).join(' · ')+'</p>')
- if(p.bugs?.length)walk.insertAdjacentHTML('beforeend','<details><summary>Bug tracker references</summary>'+p.bugs.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>')
-}
 function decorate(p,art,chapter){
  const s=p.slug
  art.dataset.type=p.parent||s
@@ -333,5 +299,5 @@ function translate(root){
  for(const e of all('[placeholder]',root))if(dict[e.placeholder])e.placeholder=dict[e.placeholder]
 }
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register(new URL('offline.js',document.baseURI)).catch(()=>{})
-return {init,rank,results,planner,quest,decorate,preview:(...args)=>preview(...args)}
+return {init,rank,results,planner,decorate,preview:(...args)=>preview(...args)}
 })()

@@ -163,14 +163,14 @@
     $('#tab-art').setAttribute('aria-selected', view === 'art'); $('#tab-src').setAttribute('aria-selected', view === 'src');
     $('.tabs').style.display = p.source === GEN ? 'none' : '';  // a generated page's markdown means nothing to a reader
     const art = $('#art');
-    if (art.querySelector('.item-sheet,.npc-page')) {
+    if (art.querySelector('.item-sheet,.npc-page,.quest-page')) {
       const heads=[...art.querySelectorAll('h2')];
       $('#navsec').innerHTML=heads.map((h,i)=>'<li><a href="#'+slug+'" data-go="'+(h.id='topic'+i)+'">'+esc(h.textContent)+'</a></li>').join('');
       $('#navpage').hidden=!heads.length;
       Player.mount(p,art);
       if(art.querySelector('.npc-page'))npcView(W,document.documentElement.lang==='de',window.DE||{}).mount(p,art);
-      else ItemPage.mount(p,art);
-      document.title=document.querySelector('[property="og:title"]').content;
+      else if(art.querySelector('.item-sheet')) ItemPage.mount(p,art);
+      if(!document.documentElement.classList.contains('limited'))document.title=document.querySelector('[property="og:title"]').content;
       return;
     }
     if (view === 'src') { art.innerHTML = `<pre class="source">${esc(p.md)}</pre>`; $('#navsec').innerHTML = ''; return; }
