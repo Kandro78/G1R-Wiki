@@ -2,7 +2,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:wght@600&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap">
-<link rel="stylesheet" href="wiki.css?v=e644d3fd4c6f"><link rel="stylesheet" href="play.css?v=211ddf7447fc"><link rel="stylesheet" href="handbook.css?v=f45a7ac61859"><link rel="stylesheet" href="player.css?v=4cbd389f4b67"><link rel="stylesheet" href="quest.css?v=5eb26ccf632c"><link rel="stylesheet" href="field.css?v=3088378133b6"><link rel="stylesheet" href="item.css?v=2b9cb91fdd40"><link rel="stylesheet" href="save-reader.css?v=dab49a2933f0">
+<link rel="stylesheet" href="wiki.css?v=e644d3fd4c6f"><link rel="stylesheet" href="play.css?v=354cc64cc762"><link rel="stylesheet" href="handbook.css?v=f45a7ac61859"><link rel="stylesheet" href="player.css?v=4cbd389f4b67"><link rel="stylesheet" href="quest.css?v=186ff60714d6"><link rel="stylesheet" href="field.css?v=3088378133b6"><link rel="stylesheet" href="item.css?v=2b9cb91fdd40"><link rel="stylesheet" href="save-reader.css?v=dab49a2933f0">
 
 <header class="top">
   <div class="top-in">
@@ -39,7 +39,7 @@
    <details ><summary>Possible hand-ins and costs by route</summary>Pay Stone 1,000 ore or bring 5 steel. <span class="qitem" data-item="item-warhammer" data-n="1"><img width="28" height="28" loading="lazy" src="img/ic-itmw-1h-mace-warhammer-02.webp" alt=""><a href="items/warhammer/" data-article="item-warhammer">Warhammer</a></span> <span class="qitem" data-item="item-royal-weapon-design" data-n="1"><img width="28" height="28" loading="lazy" src="img/ic-itms-scroll-weapondesign.webp" alt=""><a href="items/royal-weapon-design/" data-article="item-royal-weapon-design">Royal Weapon Design</a></span></details>
    
    <section class="walk"><h2>Objective checklist</h2>
-   Tick the objectives on your route. Some are alternatives.
+   Choose your route to hide steps that do not apply.
    <p><a class="qpin" href="map.html?pin=darrion&pin=stone">Map of quest targets</a> <span class="qprogress"></span></p>
    <p><label>Show route <select class="qpath"><option value="">All objectives</option><option value="3">Supply steel</option><option value="1">Pay ore</option></select></label></p><ol><li id="step-5"><label><input type="checkbox" data-save="step.quest-forged-rivalries.4"> Steal the royal weapon design</label>  <small data-state="quest-forged-rivalries/4"></small>
      
@@ -47,10 +47,10 @@
      </li><li id="step-6"><label><input type="checkbox" data-save="step.quest-forged-rivalries.5"> Give the design to Stone</label> <b>+500 XP</b> <small data-state="quest-forged-rivalries/5"></small>
      
      <div class="qextras"><span class="qactor" data-person="stone"><a href="characters/stone/" data-article="stone">Stone</a> <a class="qpin" href="map.html?pin=stone">Map</a></span> <span class="qitem" data-item="item-royal-weapon-design" data-n="1"><img width="28" height="28" loading="lazy" src="img/ic-itms-scroll-weapondesign.webp" alt=""><a href="items/royal-weapon-design/" data-article="item-royal-weapon-design">Royal Weapon Design</a></span></div>
-     </li><li id="step-1"><label><input type="checkbox" data-save="step.quest-forged-rivalries.0"> Supply Stone with forging materials</label>  <small data-state="quest-forged-rivalries/0"></small>
+     </li><li id="step-1"><span class="qroute-tag">Pay ore</span><label><input type="checkbox" data-save="step.quest-forged-rivalries.0"> Supply Stone with forging materials</label>  <small data-state="quest-forged-rivalries/0"></small>
      
      <div class="qextras"><span class="qactor" data-person="stone"><a href="characters/stone/" data-article="stone">Stone</a> <a class="qpin" href="map.html?pin=stone">Map</a></span></div>
-     </li><li id="step-3"><label><input type="checkbox" data-save="step.quest-forged-rivalries.2"> Alternatively, pay Stone for the work</label>  <small data-state="quest-forged-rivalries/2"></small>
+     </li><li id="step-3"><span class="qroute-tag">Supply steel</span><label><input type="checkbox" data-save="step.quest-forged-rivalries.2"> Alternatively, pay Stone for the work</label>  <small data-state="quest-forged-rivalries/2"></small>
      
      <div class="qextras"><span class="qactor" data-person="stone"><a href="characters/stone/" data-article="stone">Stone</a> <a class="qpin" href="map.html?pin=stone">Map</a></span></div>
      </li><li id="step-4"><label><input type="checkbox" data-save="step.quest-forged-rivalries.3"> Wait one game day and return to Stone</label>  <small data-state="quest-forged-rivalries/3"></small>
@@ -92,4 +92,4 @@
 
 <script src="marked.js"></script>
 <script src="directory.js?v=d283cf78aeba"></script><script>Object.assign(WIKI,{"lead":{},"coords":[],"galleries":{},"achievements":{},"goals":{}});Object.assign(WIKI.pages[84],{"slug":"quest-forged-rivalries","file":"quest-forged-rivalries.md","title":"Forged Rivalries","md":"","info":{"Type":"Side quest","Camp":"Swamp Camp","Chapter":"3","Given by":"\u003ca href=\"#darrion\">Darrion\u003c/a>","Experience":"850","Can fail":"yes"},"parent":"quests","nav":null,"source":"generated from the game files","edited":1795466280.483132,"route":"quests/forged-rivalries/","pins":0,"de":"Schmiederivalen","icon":"","crafted":false,"rewards":{"base":350,"hidden":0,"talk":[]},"walk":{"timers":"Stone_StartMaceCraft"}})</script>
-<script src="save-reader.js?v=5e52a1b4795b"></script><script src="field.js?v=7d2d7e483fa9"></script><script src="quest.js?v=f916fcf88444"></script><script src="player.js?v=3aacf25f0fd6"></script><script src="item.js?v=7ea39d40845c"></script><script src="play.js?v=c8323c3ce376"></script><script src="reader.js?v=d82ba8525944"></script><script src="wiki.js?v=bae920e57161"></script>
+<script src="save-reader.js?v=5e52a1b4795b"></script><script src="field.js?v=7d2d7e483fa9"></script><script src="quest.js?v=c55028da397f"></script><script src="player.js?v=456b77163ec1"></script><script src="item.js?v=7ea39d40845c"></script><script src="play.js?v=e71f99620c97"></script><script src="reader.js?v=d82ba8525944"></script><script src="wiki.js?v=09cdd7a029a4"></script>

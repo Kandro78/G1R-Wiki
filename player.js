@@ -113,12 +113,14 @@ function catalog(art){
  orig.prepend(first);art.append(section,orig)
  const distinct=k=>[...new Set(items.flatMap(p=>p.vendors.map(v=>v[k])).filter(Boolean))].sort()
  const german=document.documentElement.lang==='de'
- const display=p=>link(p.slug)+(p.variant?' <small>'+(german?'Variante ':'Variant ')+p.variant+'</small>':'')
+ const collator=new Intl.Collator(german?'de':'en',{numeric:true,sensitivity:'base'})
+ const itemName=p=>(german&&window.DE?.[p.title])||p.title
+ const display=p=>`<a href="${url(p.slug)}" data-original>${esc(itemName(p))}</a>`+(p.variant?' <small>'+(german?'Variante ':'Variant ')+p.variant+'</small>':'')
  const attrs=['Damage','Requires','Protection','Super armor','Bonus','Effect','Value','Weight']
  const numbers=v=>Number(v?.match(/\d+(\.\d+)?/)?.[0]||0)
  const chosen=new Set(read('compare',[]).filter(s=>by[s]))
- section.innerHTML=`<h2>Find equipment</h2><div class="bar">
- <input id="finditem" type="search" placeholder="Item name" aria-label="Item name">
+ section.innerHTML=`<h2>Find equipment</h2><div class="bar dir-filter">
+ <label class="dir-search"><span>${german?'Gegenstand suchen':'Find an item'}</span><input id="finditem" type="search" placeholder="${german?'Gegenstandsname':'Item name'}"></label>
  <details class="more-filters"><summary>${german?'Filter':'Filters'}</summary><div class="filter-options">
  ${select('kind',['All categories',...new Set(items.map(p=>p.info.Category))],'Item category')}
  ${select('dtype',['Damage type',...new Set(items.filter(p=>p.info.Damage).flatMap(p=>p.info.Damage.split(', ').map(v=>v.split(' ')[0])))],'Damage type')}
@@ -129,9 +131,10 @@ function catalog(art){
  ${select('availability',['Any stock',...Array.from({length:6},(_,i)=>'Sold by chapter '+(i+1))],'Merchant chapter')}
  <label><input id="made" type="checkbox"> Craftable</label>
  <label><input id="sold" type="checkbox"> Sold</label>
+ <button type="button" id="item-reset" class="dir-reset">${german?'Zurücksetzen':'Reset'}</button>
  </div><small>${german?'Kapitel und Lager beziehen sich auf Händler.':'Chapter and camp refer to traders.'}</small></details></div>
  <div id="compare"></div><p id="matches" aria-live="polite"></p>
- <div class="table-wrap"><table class="wikitable"><thead><tr><th>Compare</th>${['Name','Damage','Requires','Value','Weight'].map(k=>`<th><button data-sort="${k}">${k}</button></th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>`
+ <div class="table-wrap"><table class="wikitable"><thead><tr><th>Compare</th>${['Name','Damage','Requires','Value','Weight'].map(k=>`<th aria-sort="none"><button data-sort="${k}">${k}</button></th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>`
  const foldFilters=document.querySelector('.more-filters')
  if(foldFilters)foldFilters.open=matchMedia('(min-width:761px)').matches
  const accessories=list=>{
@@ -163,13 +166,18 @@ function catalog(art){
    return !($('#sold').checked||active('vendor')||active('camp')||active('availability'))||p.vendors.some(([n,c,ch])=>
     (!active('vendor')||n===val('vendor'))&&(!active('camp')||c===val('camp'))&&(!active('availability')||ch&&ch<=active('availability')))
   })
-  rows.sort((a,b)=>dir*(sort==='Name'?a.title.localeCompare(b.title):numbers(a.info[sort])-numbers(b.info[sort])))
+  rows.sort((a,b)=>dir*(sort==='Name'?collator.compare(itemName(a),itemName(b)):numbers(a.info[sort])-numbers(b.info[sort])))
+  $$('th[aria-sort]',section).forEach(th=>th.setAttribute('aria-sort',th.querySelector('button')?.dataset.sort===sort?(dir>0?'ascending':'descending'):'none'))
   const count=[...foldFilters.querySelectorAll('input,select')].filter(el=>el.type==='checkbox'?el.checked:el.tagName==='SELECT'?el.selectedIndex>0:el.value!=='').length
   foldFilters.querySelector('summary').textContent=(german?'Filter':'Filters')+(count?' ('+count+')':'')
   $('#matches').textContent=rows.length+(german?' Gegenstände · ':' items · ')+(german?window.DE[sort]||sort:sort)+(dir>0?' ↑':' ↓')
-  $('#rows').innerHTML=rows.map(p=>`<tr><td>${p.isGear||p.extra?`<input type="checkbox" aria-label="Compare ${esc(p.title)}" data-compare="${p.slug}" ${chosen.has(p.slug)?'checked':''}>`:''}</td><td>${p.icon?`<img class="ico" loading="lazy" src="${p.icon}" alt="">`:''} ${display(p)}</td>${['Damage','Requires','Value','Weight'].map(k=>`<td>${esc(p.info[k]||'')}</td>`).join('')}</tr>`).join('')
+  $('#rows').innerHTML=rows.map(p=>`<tr><td>${p.isGear||p.extra?`<input type="checkbox" aria-label="${german?'Vergleichen: ':'Compare '}${esc(itemName(p))}" data-compare="${p.slug}" ${chosen.has(p.slug)?'checked':''}>`:''}</td><td>${p.icon?`<img class="ico" loading="lazy" src="${p.icon}" alt="">`:''} ${display(p)}</td>${['Damage','Requires','Value','Weight'].map(k=>`<td>${esc(p.info[k]||'')}</td>`).join('')}</tr>`).join('')
  }
  $('.bar',section).oninput=update
+ $('#item-reset',section).onclick=()=>{
+  controls.forEach(el=>{if(el.type==='checkbox')el.checked=false;else if(el.tagName==='SELECT')el.selectedIndex=0;else el.value=''})
+  sort='Name';dir=1;update();remember()
+ }
  section.onclick=e=>{
   const {sort:k,remove:s}=e.target.dataset
   if(k){dir=k===sort?-dir:k==='Name'?1:-1;sort=k;update()}
@@ -275,7 +283,7 @@ function mount(p,art){
     }
   })
  }
- const bar=`<div class="player bar control">${select('chapter',['All chapters',...Array.from({length:6},(_,i)=>'Chapter '+(i+1))],'Spoiler limit')}${s==='main'?'':check('star.'+s,'Bookmark')} ${p.parent==='quests'&&!later(p)?check('done.'+s,'Quest complete'):''} ${mapLink(p)} ${p.pins&&p.parent==='characters'?`<small>${document.documentElement.lang==='de'?'Üblicher Ort mittags':'Usual location at noon'}</small>`:''}<a href="./#tools">My playthrough</a></div>`
+ const bar=`<div class="player bar control">${select('chapter',['All chapters',...Array.from({length:6},(_,i)=>'Chapter '+(i+1))],'Spoiler limit')}${s==='main'?'':check('star.'+s,'Bookmark')} ${p.parent==='quests'&&!later(p)?check('done.'+s,'Quest complete'):''} ${mapLink(p)} ${p.pins&&p.parent==='characters'?`<small>${document.documentElement.lang==='de'?'Üblicher Ort mittags':'Usual location at noon'}</small>`:''}<a href="./#tools">My playthrough</a>${s==='main'?'':' <a href="./#save">Read a save</a>'}</div>`
  if(s==='quests'){
    $$('tbody tr',art).forEach(row=>{
      const a=$('a[href^="#quest-"]',row)

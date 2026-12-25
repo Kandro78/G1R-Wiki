@@ -8,7 +8,7 @@ const list=ss=>ss.map(s=>{
  const variant={'item-map-to-the-old-mine':'Graham','item-map-to-the-old-mine-itwr-map-oldminesc':'Cor Kalom'}[s]
  return link(s,variant?title(s)+' ('+variant+')':null)
 }).join(' · ')
-const map=(xy,text)=>`<a href="map.html?container=${xy.join(',')}${de?'&amp;lang=de':''}">${e(text||t('Map','Karte'))}</a>`
+const map=(xy,text,cls='')=>`<a ${cls?'class="'+cls+'" ':''}href="map.html?container=${xy.join(',')}${de?'&amp;lang=de':''}">${e(text||t('Map','Karte'))}</a>`
 const fold=(label,content,attr='')=>content?`<details ${attr}><summary>${label}</summary>${content}</details>`:''
 const tag=s=>`<span class="place-visit" data-visit="${s}" hidden>${t('Visited in save','Im Spielstand besucht')}</span>`
 const choices=(id,label,pairs)=>`<label>${label}<select id="${id}">${pairs.map(([v,n])=>`<option value="${e(v)}">${e(n)}</option>`).join('')}</select></label>`
@@ -93,6 +93,9 @@ const notes={
 }
 
 const boxes=by.chests?.place?.boxes||[]
+const atlasObjs=by.exploration?.atlas?.objects||[]
+const mineObjs=atlasObjs.filter(o=>o.kind==='mine'&&o.xy&&o.xyz)
+const depositLabel=l=>de?({'Wall deposit':'Wandader','Ground deposit':'Bodenader'}[l]||l):l
 const locBoxes=s=>boxes.filter(b=>b.area===s)
 const locale=de?'de':'en', sort=(a,b)=>title(a).localeCompare(title(b),locale)
 const figure=(src,label)=>`<figure><img tabindex="0" loading="lazy" data-cap="${e(label)}" alt="${e(label)}" src="${e(src)}"><figcaption>${e(label)}</figcaption></figure>`
@@ -137,7 +140,41 @@ const area=p=>{
    return ss.length?`<p><strong>${label}</strong> · ${list(ss)}</p>`:''
  }
  html+=role('Merchant',t('Merchants','Händler'))+role('Teacher',t('Teachers','Lehrer'))
- const stations=Object.entries(d.stations).map(([name,pts])=>`<p>${e(station(name))} · ${pts.map((xy,i)=>map(xy,t('Spot ','Punkt ')+(i+1))).join(' · ')}</p>`).join('')
+ const nearbyLandmark=(xyz,areaSlug)=>{
+   if(!xyz)return ''
+   let best=null,bestD=2501
+   const check=(pt,label)=>{
+     if(!pt||!label||Math.abs(pt[2]-xyz[2])>600)return
+     const d=Math.hypot(pt[0]-xyz[0],pt[1]-xyz[1],pt[2]-xyz[2])
+     if(d>50&&d<bestD){bestD=d;best=label}
+   }
+   for(const o of atlasObjs){
+     if(o.area!==areaSlug||o.kind==='mine'||o.kind==='bed')continue
+     check(o.xyz,o.kind==='door'?nameDoor(o.label):o.label)
+   }
+   for(const b of boxes){
+     if(b.area!==areaSlug||!b.xyz)continue
+     const cn=chestName(b)
+     if(/^(Chest|Truhe) \d+$/.test(cn))continue
+     check(b.xyz,cn)
+   }
+   return best||''
+ }
+ const stations=Object.entries(d.stations).map(([name,pts])=>{
+   if(name==='Mining'&&pts.length>1){
+     const spotsParam=pts.map(xy=>xy.map(n=>Number(n).toFixed(4)).join(',')).join(';')
+     const labelParam=encodeURIComponent(t('Mining spot','Erzader'))
+     const listItems=pts.map((xy,i)=>{
+       const hit=mineObjs.find(o=>Math.hypot(o.xy[0]-xy[0],o.xy[1]-xy[1])<1e-4)
+       const lm=hit?nearbyLandmark(hit.xyz,s):''
+       const dep=hit?depositLabel(hit.label):''
+       const info=[dep,lm].filter(Boolean).join(' · ')
+       return `<li>${map(xy,t('Spot\u00a0','Ader\u00a0')+(i+1),'spot-pin')}${info?' · '+e(info):''}</li>`
+     }).join('')
+     return `<div class="mining-spots"><p><strong>${e(station(name))}</strong> (${pts.length}) · <a href="map.html?spots=${spotsParam}&amp;label=${labelParam}${de?'&amp;lang=de':''}">${t('Show all '+pts.length+' mining spots','Alle '+pts.length+' Erzadern zeigen')}</a></p><details><summary>${t('Individual spots','Einzelne Adern')} (${pts.length})</summary><ul class="spot-list">${listItems}</ul></details></div>`
+   }
+   return `<p>${e(station(name))} · ${pts.map((xy,i)=>map(xy,t('Spot\u00a0','Punkt\u00a0')+(i+1),'spot-pin')).join(' · ')}</p>`
+ }).join('')
  html+=fold(t('Workstations and mining','Werkstätten und Bergbau'),stations)
  for(const [ss,text]of [[d.people,t('Nearby at noon','Mittags in der Nähe')],[d.animals,t('Creatures','Kreaturen')],[d.items,t('Loose items','Lose Gegenstände')]]){
    if(ss.length)html+=fold(text+' ('+ss.length+')',`<ul class="place-list">${ss.slice().sort(sort).map(k=>`<li>${link(k)}</li>`).join('')}</ul>`)

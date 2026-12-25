@@ -25,13 +25,19 @@
   const fig = (im, label) => `<figure><img loading="lazy" tabindex="0" src="${im.src}" alt="${esc(im.cap)}" data-cap="${esc(im.cap)}"><figcaption>${label}</figcaption></figure>`;
 
   function galleryHTML(g) {
-    let h = `<section class="gallery-block" data-gallery><h3 id="${g.id}">${esc(g.title)}</h3><p class="note">${esc(g.note)}</p>`;
+    const de = document.documentElement.lang === 'de';
+    const gTitle = de ? ({'Before and after the repair (test driver)':'Vorher und nachher (Testtreiber)','With the Unofficial Patch 1.0.21':'Mit Unofficial Patch 1.0.21','All 46 books, first run (unpatched)':'Alle 46 Bücher, erster Lauf (ohne Patch)'}[g.title] || g.title) : g.title;
+    const gNote = de ? ({
+      'Side by side from the repair run. Open a picture to see it larger.': 'Vorher und nachher nebeneinander. Zum Vergrößern anklicken.'
+    }[g.note] || g.note) : g.note;
+    let h = `<section class="gallery-block" data-gallery><h3 id="${g.id}">${esc(gTitle)}</h3><p class="note">${esc(gNote)}</p>`;
     if (g.lead) h += `<ul class="gallery wide">${g.lead.map(i => thumb(i)).join('')}</ul>`;
     for (const b of g.groups) {
       const n = g.kind === 'pairs' ? b.pairs.length : b.imgs.length;
-      h += `<details class="book"${b.title === 'Slave' ? ' open' : ''}><summary>${esc(b.title)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}<span class="n">${n} spread${n === 1 ? '' : 's'}</span></summary>`;
+      const unit = de ? (n === 1 ? 'Doppelseite' : 'Doppelseiten') : (n === 1 ? 'spread' : 'spreads');
+      h += `<details class="book"${b.title === 'Slave' ? ' open' : ''}><summary>${esc(b.title)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}<span class="n">${n} ${unit}</span></summary>`;
       if (g.kind === 'pairs') {
-        h += `<ul class="gallery pairs">${b.pairs.map(p => `<li class="pair"><div class="two">${fig(p.before, 'Before')}${fig(p.after, 'After')}</div><div class="cap">${esc(p.before.cap.replace(/, before the repair$/, ''))}</div></li>`).join('')}</ul>`;
+        h += `<ul class="gallery pairs">${b.pairs.map(p => `<li class="pair"><div class="two">${fig(p.before, de ? 'Vorher' : 'Before')}${fig(p.after, de ? 'Nachher' : 'After')}</div><div class="cap">${esc(p.before.cap.replace(/, before the repair$/, ''))}</div></li>`).join('')}</ul>`;
       } else {
         h += `<ul class="gallery">${b.imgs.map(i => thumb(i)).join('')}</ul>`;
       }
@@ -41,8 +47,9 @@
   }
 
   function insertGalleries(root, slug) {
+    const deAfter = { 'Bug: blank pictures': 'Fehler: leere Bilder', 'Screenshots': 'Bildschirmfotos' };
     for (const g of (W.galleries[slug] || [])) {
-      const h2 = [...root.querySelectorAll('h2')].find(h => h.textContent.startsWith(g.after));
+      const h2 = [...root.querySelectorAll('h2')].find(h => h.textContent.startsWith(g.after) || (deAfter[g.after] && h.textContent.startsWith(deAfter[g.after])));
       if (!h2) continue;
       let end = h2.nextElementSibling;
       while (end && end.tagName !== 'H2') end = end.nextElementSibling;
@@ -58,11 +65,12 @@
   }
 
   function infobox(p) {
+    const de = document.documentElement.lang === 'de';
     const lead = W.lead[p.slug], rows = Object.entries(p.info);
     if (!lead && !rows.length) return '';
     const n = countImgs(p.slug);
-    if (n) rows.push(['Screenshots', String(n)]);
-    rows.push(p.source === 'generated from the game files' ? ['Game version', '1.1'] : ['Source', `<code>${esc(p.file)}</code>`]);
+    if (n) rows.push([de ? 'Bilder' : 'Screenshots', String(n)]);
+    rows.push(p.source === 'generated from the game files' ? [de ? 'Spielversion' : 'Game version', '1.1'] : [de ? 'Quelle' : 'Source', `<code>${esc(p.file)}</code>`]);
 
     return `<aside class="infobox"><div class="ib-title">${esc(p.title)}</div>${lead ? `<figure><img src="${lead.src}" alt="${esc(lead.cap)}" data-cap="${esc(lead.cap)}" tabindex="0"><figcaption>${esc(lead.cap)}</figcaption></figure>` : ''}<table>${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${v.startsWith('<') ? v : esc(v)}</td></tr>`).join('')}</table></aside>`;
   }
@@ -173,7 +181,7 @@
     $('#foot').textContent=german?'Inoffizielles Fanwiki für Gothic 1 Remake 1.1. Texte und Bilder des Spiels gehören THQ Nordic. Teile der Website wurden automatisch übersetzt.':'Unofficial fan wiki for Gothic 1 Remake 1.1. Game text and artwork belong to THQ Nordic.';
     if (art.querySelector('.item-sheet,.npc-page,.quest-page,.place-page,.beast-page,.handbook,.magic-page,.atlas-page')) {
       const heads=[...art.querySelectorAll('h2')];
-      $('#navsec').innerHTML=heads.map((h,i)=>'<li><a href="#'+slug+'" data-go="'+(h.id='topic'+i)+'">'+esc(h.textContent)+'</a></li>').join('');
+      $('#navsec').innerHTML=heads.map((h,i)=>'<li><a href="#'+slug+'" data-go="'+(h.id||='topic'+i)+'">'+esc(h.textContent)+'</a></li>').join('');
       $('#navpage').hidden=!heads.length;
       Player.mount(p,art);
       const limit=document.querySelector('#chapter')?.selectedIndex||0;
@@ -191,7 +199,7 @@
     let md = p.md.replace(/^# .*\n+/, '');
     if(!['game-books','bug-tracker','writings-art','book-reader-bug'].includes(slug))art.innerHTML = infobox(p) + marked.parse(md);
     else art.querySelectorAll('.book-text').forEach(el=>el.setAttribute('data-original',''));
-    art.querySelectorAll('strong').forEach(s => { const t = s.textContent.trim().toLowerCase(); if (['tested', 'read', 'guess'].includes(t)) { s.className = 'badge ' + t; } });
+    art.querySelectorAll('strong').forEach(s => { const t = s.textContent.trim().toLowerCase(); const map = { tested: 'tested', read: 'read', guess: 'guess', getestet: 'tested', gelesen: 'read', vermutung: 'guess' }; if (map[t]) { s.className = 'badge ' + map[t]; } });
     if (slug === 'testing-and-modding') { const first = art.querySelector('h2'); const tpl = document.createElement('template'); tpl.innerHTML = featured(); art.insertBefore(tpl.content, first); }
     insertGalleries(art, slug);
     const ts = art.querySelector('#textsearch'); if (ts) mountTexts(ts);

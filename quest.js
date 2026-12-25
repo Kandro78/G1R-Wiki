@@ -53,20 +53,41 @@ function questView(W,de,dict={}){
    const who=w.giver
    const group=(a,b,ss)=>ss?.length?`<p><b>${t(a,b)}</b> · ${ss.map(k=>link(k)+state(k)).join(' · ')}</p>`:''
    const hits=unique([who,...w.rows.flatMap(x=>x.targets),...w.rows.flatMap(x=>x.items.map(a=>a[0])).filter(k=>by[k].pins===1)].filter(k=>by[k]?.pins))
-   const danger=[w.deaths.length?t('Keep alive','Am Leben halten')+' · '+w.deaths.map(x=>e(tr(x))).join(', ')+'.':'',bilingual(w.fail)].filter(Boolean)
+   const danger=[w.deaths.length?t('Keep alive','Am Leben halten')+' · '+w.deaths.map(x=>e(tr(x))).join(', ')+'.':'',s==='quest-whistlers-sword'?'':bilingual(w.fail)].filter(Boolean)
    const paths={
     'quest-bar-the-truth':[[t('Free Arlin','Arlin befreien'),[]],[t('Leave him in prison','Im Kerker lassen'),[4,5]]],
     'quest-between-a-rock-and-a-hard-place':[[t('Forged key','Geschmiedeter Schlüssel'),[6]],[t('Stolen key','Gestohlener Schlüssel'),[1,2]]],
     'quest-forged-rivalries':[[t('Supply steel','Stahl liefern'),[3]],[t('Pay ore','Erz zahlen'),[1]]],
     'quest-the-templars-blade':[[t('Get the sword','Schwert besorgen'),[4,5,6]],[t('Forge it','Selbst schmieden'),[2]]],
-    'quest-the-focus-in-the-troll-canyon':[[t('Keep the troll alive','Troll am Leben lassen'),[4]],[t('Kill the troll','Troll töten'),[3]]]
+    'quest-the-focus-in-the-troll-canyon':[[t('Keep the troll alive','Troll am Leben lassen'),[4]],[t('Kill the troll','Troll töten'),[3]]],
+    'quest-the-path-chosen':[[t('Permission from Ur-Nazkrog','Erlaubnis von Ur-Nazkrog'),[4,5]],[t("Muk's secret path",'Muks geheimer Weg'),[3,6,7,8]]]
    }[s]
+   const order=s==='quest-the-path-chosen'?[1,2,5,6,7,4,3,0]:w.order
    const choice=paths?'<p><label>'+t('Show route','Weg anzeigen')+' <select class="qpath"><option value="">'+t('All objectives','Alle Ziele')+'</option>'+paths.map(([name,skip])=>'<option value="'+skip.join(',')+'">'+name+'</option>').join('')+'</select></label></p>':''
-   const tasks=w.order.map(i=>{
+   const failNote=(i,x)=>{
+     if(!x.fail)return ''
+     if(s==='quest-casting-shadows'&&i===6)return t('Fails if the Mordrag job for Thorus fails (such as mentioning Thorus to Mordrag), costing 5 Old Camp standing.','Scheitert, wenn Thorus’ Auftrag gegen Mordrag fehlschlägt (etwa wenn du Thorus gegenüber Mordrag erwähnst), und kostet 5 Rufpunkte im Alten Lager.')
+     if(s==='quest-casting-shadows'&&i===7)return t('Fails if you give Whistler back his ore instead of the sword. Bringing the sword gives +3 standing; keeping the ore for two days gives +2.','Scheitert, wenn du Whistler sein Erz statt des Schwerts zurückgibst. Das Schwert bringt +3 Ruf, das Erz zwei Tage zu behalten +2.')
+     if(s==='quest-whistlers-sword'&&i===0)return t('Fails if you challenge Fisk with "Weren\'t you going to sell it for a hundred?", which raises his price to 500 ore.','Scheitert, wenn du Fisk vorhältst, dass er das Schwert für 100 Erz verkaufen wollte; er erhöht den Preis dann auf 500 Erz.')
+     if(s==='quest-between-a-rock-and-a-hard-place'&&i===0)return t('Fails if Darrion is angry from Forged Rivalries or you provoke him. Stealing Gomez\'s dungeon key still completes the rescue.','Scheitert, wenn Darrion wegen Schmiederivalen verärgert ist oder du ihn provozierst. Mit Gomez’ Kerkerschlüssel kannst du Stone trotzdem befreien.')
+     if(s==='quest-the-almanac')return t('If this step fails in Milten\'s talk (exact dialogue trigger unconfirmed), Cor Kalom sends you to buy the book from Cronos instead.','Falls dieser Schritt im Gespräch mit Milten scheitert (genauer Auslöser nicht bestätigt), schickt dich Cor Kalom stattdessen zu Cronos, um das Buch zu kaufen.')
+     return ''
+   }
+   let prevRoute=''
+   const routeTag=stepNum=>{
+     if(!paths)return ''
+     const inA=!paths[1][1].includes(stepNum),inB=!paths[0][1].includes(stepNum)
+     const cur=inA&&!inB?paths[0][0]:!inA&&inB?paths[1][0]:''
+     const show=cur&&cur!==prevRoute?`<span class="qroute-tag">${e(cur)}</span>`:''
+     prevRoute=cur
+     return show
+   }
+   const tasks=order.map(i=>{
      const x=w.rows[i], next=x.then.map(n=>`<a href="${base+p.route}#step-${n+1}" data-jump="${n+1}">${e(w.rows[n].text[+de])}</a>`)
      const extras=x.targets.map(actor).concat(x.items.map(row=>item(row)+(by[row[0]].pins===1?pin([row[0]]):'')))
-     return `<li id="step-${i+1}">${check('step.'+s+'.'+i,x.text[+de])} ${x.xp?`<b>+${x.xp} XP</b>`:''} ${state(s+'/'+i)}
-     ${x.fail?`<div class="qwarn">${t('This objective can fail independently.','Dieses Ziel kann einzeln scheitern.')}</div>`:''}
+     const fNote=failNote(i,x)
+     return `<li id="step-${i+1}">${routeTag(i+1)}${check('step.'+s+'.'+i,x.text[+de])} ${x.xp?`<b>+${x.xp} XP</b>`:''} ${state(s+'/'+i)}
+     ${fNote?`<div class="qwarn">${e(fNote)}</div>`:''}
      ${extras.length?`<div class="qextras">${extras.join(' ')}</div>`:''}
      ${next.length>1?disclosure(t('Paths from here','Mögliche nächste Ziele'),next.map(a=>'<p>'+a+'</p>').join('')):''}</li>`
    }).join('')
@@ -102,7 +123,7 @@ function questView(W,de,dict={}){
    ${w.take.length?disclosure(t('Possible hand-ins and costs by route','Mögliche Abgaben und Kosten je nach Weg'),costs):''}
    ${special(p)}
    <section class="walk"><h2>${t('Objective checklist','Checkliste der Ziele')}</h2>
-   ${t('Tick the objectives on your route. Some are alternatives.','Markiere die Ziele deines Weges. Manche schließen sich aus.')}
+   ${paths?t('Choose your route to hide steps that do not apply.','Wähle deinen Weg, um die anderen Ziele auszublenden.'):''}
    <p>${pin(hits,t('Map of quest targets','Ziele auf der Karte'))} <span class="qprogress"></span></p>
    ${choice}<ol>${tasks}</ol></section>
    <h2>${t('Rewards','Belohnungen')}</h2>
@@ -116,7 +137,7 @@ function questView(W,de,dict={}){
    ${group('Earlier leads','Vorgeschichte',w.before.filter(k=>!w.require?.includes(k)))}${group('Where to go next','Danach',w.next)}${group('Related','Siehe auch',w.related.filter(k=>![...w.before,...w.next||[],...w.locks,...w.risks,...w.require||[]].includes(k)))}
    ${link('quests')}
    ${disclosure(t('Original journal and objectives','Tagebuch und Originalziele'),journal.map(x=>'<p>'+e(x)+'</p>').join(''))}
-   ${disclosure(t('Technical details','Technische Details'),w.order.map(i=>`<p>${e(w.rows[i].text[+de])}<br><code>${e(w.classes[i])}</code></p>`).join(''))}
+   ${disclosure(t('Technical details','Technische Details'),order.map(i=>`<p>${e(w.rows[i].text[+de])}<br><code>${e(w.classes[i])}</code></p>`).join(''))}
    ${issues.length?disclosure(t('Known issues and fixes','Bekannte Probleme und Korrekturen'),issues.map(([id,en,ger])=>`<p><a href="${base+by['bug-tracker'].route}#issue-${id}">${typeof id==='number'?'#':'v'}${id}</a> · ${e(t(en,ger))}</p>`).join('')):''}
    </div></section>`
  }
@@ -131,7 +152,7 @@ function questView(W,de,dict={}){
        <div>${risk(p)} · XP ${e(experience(p))}</div>
        ${give.length?`<small>${e(give.slice(0,2).join(' · '))}${give.length>2?' …':''}</small>`:''}</section>`
    }).join('')
-   return `<section data-original class="quest-page qdir"><div class="qfilters"></div><aside class="qpreview" hidden></aside>
+   return `<section data-original class="quest-page qdir"><div class="qfilters dir-filter"></div><aside class="qpreview" hidden></aside>
     <p>${t('Quests at risk come first in each chapter.','Quests, die scheitern können, stehen pro Kapitel zuerst.')}</p>
     <p role="status" class="qcount"></p><div class="qcards">${cards}</div></section>`
  }
@@ -171,7 +192,7 @@ function questView(W,de,dict={}){
      const stat={'quest-admission-to-the-old-camp':'Points_OC','quest-casting-shadows':'Points_OC','quest-admission-to-the-new-camp':'Points_NC','quest-admission-to-the-swamp-camp':'Kalom_Counter','quest-canvassing-customers':'NC_JointsDistributed'}[p.slug]
      if(stat&&v[stat]!=null)add(box,t('Progress ','Fortschritt ')+v[stat]+'/'+({Points_OC:16,Points_NC:45,Kalom_Counter:4,NC_JointsDistributed:10})[stat])
      if(timer==='Wolf_Crafting_Armor'&&v.MCPlatesDelivered===1)add(box,t('Plates delivered','Platten abgegeben'))
-   }else box.insertAdjacentHTML('afterend',`<p><a href="${base||'./'}#save">${t('Check a save in this tab','Spielstand in diesem Tab prüfen')}</a></p>`)
+   }
    if(root.classList.contains('qdir')){
      const wrap=root.querySelector('.qfilters')
      for(const c of all('.qcard'))if(chapter&&+c.dataset.ch>chapter)c.remove()
@@ -183,16 +204,17 @@ function questView(W,de,dict={}){
      const filters={ch:t('Chapter','Kapitel'),camp:t('Camp','Lager'),type:t('Type','Art'),giver:t('Giver','Auftraggeber'),risk:t('Failure','Risiko'),pay:t('Rewards','Belohnungen'),cost:t('Item checks','Gegenstände'),lock:t('Camp lockout','Lagersperre'),manual:t('Checklist','Checkliste')}
      if(save)filters.status=t('Save state','Spielstand')
      const options={yes:t('Yes','Ja'),no:t('No','Nein'),items:t('Items or supplies','Gegenstände oder Material'),talk:t('Dialogue XP','Dialog-EP'),xp:'XP',recipe:t('Recipes','Rezepte'),skill:t('Skills','Talente')}
-     wrap.innerHTML=`<input type="search" aria-label="${t('Find a quest','Quest suchen')}" placeholder="${t('Find a quest','Quest suchen')}">`+Object.entries(filters).map(([k,label])=>{
+     wrap.innerHTML=`<label class="dir-search"><span>${t('Find a quest','Quest suchen')}</span><input type="search" placeholder="${t('Find a quest','Quest suchen')}"></label>`+Object.entries(filters).map(([k,label])=>{
        const values=k==='manual'?['yes','no']:unique(cards.flatMap(x=>k==='pay'?x.dataset.pay.split(' '):[x.dataset[k]])).filter(Boolean).sort()
        return `<label>${label}<select data-k="${k}"><option value="">${t('All','Alle')}</option>${values.map(v=>`<option value="${e(v)}">${e(options[v]||v)}</option>`).join('')}</select></label>`
-     }).join('')+`<button>${t('Reset filters','Filter zurücksetzen')}</button>`
+     }).join('')+`<button type="button" class="dir-reset">${t('Reset filters','Filter zurücksetzen')}</button>`
      const fields=all('select[data-k]'),q=wrap.querySelector('input')
      const fold=document.createElement('details')
-     fold.className='qmore'
-     fold.innerHTML='<summary>'+t('Filters','Filter')+'</summary><div></div>'
-     fold.open=!matchMedia('(max-width:700px)').matches
-     while(q.nextSibling)fold.lastChild.append(q.nextSibling)
+     fold.className='qmore more-filters'
+     fold.innerHTML='<summary>'+t('Filters','Filter')+'</summary><div class="filter-options"></div>'
+     fold.open=!matchMedia('(max-width:760px)').matches
+     const searchLabel=wrap.querySelector('.dir-search')
+     while(searchLabel.nextSibling)fold.lastChild.append(searchLabel.nextSibling)
      wrap.append(fold)
      function filter(){
        const active=fields.filter(f=>f.value).length

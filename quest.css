@@ -31,6 +31,7 @@
 .quest-page .qbody .walk li{background:linear-gradient(105deg,rgba(197,155,84,.13),transparent),var(--panel)}
 .quest-page .qbody .walk li.qdone{background:#7895471a}
 .quest-page .qpath{font:inherit;background:var(--stone);color:var(--stone-fg);padding:.45em;max-width:100%}
+.quest-page .qroute-tag{display:block;width:fit-content;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--gold);border:1px solid var(--border);padding:2px 8px;margin:0 0 .45rem;background:var(--stone)}
 .quest-page .qvotes{font-weight:bold}
 
 @media(max-width:700px){.quest-page .qmore>div{grid-template-columns:repeat(2,minmax(0,1fr))}}

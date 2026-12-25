@@ -2,7 +2,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:wght@600&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap">
-<link rel="stylesheet" href="wiki.css?v=e644d3fd4c6f"><link rel="stylesheet" href="play.css?v=211ddf7447fc"><link rel="stylesheet" href="handbook.css?v=f45a7ac61859"><link rel="stylesheet" href="player.css?v=4cbd389f4b67"><link rel="stylesheet" href="quest.css?v=5eb26ccf632c"><link rel="stylesheet" href="field.css?v=3088378133b6"><link rel="stylesheet" href="item.css?v=2b9cb91fdd40"><link rel="stylesheet" href="save-reader.css?v=dab49a2933f0">
+<link rel="stylesheet" href="wiki.css?v=e644d3fd4c6f"><link rel="stylesheet" href="play.css?v=354cc64cc762"><link rel="stylesheet" href="handbook.css?v=f45a7ac61859"><link rel="stylesheet" href="player.css?v=4cbd389f4b67"><link rel="stylesheet" href="quest.css?v=186ff60714d6"><link rel="stylesheet" href="field.css?v=3088378133b6"><link rel="stylesheet" href="item.css?v=2b9cb91fdd40"><link rel="stylesheet" href="save-reader.css?v=dab49a2933f0">
 
 <header class="top">
   <div class="top-in">
@@ -39,20 +39,14 @@
    
    
    <section class="walk"><h2>Objective checklist</h2>
-   Tick the objectives on your route. Some are alternatives.
+   Choose your route to hide steps that do not apply.
    <p><a class="qpin" href="map.html?pin=muk&pin=umakhal&pin=ur-nazkrog&pin=to-churnagg">Map of quest targets</a> <span class="qprogress"></span></p>
-   <ol><li id="step-2"><label><input type="checkbox" data-save="step.quest-the-path-chosen.1"> Kill Grazkrak</label>  <small data-state="quest-the-path-chosen/1"></small>
+   <p><label>Show route <select class="qpath"><option value="">All objectives</option><option value="4,5">Permission from Ur-Nazkrog</option><option value="3,6,7,8">Muk's secret path</option></select></label></p><ol><li id="step-2"><label><input type="checkbox" data-save="step.quest-the-path-chosen.1"> Kill Grazkrak</label>  <small data-state="quest-the-path-chosen/1"></small>
      
      
-     </li><li id="step-3"><label><input type="checkbox" data-save="step.quest-the-path-chosen.2"> For the language route, master Orcish</label>  <small data-state="quest-the-path-chosen/2"></small>
+     </li><li id="step-3"><span class="qroute-tag">Muk's secret path</span><label><input type="checkbox" data-save="step.quest-the-path-chosen.2"> For the language route, master Orcish</label>  <small data-state="quest-the-path-chosen/2"></small>
      
      
-     </li><li id="step-4"><label><input type="checkbox" data-save="step.quest-the-path-chosen.3"> Help Muk get meatbug ragout</label>  <small data-state="quest-the-path-chosen/3"></small>
-     
-     <div class="qextras"><span class="qactor" data-person="muk"><a href="characters/muk/" data-article="muk">Muk</a> <a class="qpin" href="map.html?pin=muk">Map</a></span></div>
-     </li><li id="step-5"><label><input type="checkbox" data-save="step.quest-the-path-chosen.4"> Leave Umakhal behind at the entrance</label>  <small data-state="quest-the-path-chosen/4"></small>
-     
-     <div class="qextras"><span class="qactor" data-person="umakhal"><a href="characters/umakhal/" data-article="umakhal">Umakhal</a> <a class="qpin" href="map.html?pin=umakhal">Map</a></span></div>
      </li><li id="step-6"><label><input type="checkbox" data-save="step.quest-the-path-chosen.5"> Speak to Ur-Nazkrog</label>  <small data-state="quest-the-path-chosen/5"></small>
      
      <div class="qextras"><span class="qactor" data-person="ur-nazkrog"><a href="characters/ur-nazkrog/" data-article="ur-nazkrog">Ur-Nazkrog</a> <a class="qpin" href="map.html?pin=ur-nazkrog">Map</a></span></div>
@@ -62,6 +56,12 @@
      </li><li id="step-8"><label><input type="checkbox" data-save="step.quest-the-path-chosen.7"> Speak to To-Churnagg and lead the way to the temple</label>  <small data-state="quest-the-path-chosen/7"></small>
      
      <div class="qextras"><span class="qactor" data-person="to-churnagg"><a href="characters/to-churnagg/" data-article="to-churnagg">To-Churnagg</a> <a class="qpin" href="map.html?pin=to-churnagg">Map</a></span></div>
+     </li><li id="step-5"><span class="qroute-tag">Permission from Ur-Nazkrog</span><label><input type="checkbox" data-save="step.quest-the-path-chosen.4"> Leave Umakhal behind at the entrance</label>  <small data-state="quest-the-path-chosen/4"></small>
+     
+     <div class="qextras"><span class="qactor" data-person="umakhal"><a href="characters/umakhal/" data-article="umakhal">Umakhal</a> <a class="qpin" href="map.html?pin=umakhal">Map</a></span></div>
+     </li><li id="step-4"><label><input type="checkbox" data-save="step.quest-the-path-chosen.3"> Help Muk get meatbug ragout</label>  <small data-state="quest-the-path-chosen/3"></small>
+     
+     <div class="qextras"><span class="qactor" data-person="muk"><a href="characters/muk/" data-article="muk">Muk</a> <a class="qpin" href="map.html?pin=muk">Map</a></span></div>
      </li><li id="step-1"><label><input type="checkbox" data-save="step.quest-the-path-chosen.0"> Open the way into the Sleeper's temple</label>  <small data-state="quest-the-path-chosen/0"></small>
      
      
@@ -77,7 +77,7 @@
    <p><b>Earlier leads</b> · <a href="quests/acquired-taste/" data-article="quest-acquired-taste">Acquired Taste</a><small data-state="quest-acquired-taste"></small> · <a href="quests/a-warriors-honor/" data-article="quest-a-warriors-honor">A Warrior's Honor</a><small data-state="quest-a-warriors-honor"></small> · <a href="quests/the-orc-enclave/" data-article="quest-the-orc-enclave">The Orc Enclave</a><small data-state="quest-the-orc-enclave"></small></p><p><b>Where to go next</b> · <a href="quests/the-dreamers-nightmare/" data-article="quest-the-dreamers-nightmare">The Dreamer's Nightmare</a><small data-state="quest-the-dreamers-nightmare"></small></p>
    <a href="quests/" data-article="quests">Quests</a>
    <details ><summary>Original journal and objectives</summary><p>I gotta find a way inside the Sleeper Temple.</p><p>I have to find a way to get into the Sleeper Temple.</p><p>Ur-Shak suggested I learn the orcs' language. Could make things easier if I can talk to them.</p><p>Looks like I'm not honorable enough, even with the Ulu-Mulu: gonna have to fight another duel. (At least I didn't get killed on sight ...)</p><p>Defeated the orc warrior and was allowed into the Enclave. (And I should maybe ask Ur-Shak if there's any other surprises waiting for me ...)</p><p>Won't get into the temple just like that. (Of course not.) But Ur-Shak doesn't know anything else that could help me right now. Gotta figure something out.</p><p>But he said he'll be around if I need anything.</p><p>This one orc sarted following me around, keeping an eye on me.</p><p>An orc called Muk seems interested in talking to me - but not unless I've lost Umakhal.</p><p>Ur-Shak was able to help me: as a warrior, Umakhal isn't allowed into some areas of the Enclave.</p><p>Muk and I have a deal: I get him the human food he craves and he'll show me how I can get inside the temple.</p><p>He showed me a secret path. Gotta be careful, though - if the guards see me, having the Ulu-Mulu is neither here nor there ...</p><p>I could try and talk to Ur-Nazkrog (the head shaman). Seems to have the final say on letting me inside the temple.</p><p>Talked to her. She says I have to &quot;shape life from death&quot; first.</p><p>Ur-Nazkrog didn't only agree to let me inside the temple, she seems to think I appeared in a kind of prophecy? She wants to accompany me to the temple.</p><p>To-Churnagg and his warriors attacked me - I had to take them down so I could continue ...</p><p>To-Churnagg tried to stop me from entering the temple. He wanted to attack me but Ur-Nazkrog managed to convince him to let me continue ...</p><p>I gotta get access to the temple.</p><p>I gotta defeat the orc warrior.</p><p>Learning the orcs' language could be helpful.</p><p>I should help Muk out.</p><p>I gotta lose Umakhal.</p><p>I should talk to Ur-Nazkrog.</p><p>I should get Ur-Nazkrog's support.</p><p>I'm supposed to lead the way to the temple.</p></details>
-   <details ><summary>Technical details</summary><p>Kill Grazkrak<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_DUEL</code></p><p>For the language route, master Orcish<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_LEARN</code></p><p>Help Muk get meatbug ragout<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_MUK</code></p><p>Leave Umakhal behind at the entrance<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_RIDOFUMAKHAL</code></p><p>Speak to Ur-Nazkrog<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_URNAZKROG</code></p><p>Win Ur-Nazkrog's support<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_BURIAL</code></p><p>Speak to To-Churnagg and lead the way to the temple<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_GUIDE</code></p><p>Open the way into the Sleeper's temple<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_ACCESS</code></p></details>
+   <details ><summary>Technical details</summary><p>Kill Grazkrak<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_DUEL</code></p><p>For the language route, master Orcish<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_LEARN</code></p><p>Speak to Ur-Nazkrog<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_URNAZKROG</code></p><p>Win Ur-Nazkrog's support<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_BURIAL</code></p><p>Speak to To-Churnagg and lead the way to the temple<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_GUIDE</code></p><p>Leave Umakhal behind at the entrance<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_RIDOFUMAKHAL</code></p><p>Help Muk get meatbug ragout<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_MUK</code></p><p>Open the way into the Sleeper's temple<br><code>Quest_ORCENCLAVE_ACCESSSLEEPERTEMPLE_ACCESSSLEEPERTEMPLE_OBJ_ACCESS</code></p></details>
    
    </div></section></article>
   </main>
@@ -98,4 +98,4 @@
 
 <script src="marked.js"></script>
 <script src="directory.js?v=d283cf78aeba"></script><script>Object.assign(WIKI,{"lead":{},"coords":[],"galleries":{},"achievements":{},"goals":{}});Object.assign(WIKI.pages[65],{"slug":"quest-the-path-chosen","file":"quest-the-path-chosen.md","title":"The Path Chosen","md":"","info":{"Type":"Main quest","Camp":"Orc Enclave","Chapter":"5","Experience":"1,000","Can fail":"No known trigger"},"parent":"quests","nav":null,"source":"generated from the game files","edited":1795466280.483132,"route":"quests/the-path-chosen/","pins":0,"de":"Der gewählte Pfad","icon":"","crafted":false,"rewards":{"base":1000,"hidden":0,"talk":[]},"walk":{}})</script>
-<script src="save-reader.js?v=5e52a1b4795b"></script><script src="field.js?v=7d2d7e483fa9"></script><script src="quest.js?v=f916fcf88444"></script><script src="player.js?v=3aacf25f0fd6"></script><script src="item.js?v=7ea39d40845c"></script><script src="play.js?v=c8323c3ce376"></script><script src="reader.js?v=d82ba8525944"></script><script src="wiki.js?v=bae920e57161"></script>
+<script src="save-reader.js?v=5e52a1b4795b"></script><script src="field.js?v=7d2d7e483fa9"></script><script src="quest.js?v=c55028da397f"></script><script src="player.js?v=456b77163ec1"></script><script src="item.js?v=7ea39d40845c"></script><script src="play.js?v=e71f99620c97"></script><script src="reader.js?v=d82ba8525944"></script><script src="wiki.js?v=09cdd7a029a4"></script>

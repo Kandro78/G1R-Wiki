@@ -131,10 +131,10 @@ function playTools(p,art,chapter,de,save){
          body.append(...td.childNodes);td.append(body)
        })
        if(s==='weapons'&&row.cells.length===7){
-         const toggle=button(t('Show chapter and traders','Kapitel und Händler anzeigen'),()=>{
+         const toggle=button(t('Show traders','Händler anzeigen'),()=>{
            const open=row.classList.toggle('expanded')
            toggle.setAttribute('aria-expanded',String(open))
-           toggle.textContent=open?t('Hide details','Details ausblenden'):t('Show chapter and traders','Kapitel und Händler anzeigen')
+           toggle.textContent=open?t('Hide traders','Händler ausblenden'):t('Show traders','Händler anzeigen')
          })
          toggle.setAttribute('aria-expanded','false');toggle.className='mobile-expand'
          row.cells[2].firstElementChild.append(toggle)
@@ -208,7 +208,8 @@ function playTools(p,art,chapter,de,save){
        line.append(' → ',link(key))
        if(master.some(r=>r[0]===key))line.append(t(' (master result)',' (Meisterergebnis)'))
        for(const id of books)if(by[id])line.append(' · ',link(id))
-       if(skills.length)line.append(' · '+skills.map(tr).join(' / '))
+       if(skills.includes('One-Hand Smithing')&&skills.includes('Two-Hand Smithing'))line.append(' · '+t('Recommended: One-Hand Smithing (plan also lists Two-Hand Smithing)','Empfohlen: Einhandwaffen schmieden (Plan nennt auch Zweihandwaffen schmieden)'))
+       else if(skills.length)line.append(' · '+skills.map(tr).join(' / '))
        list.append(line)
      }
      result.append(list,link(k),el('h3',save?t('Still needed after inventory','Fehlend nach Inventarabgleich'):t('Raw materials','Rohstoffe')))

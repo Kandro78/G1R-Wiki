@@ -2,7 +2,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:wght@600&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap">
-<link rel="stylesheet" href="wiki.css?v=e644d3fd4c6f"><link rel="stylesheet" href="play.css?v=211ddf7447fc"><link rel="stylesheet" href="handbook.css?v=f45a7ac61859"><link rel="stylesheet" href="player.css?v=4cbd389f4b67"><link rel="stylesheet" href="quest.css?v=5eb26ccf632c"><link rel="stylesheet" href="field.css?v=3088378133b6"><link rel="stylesheet" href="item.css?v=2b9cb91fdd40"><link rel="stylesheet" href="save-reader.css?v=dab49a2933f0">
+<link rel="stylesheet" href="wiki.css?v=e644d3fd4c6f"><link rel="stylesheet" href="play.css?v=354cc64cc762"><link rel="stylesheet" href="handbook.css?v=f45a7ac61859"><link rel="stylesheet" href="player.css?v=4cbd389f4b67"><link rel="stylesheet" href="quest.css?v=186ff60714d6"><link rel="stylesheet" href="field.css?v=3088378133b6"><link rel="stylesheet" href="item.css?v=2b9cb91fdd40"><link rel="stylesheet" href="save-reader.css?v=dab49a2933f0">
 
 <header class="top">
   <div class="top-in">
@@ -39,15 +39,15 @@
    <details ><summary>Mögliche Abgaben und Kosten je nach Weg</summary><span class="qitem" data-item="item-light-two-hander-itmw-2h-sword-light-01-stone" data-n="1"><img width="28" height="28" loading="lazy" src="img/ic-itmw-2h-sword-light-01-stone.webp" alt=""><a href="de/items/light-two-hander-itmw-2h-sword-light-01-stone/" data-article="item-light-two-hander-itmw-2h-sword-light-01-stone">Leichter Zweihänder</a></span> <span class="qitem" data-item="item-light-two-hander" data-n="1"><img width="28" height="28" loading="lazy" src="img/ic-itmw-2h-sword-light-01.webp" alt=""><a href="de/items/light-two-hander/" data-article="item-light-two-hander">Leichter Zweihänder</a></span></details>
    
    <section class="walk"><h2>Checkliste der Ziele</h2>
-   Markiere die Ziele deines Weges. Manche schließen sich aus.
+   Wähle deinen Weg, um die anderen Ziele auszublenden.
    <p><a class="qpin" href="map.html?lang=de&pin=stone&pin=gor-na-zar&pin=darrion">Ziele auf der Karte</a> <span class="qprogress"></span></p>
    <p><label>Weg anzeigen <select class="qpath"><option value="">Alle Ziele</option><option value="4,5,6">Schwert besorgen</option><option value="2">Selbst schmieden</option></select></label></p><ol><li id="step-1"><label><input type="checkbox" data-save="step.quest-the-templars-blade.0"> Frag Gor Na Zar nach der Klinge</label> <b>+75 XP</b> <small data-state="quest-the-templars-blade/0"></small>
      
      <div class="qextras"><span class="qactor" data-person="gor-na-zar"><a href="de/characters/gor-na-zar/" data-article="gor-na-zar">Gor Na Zar</a> <a class="qpin" href="map.html?lang=de&pin=gor-na-zar">Karte</a></span></div>
-     </li><li id="step-2"><label><input type="checkbox" data-save="step.quest-the-templars-blade.1"> Besorge ein Kriegsschwert</label>  <small data-state="quest-the-templars-blade/1"></small>
+     </li><li id="step-2"><span class="qroute-tag">Selbst schmieden</span><label><input type="checkbox" data-save="step.quest-the-templars-blade.1"> Besorge ein Kriegsschwert</label>  <small data-state="quest-the-templars-blade/1"></small>
      
      <div class="qextras"><span class="qitem" data-item="item-war-sword-itmw-1h-sword-05-darrion" data-n="1"><img width="28" height="28" loading="lazy" src="img/ic-itmw-1h-sword-05-darrion.webp" alt=""><a href="de/items/war-sword-itmw-1h-sword-05-darrion/" data-article="item-war-sword-itmw-1h-sword-05-darrion">Kriegsschwert</a></span></div>
-     </li><li id="step-4"><label><input type="checkbox" data-save="step.quest-the-templars-blade.3"> Bitte Darrion um Hilfe, wenn du selbst schmieden willst</label>  <small data-state="quest-the-templars-blade/3"></small>
+     </li><li id="step-4"><span class="qroute-tag">Schwert besorgen</span><label><input type="checkbox" data-save="step.quest-the-templars-blade.3"> Bitte Darrion um Hilfe, wenn du selbst schmieden willst</label>  <small data-state="quest-the-templars-blade/3"></small>
      
      <div class="qextras"><span class="qactor" data-person="darrion"><a href="de/characters/darrion/" data-article="darrion">Darrion</a> <a class="qpin" href="map.html?lang=de&pin=darrion">Karte</a></span></div>
      </li><li id="step-5"><label><input type="checkbox" data-save="step.quest-the-templars-blade.4"> Zeig Darrion einen leichten Zweihänder. Als Nachweis kannst du deine eigene Klinge oder Stones Variante vorlegen.</label>  <small data-state="quest-the-templars-blade/4"></small>
@@ -91,5 +91,5 @@
 </dialog>
 
 <script src="marked.js"></script>
-<script src="directory.js?v=d283cf78aeba"></script><script>Object.assign(WIKI,{"lead":{},"coords":[],"galleries":{},"achievements":{},"goals":{}});Object.assign(WIKI.pages[51],{"slug":"quest-the-templars-blade","file":"quest-the-templars-blade.md","title":"The Templar's Blade","md":"","info":{"Type":"Side quest","Camp":"Old Camp","Chapter":"2","Given by":"\u003ca href=\"#stone\">Stone\u003c/a>","Experience":"775","Can fail":"yes"},"parent":"quests","nav":null,"source":"generated from the game files","edited":1795466280.483132,"route":"quests/the-templars-blade/","pins":0,"de":"Die Klinge des Templers","icon":"","crafted":false,"rewards":{"base":500,"hidden":0,"talk":[]},"walk":{}})</script><script src="german.js?v=b09b923454e7"></script>
-<script src="save-reader.js?v=5e52a1b4795b"></script><script src="field.js?v=7d2d7e483fa9"></script><script src="quest.js?v=f916fcf88444"></script><script src="player.js?v=3aacf25f0fd6"></script><script src="item.js?v=7ea39d40845c"></script><script src="play.js?v=c8323c3ce376"></script><script src="reader.js?v=d82ba8525944"></script><script src="wiki.js?v=bae920e57161"></script>
+<script src="directory.js?v=d283cf78aeba"></script><script>Object.assign(WIKI,{"lead":{},"coords":[],"galleries":{},"achievements":{},"goals":{}});Object.assign(WIKI.pages[51],{"slug":"quest-the-templars-blade","file":"quest-the-templars-blade.md","title":"The Templar's Blade","md":"","info":{"Type":"Side quest","Camp":"Old Camp","Chapter":"2","Given by":"\u003ca href=\"#stone\">Stone\u003c/a>","Experience":"775","Can fail":"yes"},"parent":"quests","nav":null,"source":"generated from the game files","edited":1795466280.483132,"route":"quests/the-templars-blade/","pins":0,"de":"Die Klinge des Templers","icon":"","crafted":false,"rewards":{"base":500,"hidden":0,"talk":[]},"walk":{}})</script><script src="german.js?v=4afad148e1d3"></script>
+<script src="save-reader.js?v=5e52a1b4795b"></script><script src="field.js?v=7d2d7e483fa9"></script><script src="quest.js?v=c55028da397f"></script><script src="player.js?v=456b77163ec1"></script><script src="item.js?v=7ea39d40845c"></script><script src="play.js?v=e71f99620c97"></script><script src="reader.js?v=d82ba8525944"></script><script src="wiki.js?v=09cdd7a029a4"></script>

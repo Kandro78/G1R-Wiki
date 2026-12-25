@@ -3,7 +3,7 @@ function beastView(W,de,dict={}){
  const e=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
  const title=s=>de?by[s]?.npcTitleDe||by[s]?.de||dict[by[s]?.title]||by[s]?.title:by[s]?.title
  const a=(s,x=title(s))=>by[s]?'<a href="'+(de?'de/':'')+e(by[s].route)+'" data-article="'+e(s)+'">'+e(x)+'</a>':e(x)
- const map=s=>'<a href="map.html?'+(de?'lang=de&':'')+'pin='+s+'">'+t('Open map','Karte öffnen')+'</a>'
+ const map=s=>'<a href="map.html?'+(de?'lang=de&':'')+'pin='+s+'">'+t('Show on map','Karte öffnen')+'</a>'
  const tactics={
  biter:["An armored biter has the same fire, ice and wind protection as a regular one. Watch for an overhead blow after the side attacks.", "Gepanzerte Beißer haben gegen Feuer, Eis und Wind denselben Schutz wie gewöhnliche. Nach den Seitenhieben kann ein Schlag von oben folgen."],
  bloodfly:["A bloodfly has just 5 protection against piercing damage. Try a bow before it gets close enough to strike from above.", "Die Blutfliege hat nur 5 Stichschutz. Schieß mit dem Bogen, bevor sie dich von oben angreifen kann."],
@@ -97,7 +97,7 @@ function beastView(W,de,dict={}){
      else if(g.event!=='Start')trigger=t('After the escort with ','Nach dem Weg mit ')+g.event
      return '<li'+when(g.chapter)+' class="b-color'+i+'"><strong>'+e(trigger)+' · '+g.pts.length+'</strong><br>'+g.locs.map(([k,n])=>e(label(k))+' ('+n+')').join(', ')+'</li>'
    }).join('')
-   return '<div class="b-where"><div class="b-mini" aria-hidden="true"><img src="img/worldmap.webp" alt="" loading="lazy">'+dots+'</div><ul>'+list+'</ul></div><p>'+map(p.slug)+' · '+t('Counts show spawn points by area or nearby landmark. A point may spawn a group or trigger again later.','Die Zahlen geben die Fundorte pro Gebiet oder nahem Orientierungspunkt an. An einem Ort können Gruppen oder später weitere Kreaturen erscheinen.')+'</p>'
+   return '<div class="b-where"><div class="b-mini" aria-hidden="true"><img src="img/worldmap.webp" alt="" loading="lazy">'+dots+'</div><ul>'+list+'</ul></div><details><summary>'+t('How to read the counts','Was bedeuten die Zahlen?')+'</summary><p>'+t('Counts show spawn points by area or nearby landmark. A point may spawn a group or trigger again later.','Die Zahlen geben die Fundorte pro Gebiet oder nahem Orientierungspunkt an. An einem Ort können Gruppen oder später weitere Kreaturen erscheinen.')+'</p></details>'
  }
  function profile(p){
    const b=p.beast, r=b.rows[0], best=lowest(r.resist)
@@ -106,8 +106,8 @@ function beastView(W,de,dict={}){
    const related=b.quests.map(s=>'<li'+when(parseInt(by[s].info.Chapter)||1)+'>'+a(s)+'</li>').join('')
    return '<section class="beast-page" data-original><div class="b-lead"><img src="'+e(p.icon)+'" alt="'+e(title(p.slug))+'" tabindex="0" data-cap="'+e(title(p.slug))+'"><div><p>'+e(tactics[p.slug][+de])+'</p>'+(status?'<p>'+status+'</p>':'')+
     (best.length?'<p>'+rowName(r)+' · '+low+'<br>'+best.map(k=>type(k)+' '+r.resist[k]+' · '+a('item-'+example[k])).join('<br>')+'</p>':'')+
-    kills(p.slug)+(p.pins?map(p.slug):'')+'</div></div>'+
-    '<h2>'+t('Where to find them','Fundorte')+'</h2>'+spots(p)+
+    kills(p.slug)+'</div></div>'+
+    '<div class="b-loc-head"><h2>'+t('Where to find them','Fundorte')+'</h2>'+(p.pins?map(p.slug):'')+'</div>'+spots(p)+
     '<h2>'+t('Combat and loot','Kampf und Beute')+'</h2>'+
     (p.slug==='minecrawler'?'<p'+when(2)+'>'+t('The queen spits in both phases. Watch for stomps in phase two and keep an eye on her nymphs. She resists freezing and paralysis.','Die Königin spuckt in beiden Phasen. Achte in der zweiten Phase auf Stampfer und behalte die Nymphen im Blick. Die Königin ist gegen Einfrieren und Lähmung immun.')+'</p>':'')+
     b.rows.map(variant).join('')+hunts(p)+(related?'<section class="b-opt"><h2>'+t('Related quests','Passende Quests')+'</h2><ul>'+related+'</ul></section>':'')+(family?'<p>'+t('Compare','Vergleichen')+' · '+family.map(s=>a(s)).join(' · ')+'</p>':'')+gallery(p)+'</section>'

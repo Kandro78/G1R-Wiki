@@ -27,6 +27,9 @@
 .beast-page .b-loot img{object-fit:contain}
 .beast-page .b-load:not(:empty),.beast-page .b-kills{display:block;border-left:3px solid var(--gold);padding-left:.6em;margin:.4em 0}
 .beast-page .b-where{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:1em;align-items:center}
+.beast-page .b-loc-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem;margin:42px 0 14px;padding-bottom:8px;border-bottom:1px solid;border-image:linear-gradient(to right,var(--gold),transparent 80%) 1}
+.beast-page .b-loc-head h2{margin:0;padding:0;border:0}
+.beast-page .b-loc-head a{white-space:nowrap;font-size:.95rem}
 .beast-page .b-mini{position:relative}
 .beast-page .b-mini img{display:block;width:100%;margin:0}
 .beast-page .b-where ul{list-style:none;padding:0;margin:0}

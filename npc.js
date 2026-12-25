@@ -90,6 +90,61 @@ function shop(p){
  <p>${link('characters',t('Compare merchants','Händler vergleichen'),'?role=Merchant')}</p><div id="shop-results">${goods(p)}</div>`
 }
 
+const cleanRoutine=s=>String(s||'').replace(/\s+\(\d+\)$/,'').trim()
+function describeRoutines(p){
+ const rs=p.routines,alias=new Map(),groups=new Map(),kept=[]
+ const sig=r=>[cleanRoutine(r.name),r.trigger||'',...(r.rows||[]).map(x=>[x.time,x.activity,x.place].join('|')),'R',...(r.rainRows||[]).map(x=>[x.time,x.activity,x.place].join('|'))].join(';')
+ const seen=new Map()
+ rs.forEach((r,i)=>{
+  const k=sig(r)
+  if(seen.has(k)){alias.set(r.id,seen.get(k));return}
+  seen.set(k,i);alias.set(r.id,i)
+  const at=current(r.rows,'12:00')
+  const raw=!i?t('Usual day','Normaler Tagesablauf'):/Stands around|No fixed location/.test(r.name)?[at.place==='No fixed location'?'':val(at,'place'),at.activity==='Stands around'?t('Waiting','Wartet'):val(at,'activity')].filter(Boolean).join(' · '):cleanRoutine(val(r,'name'))
+  const item={i,r,base:raw||t('Schedule','Ablauf'),label:raw||t('Schedule','Ablauf')}
+  kept.push(item)
+  if(!groups.has(item.base))groups.set(item.base,[])
+  groups.get(item.base).push(item)
+ })
+ for(const grp of groups.values()){
+  if(grp.length<2)continue
+  const triggers=grp.map(x=>val(x.r,'trigger')||'')
+  if(new Set(triggers).size===grp.length&&triggers.every(Boolean)){
+   grp.forEach((x,j)=>x.label=x.base+' · '+triggers[j].slice(0,48))
+   continue
+  }
+  const rowDiff=grp.map(x=>{
+   const rows=x.r.rows||[]
+   const otherSets=grp.filter(o=>o!==x).map(o=>new Set((o.r.rows||[]).map(z=>z.time+' '+action(z)+' '+loc(z))))
+   const uniq=rows.find(z=>otherSets.every(s=>!s.has(z.time+' '+action(z)+' '+loc(z))))
+   if(!uniq)return ''
+   return uniq.time+' · '+(loc(uniq)||action(uniq))
+  })
+  if(new Set(rowDiff).size===grp.length&&rowDiff.every(Boolean)){
+   grp.forEach((x,j)=>x.label=x.base+' · '+rowDiff[j])
+   continue
+  }
+  const pts=grp.map(x=>current(x.r.rows,'12:00').xy)
+  if(pts.every(Boolean)){
+   const cx=pts.reduce((a,b)=>a+b[0],0)/pts.length,cy=pts.reduce((a,b)=>a+b[1],0)/pts.length
+   const dirs=pts.map(([x,y])=>{
+    const dx=x-cx,dy=y-cy
+    if(Math.abs(dx)>=Math.abs(dy))return dx>=0?t('east','Ost'):t('west','West')
+    return dy>=0?t('south','Süd'):t('north','Nord')
+   })
+   if(new Set(dirs).size===grp.length){
+    grp.forEach((x,j)=>x.label=x.base+' · '+dirs[j])
+    continue
+   }
+  }
+  const fallback=grp.map(x=>{const at=current(x.r.rows,'12:00');return at.time+' · '+action(at)+' · '+loc(at)})
+  grp.forEach((x,j)=>{
+   const suffix=new Set(fallback).size===grp.length?fallback[j]:String(j+10)
+   x.label=x.base+' · '+(suffix===fallback[j]?suffix:[t('early','früh'),t('mid','Mitte'),t('late','spät'),t('alternate','alternativ')][j%4])
+  })
+ }
+ return {options:kept.map(x=>[x.i,x.label]),alias}
+}
 function profile(p){
  const g=p.npc,c=de?{...p.combat,...p.combat.de}:p.combat
  const jumps=[]
@@ -105,11 +160,7 @@ function profile(p){
    return qlink(q,[ch?t('Chapter ','Kapitel ')+ch:'',a.filter(x=>x!=='Failure').map(tr).join(', ')].filter(Boolean).join(' · ')+(a.includes('Failure')?' <details><summary>'+t('Failure condition','Grund für Fehlschlag')+'</summary>'+tr('Failure')+'</details>':''))
  }).join('')
  let content=section('where',t('Where to find '+p.title,'Aufenthaltsort'),`<div class="npc-controls">
- ${select('npc-routine',t('Routine','Tagesablauf'),p.routines.map((r,i)=>{
-   const at=current(r.rows,'12:00')
-   const label=!i?t('Usual day','Normaler Tagesablauf'):/Stands around|No fixed location/.test(r.name)?[at.place==='No fixed location'?'':val(at,'place'),at.activity==='Stands around'?t('Waiting','Wartet'):val(at,'activity')].filter(Boolean).join(' · '):val(r,'name')
-   return [i,label+(i&&p.routines.some((other,j)=>i!==j&&other.name===r.name)?' ('+(i+1)+')':'')]
- }))}
+ ${select('npc-routine',t('Routine','Tagesablauf'),describeRoutines(p).options)}
  <label id="npc-weather"><input type="checkbox" id="npc-rain"> ${t('Rain','Regen')}</label></div>
  <div class="npc-hours"><label for="npc-hour">${t('Time','Uhrzeit')}</label><input id="npc-hour" type="range" min="0" max="1439" step="1" value="720"><output id="npc-time">12:00</output></div>
  <div class="npc-quick">${[6,12,18,23].map((h,i)=>`<button data-hour="${h}">${t(['Morning','Noon','Evening','Night'][i],['Morgens','Mittags','Abends','Nachts'][i])}</button>`).join('')}</div>
@@ -140,7 +191,7 @@ function profile(p){
  content+=section('story-notes',t('Story and glossary','Geschichte und Glossar'),'<details><summary>'+t('Reveal journal entries and the complete glossary card','Tagebucheinträge und vollständige Glossarkarte anzeigen')+'</summary>'+g.notes.map(x=>'<p>'+e(de&&Object.hasOwn(dict,x)?dict[x]:x)+'</p>').join('')+card+'</details>')
  if(g.related.length)content+=section('related-people',t('Related characters','Weitere Personen'),g.related.map(s=>link(s)).join(' · '))
  return `<div class="npc-page" data-original><div class="npc-intro"><img src="${e(p.icon)}" tabindex="0" data-cap="${e(title(p))}" alt="${e(title(p))}"><div><div class="crest">${e(rank(c))}</div>${badges(p)}<p>${e(val(g,'bio'))}</p>
- <div class="npc-quick"><button id="npc-compare">${t('Compare','Vergleichen')}</button>${link('characters',t('View comparison','Vergleich öffnen'),'#npc-comparison')} <a href="${base||'./'}#save">${t('Read a save','Spielstand lesen')}</a></div></div></div><div id="npc-preview"></div>
+ <div class="npc-quick npc-actions"><button id="npc-compare">${t('Compare','Vergleichen')}</button>${link('characters',t('View comparison','Vergleich öffnen'),'#npc-comparison')}</div></div></div><div id="npc-preview"></div>
  <nav class="npc-jumps">${jumps.map(([id,n])=>`<a href="${base+p.route}#${id}">${n}</a>`).join('')}</nav>${content}</div>`
 }
 const compact=p=>({noon:current(p.routines[0].rows,"12:00").place,noonDe:current(p.routines[0].rows,"12:00").placeDe,slug:p.slug,guild:p.combat.guild,guildDe:p.combat.de.guild,stats:p.combat.stats,res:p.combat.res,roles:p.npc.roles,lessons:p.npc.lessons.map(l=>l.name),stock:p.npc.stock.map(([s,ch,...n])=>[s,ch,...n.slice(0,3)]),quests:Object.keys(p.npc.quests),places:[...new Set(p.routines[0].rows.map(r=>r.place))],placesDe:[...new Set(p.routines[0].rows.map(r=>r.placeDe))]})
@@ -150,15 +201,15 @@ function directory(people){
    const p=by[a.slug]
    return `<section data-person="${p.slug}"><a href="${base+p.route}"><img src="${e(p.icon)}" alt="" loading="lazy"><strong>${e(title(p))}</strong></a><small>${e(tr(p.info.Camp))} · ${e(rank(a))}</small>${tags(a.roles.map(tr))}<label><input type="checkbox" data-vs="${p.slug}"> ${t('Compare','Vergleichen')}</label></section>`
  }).join('')
- return `<div class="npc-page" data-original><div class="npc-controls" id="npc-filter">
- ${search('person-name',t('Name','Name'))}<details class="more-filters"><summary>${t('Filters','Filter')}</summary><div class="filter-options">${select('person-camp',t('Camp','Lager'),choices(a=>by[a.slug].info.Camp))}
+ return `<div class="npc-page" data-original><div class="npc-controls dir-filter" id="npc-filter">
+ <label class="dir-search"><span>${t('Name','Name')}</span><input type="search" id="person-name" autocomplete="off" placeholder="${t('Find a character','Figur suchen')}"></label><details class="more-filters"><summary>${t('Filters','Filter')}</summary><div class="filter-options">${select('person-camp',t('Camp','Lager'),choices(a=>by[a.slug].info.Camp))}
  ${select('person-guild',t('Guild','Gilde'),choices(a=>rank(a),x=>x))}
  ${select('person-role',t('Role','Rolle'),choices(a=>a.roles))}
  ${select('person-skill',t('Teaches','Unterrichtet'),choices(a=>a.lessons,skill))}
  ${search('person-item',t('Sells item','Verkauft Gegenstand'))}
  ${select('person-location',t('Starting locations','Anfangsorte'),choices(a=>val(a,'places'),x=>x))}
  ${select('person-ch',t('Quest or stock chapter','Quest- oder Handelskapitel'),[['',t('All','Alle')],...chapterOptions])}
- <button id="person-reset">${t('Reset','Zurücksetzen')}</button></div></details></div><div class="npc-quick"><output id="npc-count"></output><a id="npc-map" href="map.html">${t('Usual locations at noon','Übliche Orte um 12 Uhr')}</a></div>
+ <button type="button" id="person-reset" class="dir-reset">${t('Reset','Zurücksetzen')}</button></div></details></div><div class="npc-quick"><output id="npc-count"></output><a id="npc-map" href="map.html">${t('Usual locations at noon','Übliche Orte um 12 Uhr')}</a></div>
  <section id="npc-comparison"></section><div id="merchant-match"></div><div class="npc-grid">${cards}</div></div>`
 }
 
@@ -253,10 +304,11 @@ function mount(p,art){
  }
  comparison.onclick=()=>{toggle(p.slug);sync()};sync()
  const index=$('#npc-routine'),hour=$('#npc-hour'),rain=$('#npc-rain')
- const matched=saved&&!saved.dead?p.routines.findIndex(r=>r.id===saved.routine):-1
- if(matched>=0)index.value=matched
- if(p.routines.length===1)index.parentElement.hidden=true
- if(limit&&p.routines.length>1){
+ const routineInfo=describeRoutines(p)
+ const matched=saved&&!saved.dead?(routineInfo.alias.has(saved.routine)?routineInfo.alias.get(saved.routine):p.routines.findIndex(r=>r.id===saved.routine)):-1
+ if(matched>=0)index.value=String(matched)
+ if(routineInfo.options.length<=1)index.parentElement.hidden=true
+ if(limit&&routineInfo.options.length>1){
    const reveal=document.createElement('button')
    reveal.textContent=t('Reveal story routines','Weitere Tagesabläufe zeigen')
    index.hidden=true
@@ -300,7 +352,7 @@ function mount(p,art){
    const text=[t('Save preview','Spielstand')+(save.chapter?t(' · Chapter ',' · Kapitel ')+save.chapter:'')]
    if(saved?.dead)text.push(t('Recorded dead','Als verstorben erfasst'))
    else if(saved?.point)text.push(`<a href="${map(p.slug,null,true)}">${t('Saved position','Gespeicherte Position')}</a>`)
-   if(matched>=0&&!limit)text.push(t('Saved routine','Gespeicherter Ablauf')+' · '+e(val(p.routines[matched],'name')))
+   if(matched>=0&&!limit)text.push(t('Saved routine','Gespeicherter Ablauf')+' · '+e(cleanRoutine(val(p.routines[matched],'name'))))
    if(saved?.relationship)text.push(t('Personal attitude toward hero','Persönliche Haltung zum Helden')+' · '+e(tr(saved.relationship)))
    if(!saved)text.push(t('No matching NPC record','Kein passender Personeneintrag'))
    if(g.lessons.length||g.stock.length)text.push((lp!=null?lp+' LP · ':'')+ore+t(' ore matched',' Erz gefunden'))

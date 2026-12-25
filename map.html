@@ -118,7 +118,7 @@ if(chosen.length===1 && (location.hash.startsWith('#spot=')||location.hash==='#s
 }
 let chapter=0;
 try{chapter=localStorage.getItem('g1r.safe')==='true'?1:Number(localStorage.getItem('g1r.chapter'))}catch{}
-if(chapter && !chosen.length){
+if(chapter && !chosen.length && !new URLSearchParams(location.search).has('container') && !new URLSearchParams(location.search).has('spots')){
   const guard=document.createElement('dialog');
   guard.innerHTML='<p>Chapter '+chapter+' filter is on. The full map includes later locations and unmarked story events.</p><button>Reveal full map</button> <a href="./">Back to wiki</a>';
   guard.style.cssText='max-width:min(400px,80vw);color:var(--fg);background:var(--panel)';
@@ -421,6 +421,18 @@ if(spot?.length===2&&spot.every(v=>Number.isFinite(v)&&v>=0&&v<=1)){
  map.setView(position,1)
  L.marker(position).addTo(map).bindPopup(params.get('lang')==='de'?'Interaktionspunkt':'Interaction point').openPopup()
 }
+const spotsRaw=params.get('spots')
+if(spotsRaw){
+ const spotList=spotsRaw.split(';').map(pair=>pair.split(',').map(Number)).filter(xy=>xy.length===2&&xy.every(v=>Number.isFinite(v)&&v>=0&&v<=1)).slice(0,64)
+ if(spotList.length){
+  const spotLabel=params.get('label')||localText('Spot','Punkt')
+  const markers=spotList.map((xy,i)=>L.marker(ll(xy),{icon:L.divIcon({className:'cluster',iconSize:[26,26],html:String(i+1)}),title:spotLabel+' '+(i+1)}).bindPopup(`<b>${esc(spotLabel)} ${i+1}</b>`).addTo(map))
+  map.fitBounds(L.latLngBounds(spotList.map(ll)),{padding:[36,36],maxZoom:1})
+  const focusBox=document.querySelector('#focus')
+  focusBox.innerHTML=spotList.length+localText(' spots shown',' Punkte markiert')+' · <a href="map.html'+(germanMap?'?lang=de':'')+'">'+localText('Show full map','Gesamte Karte anzeigen')+'</a>'
+  if(markers.length===1)markers[0].openPopup()
+ }
+}
 const view=params.get('view')?.split(',').map(Number)
 if(view?.length===3&&view.every(Number.isFinite))map.setView(view.slice(0,2),view[2])
 map.on('moveend',draw)
@@ -485,7 +497,6 @@ const fullMapHint=germanMap?'Ort oder Person suchen':'Find a place or person'
 function mapHint(){q.placeholder=compactMap.matches?(germanMap?'Karte durchsuchen':'Find on map'):fullMapHint}
 compactMap.addEventListener('change',mapHint)
 mapHint()
-
 </script>
 </body>
 </html>

@@ -56,3 +56,6 @@
 .temple-plan .east span{left:7px}
 .temple-plan a:last-child span{left:7px}
 .place-page .place-list li{padding:.1rem 0}
+.place-page .spot-pin{white-space:nowrap}
+.place-page .spot-list{columns:15rem;padding-left:1.3rem;margin:.5rem 0}
+.place-page .spot-list li{break-inside:avoid;padding:.15rem 0}
