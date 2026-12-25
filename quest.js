@@ -13,14 +13,14 @@ function questView(W,de,dict={}){
  const bilingual=s=>e(s?.split('|')[+de])
  const experience=p=>{
    const n=p.info.Experience
-   if(n==='none')return t('None listed','Keine Angabe')
+   if(n==='none')return t('None','Keine')
    if(n==='only in talks')return t('Dialogue only','Nur im Dialog')
    const amount=n.split(' ')[0]
    return (de?amount.replaceAll(',','.'):amount)+(n.includes('plus talks')?t(' + dialogue',' + Dialoge'):'')
  }
  const risk=p=>p.info['Can fail']==='yes'?t('Quest can fail','Quest kann scheitern'):p.info['Can fail']==='Objective only'?t('Individual objective can fail','Einzelziel kann scheitern'):t('No known failure trigger','Kein Auslöser für Fehlschlag bekannt')
  const labels={Running:t('Active','Aktiv'),Succeeded:t('Completed','Abgeschlossen'),Failed:t('Failed','Gescheitert'),Available:t('Available','Verfügbar'),Unknown:t('No record','Kein Eintrag')}
- const talk={confront:['Confront Lefty','Lefty zur Rede stellen'],complete:['Complete','Abschluss'],laresring:["Mordrag's ring",'Mordrags Ring'],lareshut:["Lares' hut",'Lares’ Hütte'],kharimloss:['Loss against Kharim','Niederlage gegen Kharim'],kharimvictory:['Beat Kharim','Sieg gegen Kharim'],kirgovictory:['Beat Kirgo','Sieg gegen Kirgo'],opened:['Opened letter','Geöffneter Brief'],kill:['Kill Mordrag','Mordrag töten'],convince:['Persuade Mordrag','Mordrag überzeugen'],escort:['Travel with Mordrag','Mordrag begleiten'],report:['Report to Baal Orun','Baal Orun berichten'],cipher:['Cipher','Cipher'],arrive:['Arrive with Baal Parvez','Mit Baal Parvez ankommen'],bribe:['Bribe the guard','Wache bestechen']}
+ const talk={confront:['Confront Lefty','Lefty zur Rede stellen'],complete:['Complete','Abschluss'],laresring:["Mordrag's ring",'Mordrags Ring'],lareshut:["Lares' hut",'Lares’ Hütte'],kharimloss:['Loss against Kharim','Niederlage gegen Kharim'],kharimvictory:['Beat Kharim','Sieg gegen Kharim'],kirgovictory:['Beat Kirgo','Sieg gegen Kirgo'],opened:['Opened letter','Geöffneter Brief'],kill:['Kill Mordrag','Mordrag töten'],convince:['Persuade Mordrag','Mordrag überzeugen'],escort:['Travel with Mordrag','Mordrag begleiten'],report:['Report to Baal Orun','Baal Orun berichten'],cipher:["Balor's buyer (Cipher)",'Hinweis auf Cipher'],arrive:['Arrive with Baal Parvez','Mit Baal Parvez ankommen'],bribe:['Bribe the guard','Wache bestechen']}
  const unique=a=>[...new Set(a)]
  const disclosure=(text,body,open=false)=>body?`<details ${open?'open':''}><summary>${text}</summary>${body}</details>`:''
  const focus=['the-focus-in-the-monastery-ruins','the-focus-below-the-stone-circle','the-focus-in-the-troll-canyon','the-focus-at-the-mountain-fortress'].map((k,i)=>['quest-'+k,['gorn','diego','milten','lester'][i],'item-focus-from-'+['monastery-ruins','stone-circle','troll-canyon','mountain-fortress'][i]])
@@ -96,7 +96,22 @@ function questView(W,de,dict={}){
      'quest-flames-to-the-flood':'Die Wassermagier brauchen die Hilfe der Feuermagier, um die Barriere zu sprengen.'
    }
    const journal=[...w.journal,...w.rows.map(x=>x.original)].map(x=>x[+de]||(missing[s]?'(Nachübersetzt) '+missing[s]:x[0]))
-   const talkRows=unique(r.talk.map(([key,n])=>e(talk[key][+de])+' +'+n+' XP'))
+   const talkLabel=key=>key==='complete'?(s==='quest-a-letter-from-the-fire-mages'?t('Sealed letter','Ungeöffneter Brief'):s==='quest-thirsty-farmers'?t('Deliver water','Wasser verteilen'):talk[key][+de]):talk[key][+de]
+   const talkRows=unique(r.talk.map(([key,n])=>e(talkLabel(key))+' +'+n+' XP'))
+   const stepXp=w.rows.reduce((sum,x)=>sum+(x.xp||0),0)
+   const optStepXp=Boolean((paths&&paths.some(([,skip])=>skip.some(n=>w.rows[n-1]?.xp)))||s==='quest-admission-to-the-swamp-camp')
+   const hiddenLabel=w.books?t('Chromanin volumes','Chromanin-Bände'):s==='quest-the-focus-stones'?t('Four friends meeting','Treffen der vier Freunde'):t('Hidden stages','Verborgene Ziele')
+   const xpParts=[
+     r.base?`${t('Completion','Abschluss')} · ${r.base} XP`:'',
+     stepXp?(optStepXp?`${t('Objectives (up to +','Ziele (bis zu +')}${stepXp} XP)`:`${t('Objectives','Ziele')} +${stepXp} XP`):'',
+     r.hidden?`${hiddenLabel} +${r.hidden} XP`:''
+   ].filter(Boolean)
+   const hasAltTalk=['quest-a-letter-from-the-fire-mages','quest-casting-shadows','quest-out-of-sight'].includes(s)
+   const xpBlock=xpParts.length?`<p>${xpParts.join(' · ')}</p>`:(!talkRows.length?`<p>${t('No XP reward','Keine EP-Belohnung')}</p>`:'')
+   const talkBlock=!talkRows.length?'':
+     talkRows.length===1?`<p>${t('Optional dialogue XP','Optionale Dialog-EP')} · ${talkRows[0]}</p>`:
+     hasAltTalk?`<p>${t('Dialogue XP varies by choice (opposing outcomes do not stack):','Die Dialog-EP hängen von deiner Wahl ab (gegensätzliche Ausgänge schließen sich aus):')}</p><p>${talkRows.join(' · ')}</p>`:
+     `<p>${t('Optional dialogue XP:','Optionale Dialog-EP:')}</p><p>${talkRows.join(' · ')}</p>`
    const costs=s==='quest-test-of-faith'?t('Optional map from Graham · 20 ore. Threaten him to get it for free.','Karte von Graham · 20 Erz. Wenn du ihm drohst, bekommst du sie umsonst.'):
      s==='quest-forged-rivalries'?t('Pay Stone 1,000 ore or bring 5 steel.','Zahle Stone 1.000 Erz oder bring ihm 5 Stahl.')+' '+w.take.filter(([k])=>!['item-ore-nugget','item-steel'].includes(k)).map(item).join(' '):w.take.map(item).join(' ')
    const issues={
@@ -127,9 +142,8 @@ function questView(W,de,dict={}){
    <p>${pin(hits,t('Map of quest targets','Ziele auf der Karte'))} <span class="qprogress"></span></p>
    ${choice}<ol>${tasks}</ol></section>
    <h2>${t('Rewards','Belohnungen')}</h2>
-   <p>${t('Completion','Abschluss')} · ${r.base} XP ${r.hidden?' · '+t('Hidden stages','Verborgene Ziele')+' +'+r.hidden+' XP':''}</p>
-   ${r.talk.length?'<p>'+t('Dialogue XP varies by choice. Alternative payouts cannot be added together.','Die Dialog-EP hängen von deiner Wahl ab. Alternative Belohnungen schließen sich aus.')+'</p>':''}
-   ${talkRows.join(' · ')}
+   ${xpBlock}
+   ${talkBlock}
    ${w.recipe?'<p>'+t('Recipe','Rezept')+' · '+link(w.recipe)+'</p>':''}
    ${w.skill?'<p>'+t('Hunting lesson','Jagdtalent')+' · '+bilingual(w.skill)+'</p>':''}
    ${w.give.length?`<h3>${t('Possible rewards and supplies during the quest','Mögliche Belohnungen und Hilfsmittel im Verlauf')}</h3>${w.give.map(item).join(' ')}`:''}
@@ -149,7 +163,7 @@ function questView(W,de,dict={}){
      return `<section class="qcard" data-key="${s}" data-search="${e(hints.join(' '))}" data-risk="${e(risk(p))}" data-type="${e(tr(p.info.Type))}" data-camp="${e(tr(p.info.Camp))}" data-ch="${p.info.Chapter}" data-giver="${e(w.giver?title(w.giver):t('Event or discovery','Ereignis oder Fund'))}" data-pay="${[w.give.length?'items':'',w.recipe?'recipe':'',w.skill?'skill':'',p.rewards.talk.length?'talk':'',p.info.Experience!=='none'?'xp':''].filter(Boolean).join(' ')}" data-cost="${req.length?'yes':'no'}" data-lock="${w.locks.length?'yes':'no'}">
        <div>${check('done.'+s,'')} ${link(s)} ${state(s)}</div>
        <small>${t('Ch. ','Kap. ')+p.info.Chapter} · ${e(tr(p.info.Camp))} · ${w.giver?link(w.giver):e(tr(p.info.Type))}</small>
-       <div>${risk(p)} · XP ${e(experience(p))}</div>
+       <div>${risk(p)} · ${t('XP','EP')}: ${e(experience(p))}</div>
        ${give.length?`<small>${e(give.slice(0,2).join(' · '))}${give.length>2?' …':''}</small>`:''}</section>`
    }).join('')
    return `<section data-original class="quest-page qdir"><div class="qfilters dir-filter"></div><aside class="qpreview" hidden></aside>
