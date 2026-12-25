@@ -44,7 +44,7 @@ function results(raw,hits,r){
  const v=translate(raw).toLowerCase()
  if(!v){
    category=''
-   const rec=read('recent',[])
+   const recRaw=read('recent',[]),rec=Array.isArray(recRaw)?recRaw.filter(s=>typeof s==='string'):[]
    r.innerHTML=rec.map(s=>`<li><button data-query="${esc(s)}">${esc(s)}</button></li>`).join('')
    r.hidden=!rec.length;return []
  }
@@ -118,7 +118,7 @@ function catalog(art){
  const display=p=>`<a href="${url(p.slug)}" data-original>${esc(itemName(p))}</a>`+(p.variant?' <small>'+(german?'Variante ':'Variant ')+p.variant+'</small>':'')
  const attrs=['Damage','Requires','Protection','Super armor','Bonus','Effect','Value','Weight']
  const numbers=v=>Number(v?.match(/\d+(\.\d+)?/)?.[0]||0)
- const chosen=new Set(read('compare',[]).filter(s=>by[s]))
+ const cmpRaw=read('compare',[]),chosen=new Set((Array.isArray(cmpRaw)?cmpRaw:[]).filter(s=>typeof s==='string'&&by[s]))
  section.innerHTML=`<h2>Find equipment</h2><div class="bar dir-filter">
  <label class="dir-search"><span>${german?'Gegenstand suchen':'Find an item'}</span><input id="finditem" type="search" placeholder="${german?'Gegenstandsname':'Item name'}"></label>
  <details class="more-filters"><summary>${german?'Filter':'Filters'}</summary><div class="filter-options">

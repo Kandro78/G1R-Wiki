@@ -24,7 +24,7 @@ const deliveries=(rows,mode='',level='',upto=false)=>{
  if(upto&&level&&level!=='0'){
   const total=[0,0,0,0]
   for(const row of rows)for(let i=1;i<=3;i++)total[i]+=row[i]
-  return `<strong>${qty(total)}</strong><small>${t('Through chapter ','Bis Kapitel ')+level}</small>`
+  return `<strong>${qty(total)}</strong><small>${t('Through chapter ','Bis Kapitel ')+e(level)}</small>`
  }
  return rows.map(r=>`<div>${chapter(r[0])} · <strong>${qty(r)}</strong></div>`).join('')
 }

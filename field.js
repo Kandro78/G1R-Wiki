@@ -140,7 +140,8 @@ function planner(root,skills,read,store,calc){
    boxes.forEach((x,i)=>{x.checked=data.lessons[i];store(x.dataset.save,x.checked)})
    guild.selectedIndex=data.guild;refresh()
  }
- const profiles=new Map(read('profiles',[])),message=$('#message')
+ const rawProfiles=read('profiles',[])
+ const profiles=new Map(Array.isArray(rawProfiles)?rawProfiles.filter(e=>Array.isArray(e)&&typeof e[0]==='string'&&e[1]&&typeof e[1]==='object'):[]),message=$('#message')
  const populate=()=>$('#profiles').replaceChildren(...Array.from(profiles.keys(),s=>new Option(s,s)))
  populate()
  $('#savebuild').onclick=()=>{const name=$('#profile').value.trim()||'Build '+(profiles.size+1);profiles.set(name,snapshot());store('profiles',[...profiles]);populate();$('#profiles').value=name;message.textContent='Saved '+name}
@@ -149,7 +150,7 @@ function planner(root,skills,read,store,calc){
  $('#importbuild').onchange=async e=>{try{const f=e.target.files[0];if(!f||f.size>30000)throw Error();apply(JSON.parse(await f.text()));message.textContent='Imported'}catch{message.textContent='Invalid build file'}}
  $('#sharebuild').onclick=async()=>{const uri=new URL(prefix+'?plan='+encodeURIComponent(btoa(JSON.stringify(snapshot())))+'#build',document.baseURI);try{await navigator.clipboard.writeText(uri.href);message.textContent='Link copied'}catch{prompt('Build link',uri.href)}}
  const plan=new URLSearchParams(location.search).get('plan')
- if(plan){const b=document.createElement('button');b.textContent='Apply shared build';b.onclick=()=>{try{apply(JSON.parse(atob(plan)));b.remove()}catch{message.textContent='Invalid link'}};message.after(b)}
+ if(plan){const b=document.createElement('button');b.textContent='Apply shared build';b.onclick=()=>{try{if(plan.length>40000)throw Error();apply(JSON.parse(atob(plan)));b.remove()}catch{message.textContent='Invalid link'}};message.after(b)}
  preview=(stats,guilds)=>{
   const panel=$('#savebox')
   const s=stats.Strength??0,d=stats.Dexterity??0,lp=stats.SkillPoints??0

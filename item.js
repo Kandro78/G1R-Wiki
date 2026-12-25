@@ -2,7 +2,12 @@ window.ItemPage=(()=>{
  const key='g1r.itemPreview.v1'
  const de=document.documentElement.lang==='de', t=(a,b)=>de?b:a
  const tr=x=>de?window.DE?.[x]||x:x
- function get(){try{return JSON.parse(sessionStorage.getItem(key))}catch{return null}}
+ function get(){
+   try{
+     const d=JSON.parse(sessionStorage.getItem(key))
+     return d&&typeof d==='object'&&!Array.isArray(d)?d:null
+   }catch{return null}
+ }
  function clear(){try{sessionStorage.removeItem(key)}catch{}}
  function offer(root,data,pages,chapter){
    const b=document.createElement('button')
@@ -20,7 +25,7 @@ window.ItemPage=(()=>{
  }
  function mount(p,art){
    const btn=art.querySelector('#compare-item')
-   const read=()=>{try{return new Set(JSON.parse(localStorage.getItem('g1r.compare')||'[]'))}catch{return new Set()}}
+   const read=()=>{try{const a=JSON.parse(localStorage.getItem('g1r.compare')||'[]');return new Set(Array.isArray(a)?a.filter(s=>typeof s==='string'):[])}catch{return new Set()}}
    function render(){
      const selected=read().has(p.slug)
      btn.textContent=selected?t('Remove from comparison','Aus Vergleich entfernen'):t('Add to comparison','Zum Vergleich hinzufügen')
@@ -40,20 +45,21 @@ window.ItemPage=(()=>{
    }
    for(const a of art.querySelectorAll('[data-quest]')){
      if(limit&&+a.dataset.ch>limit)a.replaceWith(t('Later quest','Spätere Quest'))
-     else if(data?.completed.includes(a.dataset.quest))a.append(t(' (completed)',' (abgeschlossen)'))
+     else if(Array.isArray(data?.completed)&&data.completed.includes(a.dataset.quest))a.append(t(' (completed)',' (abgeschlossen)'))
    }
    if(!data)return
+   const inv=Array.isArray(data.inventory)?data.inventory:[],locks=Array.isArray(data.locks)?data.locks:[],stats=data.stats&&typeof data.stats==='object'?data.stats:{}
    const dest=art.querySelector('#item-profile')
    const line=x=>{const el=document.createElement('div');el.textContent=x;dest.append(el)}
-   const count=s=>data.inventory.reduce((n,i)=>i.slug===s?n+i.count:n,0)
+   const count=s=>inv.reduce((n,i)=>i?.slug===s?n+(+i.count||0):n,0)
    line(t('Matched in save','Im Spielstand gefunden')+' · '+count(p.slug)+' × '+tr(p.title))
    const req=p.info.Requires?.match(/^(Strength|Dexterity) (\d+)$/)
-   if(req&&data.stats[req[1]]!=null){
-     const n=data.stats[req[1]]
+   if(req&&stats[req[1]]!=null){
+     const n=stats[req[1]]
      line(t('Base stat','Grundwert')+' · '+tr(req[1])+' '+n+' / '+req[2]+(n<+req[2]?t(' · short by ',' · es fehlen ')+(+req[2]-n):t(' · sufficient',' · ausreichend')))
    }
    const slots=({'Armor':['ArmorSlot'],'Bows and crossbows':['RangedSlot'],'One-handed weapons':['MeleeSlot'],'Two-handed weapons':['MeleeSlot']})[p.info.Category]||({Item_Ring:['RingLeft','RingRight'],Item_Amulet:['Amulet']})[p.slot]||[]
-   for(const x of data.inventory.filter(i=>slots.includes(i.slot)&&i.info)){
+   for(const x of inv.filter(i=>i&&slots.includes(i.slot)&&i.info)){
      const name=window.WIKI.pages.find(q=>q.slug===x.slug)?.title
      const delta=[]
      for(const k of ['Damage','Protection','Bonus','Super armor']){
@@ -71,7 +77,7 @@ window.ItemPage=(()=>{
      label.textContent=' ('+t('held ','vorhanden ')+n+'/'+el.dataset.n+')'
      el.append(label)
    }
-   for(const el of art.querySelectorAll('[data-lock]'))if(data.locks.includes(el.dataset.lock))el.append(t(' (unlocked)',' (entriegelt)'))
+   for(const el of art.querySelectorAll('[data-lock]'))if(locks.includes(el.dataset.lock))el.append(t(' (unlocked)',' (entriegelt)'))
    const remove=document.createElement('button')
    remove.type='button';remove.textContent=t('Clear item and NPC preview including quests','Vorschau löschen')
    remove.onclick=()=>{clear();location.reload()}

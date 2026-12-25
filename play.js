@@ -35,7 +35,7 @@ function playTools(p,art,chapter,de,save){
    window.print()
  }))
  if(['quests','items','characters','guides','bestiary','locations'].includes(p.parent))footer.append(' · ',link('updates',t('Version and patch notes','Version und Patchhinweise')))
- const seen=read('history',[]).filter(k=>by[k]&&k!==s)
+ const seenRaw=read('history',[]),seen=(Array.isArray(seenRaw)?seenRaw:[]).filter(k=>typeof k==='string'&&by[k]&&k!==s)
  if(!safe&&!['search','main'].includes(s))write('history',[s,...seen].slice(0,10))
  if(s==='main'){
    const home=el('section');home.className='resume'
@@ -73,9 +73,9 @@ function playTools(p,art,chapter,de,save){
      action.disabled=true
      try{
        await navigator.serviceWorker.ready
-       const cache=await caches.open('g1r-wiki-read-v2')
+       const cache=await caches.open('g1r-wiki-read-v3')
        const files=new Set(W.pages.map(x=>new URL((de?'de/':'')+(x.route||'./'),document.baseURI).href))
-       for(const name of ['map.html','save-reader-worker.js','save-reader.wasm','save-reader-recipes.json','save-reader-npcs.json','save-reader-items.json','save-reader-quests.json',W.searchFile])files.add(new URL(name,document.baseURI).href)
+       for(const name of ['map.html','leaflet.js','leaflet.css','fonts.css','boot.js','save-reader-worker.js','save-reader.wasm','save-reader-recipes.json','save-reader-npcs.json','save-reader-items.json','save-reader-quests.json',W.searchFile])files.add(new URL(name,document.baseURI).href)
        let bad=0,done=0
        const queue=[...files]
        for(const a of all('link[rel=stylesheet],script[src]'))queue.push(a.src||a.href)
