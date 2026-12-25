@@ -439,6 +439,25 @@
       clear.onclick=()=>{stopComparison();window.ItemPage.clear();previous.remove()};
     }
     add(el,'p',t('Choose a Gothic 1 Remake .sav file to preview its chapter. An optional second scan reads your position, stats, skills, inventory, quest and NPC records, and event history. Everything stays on this device.','Wähle einen Spielstand (.sav) aus Gothic 1 Remake. Auf Wunsch liest der Browser auch deine Position, Heldenwerte, Talente, Inventar, Quests, NPC-Daten und frühere Ereignisse. Alles bleibt auf diesem Gerät.'));
+    const where=add(el,'p','');
+    where.setAttribute('data-original','');
+    where.append(t('Save folder (Windows): ','Speicherordner (Windows): '));
+    add(where,'code','%LOCALAPPDATA%\\G1R\\Saved\\SaveGames');
+    where.append(t(' (playthrough slots are named ',' (Spielstände heißen '));
+    add(where,'code','G1R-001.sav');
+    where.append(', ');
+    add(where,'code','G1R-002.sav');
+    where.append(t(', and so on; paste the path into the file picker address bar if AppData is hidden). ',', usw.; falls AppData ausgeblendet ist, den Pfad oben in die Adresszeile des Dateidialogs einfügen). '));
+    const copyPath=add(where,'button',t('Copy path','Pfad kopieren'));
+    copyPath.type='button';
+    copyPath.className='copy-path';
+    copyPath.onclick=async()=>{
+      try{
+        await navigator.clipboard.writeText('%LOCALAPPDATA%\\G1R\\Saved\\SaveGames');
+        copyPath.textContent=t('Copied','Kopiert');
+        setTimeout(()=>{copyPath.textContent=t('Copy path','Pfad kopieren')},2000);
+      }catch{}
+    };
     const credits=add(el,'a',t('Decoder licenses','Lizenzen des Decoders'));
     credits.href='save-reader-LICENSE.txt';
     const label=add(el,'label',t('Save file','Spielstand'));

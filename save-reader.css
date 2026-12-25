@@ -5,3 +5,4 @@
 .save-reader dd {margin:0}
 .save-reader button {white-space:normal}
 .save-reader label,.save-reader button{display:block;margin-block:12px}.save-reader dd{font-variant-numeric:tabular-nums}
+.save-reader button.copy-path{display:inline-block;margin:0 0 0 6px;padding:3px 10px;font-size:.85em;vertical-align:baseline}
