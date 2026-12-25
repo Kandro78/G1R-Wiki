@@ -513,6 +513,8 @@
               add(paths,'a',t('Quest progress','Questfortschritt')).href=(de?'de/':'')+'quests/'
               paths.append(' · ')
               add(paths,'a',t('Open character directory','Personenverzeichnis öffnen')).href=(de?'de/':'')+'characters/'
+              paths.append(' · ')
+              add(paths,'a',t('Achievement guide','Erfolgsübersicht')).href=(de?'de/':'')+'guides/achievements/'
             }
             dashboard(results,{...data,chapter:info.chapter},info.title||info.slot);
             if(window.Field&&data.stats.Level!=null){

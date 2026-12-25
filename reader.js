@@ -51,8 +51,9 @@ function enhanceWiki(p,art,chapter,de){
      c.setAttribute('aria-label',c.parentNode.textContent.trim()||c.closest('tr,li')?.querySelector('a')?.textContent||t('Done','Erledigt'))
    }
    for(const n of all('[data-proof]',guide)){
-     const k=n.dataset.proof,v=extra.progress?.[k]
-     if(v!=null)n.textContent=v+' / '+(window.SaveReader?.goals?.[k]||1)
+     const k=n.dataset.proof,v=extra.progress?.[k],goal=window.SaveReader?.goals?.[k]||1
+     if(v!=null)n.textContent=Math.min(v,goal)+' / '+goal
+     else if(save)n.textContent=k==='ACH_Challenge_01'&&!extra.slept?t('No sleep recorded','Kein Schlaf'):t('Not in slot','Nicht im Slot')
      if(k==='ACH_Challenge_01'&&extra.slept)n.textContent=t('Slept','Geschlafen')
    }
    for(const r of all('tr',guide)){

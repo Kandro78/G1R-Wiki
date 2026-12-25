@@ -9,7 +9,6 @@ body .resume,.craft-plan,.standing-plan{background:var(--panel);border:1px solid
 .craft-plan select,.craft-plan input,.standing-plan select,.resume button,footer button,.control button{color:inherit;background:#211e18;padding:.45rem;border:1px solid #625539;font:inherit;max-width:100%}
 .craft-plan input{width:5rem}
 .control button[aria-pressed=true]{color:#ffdc81;border-color:#deb64f}
-.deep-link{display:block;width:fit-content;font-size:.8rem;margin:.4rem 0}
 .up-link{position:fixed;bottom:1.2rem;right:1rem;z-index:20;font-size:1.3rem;min-width:42px}
 .completion{color:#f7d58d;display:block}
 .handbook .table-wrap[hidden],.up-link[hidden]{display:none!important}
@@ -37,7 +36,7 @@ body.home .welcome section{padding-block:.8rem}
 }
 @media print{
  html,body,body *{background:white!important;color:black!important;text-shadow:none!important;box-shadow:none!important}
- header,nav,.top,.side,.control,.tabs,.reading-tools,.up-link,button,.deep-link,.resume,.shortcuts,footer,.qfilters,.no-print{display:none!important}
+ header,nav,.top,.side,.control,.tabs,.reading-tools,.up-link,button,.resume,.shortcuts,footer,.qfilters,.no-print{display:none!important}
  body main,body .layout,#art{display:block!important;max-width:100%!important;width:auto!important;margin:0!important;padding:0!important}
  #art table{font-size:9pt;min-width:0!important;white-space:normal;width:100%}
  #art .table-wrap{overflow:visible}

@@ -102,11 +102,6 @@ function playTools(p,art,chapter,de,save){
      }catch{message.textContent=t('Download failed','Download fehlgeschlagen')}finally{action.disabled=false}
    }),message)
  }
- if(p.parent==='quests'){
-   for(const step of all('li[id^=step-]',art)){
-     const a=el('a',t('Link to objective','Link zum Ziel'));a.className='deep-link';a.href=url(s)+'#'+step.id;step.append(a)
-   }
- }
  const manual=$('.handbook')
  if(manual){
    for(const box of all('.standing-plan',manual)){
