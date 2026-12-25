@@ -20,15 +20,51 @@ window.WikiComments = (() => {
     return turnstilePromise;
   }
 
-  function mount(p, art, chapter, de) {
+  function getApi() {
     const meta = document.querySelector('meta[name="wiki-comments"]');
-    const api = (meta?.content || '').replace(/\/+$/, '');
-    if (!api || !p || p.slug === 'main' || p.slug === 'search') return;
-    if (art.querySelector('#comments')) return;
+    return (meta?.content || '').replace(/\/+$/, '');
+  }
 
+  function resolveRef() {
+    const raw = document.referrer || '';
+    if (!raw) return 'direct';
+    try {
+      const host = new URL(raw).hostname.toLowerCase().replace(/^www\./, '');
+      if (!host) return 'direct';
+      if (host === location.hostname.toLowerCase().replace(/^www\./, '')) return 'internal';
+      return /^[a-z0-9.-]{1,80}$/.test(host) ? host : 'other';
+    } catch {
+      return 'direct';
+    }
+  }
+
+  function recordHit(api, lang, slug) {
+    if (!api || !slug) return;
+    const isLocalDevApi = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(api);
+    const isLiveProd = location.origin === 'https://kandro78.github.io' && !navigator.webdriver;
+    if (!isLocalDevApi && !isLiveProd) return;
+    const key = 'g1r.hit.' + lang + ':' + slug;
+    try {
+      if (sessionStorage.getItem(key) === '1') return;
+      sessionStorage.setItem(key, '1');
+    } catch {}
+    fetch(api + '/api/hit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang, slug, ref: resolveRef() }),
+      keepalive: true,
+    }).catch(() => {});
+  }
+
+  function mount(p, art, chapter, de) {
+    const api = getApi();
+    if (!api || !p) return;
     const t = (en, ger) => (de ? ger : en);
     const lang = de ? 'de' : 'en';
     const slug = p.route ? p.route.replace(/\/$/, '') : p.slug;
+    recordHit(api, lang, slug);
+    if (p.slug === 'main' || p.slug === 'search') return;
+    if (art.querySelector('#comments')) return;
     const safe = (() => {
       try { return JSON.parse(localStorage.getItem('g1r.safe')) === true; } catch { return false; }
     })();
@@ -401,6 +437,12 @@ window.WikiComments = (() => {
       );
       io.observe(section);
     }
+  }
+
+  if (/\/map\.html$/i.test(location.pathname)) {
+    const api = getApi();
+    const de = new URLSearchParams(location.search).get('lang') === 'de';
+    recordHit(api, de ? 'de' : 'en', 'map');
   }
 
   return { mount };
