@@ -252,4 +252,5 @@ function playTools(p,art,chapter,de,save){
    }
    ctrl.after(root);render()
  }
+ window.WikiComments?.mount(p,art,chapter,de)
 }

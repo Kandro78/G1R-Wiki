@@ -1,0 +1,220 @@
+.wiki-comments {
+  margin-top: 40px;
+  padding-top: 12px;
+  clear: both;
+}
+.comments-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.wiki-comments h2 {
+  margin: 0 0 10px;
+  flex: 1 1 auto;
+}
+.comments-sort {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.comments-sort button,
+.comment-vote,
+.comment-submit {
+  font: 600 .88rem/1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  background: var(--stone);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.comments-sort button[aria-pressed="true"],
+.comment-vote.voted,
+.comment-submit {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.comments-sort button:hover,
+.comment-vote:hover,
+.comment-submit:hover {
+  background: var(--panel-2);
+}
+.comment-vote:disabled,
+.comment-submit:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+.comment-compose {
+  margin: 14px 0 18px;
+  background: var(--stone);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+}
+.comment-compose > summary {
+  font: 600 1.05rem/1.2 var(--display);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--gold-ink);
+  cursor: pointer;
+}
+.comment-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  position: relative;
+}
+.comment-form label {
+  display: grid;
+  gap: 4px;
+  font-size: .88rem;
+  color: var(--muted);
+}
+.comment-form input[type="text"],
+.comment-form textarea {
+  font: 400 .95rem/1.5 var(--sans);
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 8px 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.comment-form textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+.comment-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  justify-content: space-between;
+}
+.comment-check {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg) !important;
+  cursor: pointer;
+}
+.comment-count {
+  font-size: .82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.comment-note {
+  margin: 0;
+  font-size: .8rem;
+  color: var(--muted);
+}
+.comment-status {
+  font-size: .88rem;
+  color: var(--muted);
+  min-height: 1.2em;
+}
+.comment-status.err {
+  color: #d96b6b;
+}
+.comment-status.ok {
+  color: var(--tested);
+}
+.comments-guard {
+  margin: 12px 0;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  padding: 10px 14px;
+}
+.comments-guard > summary {
+  cursor: pointer;
+  color: var(--gold-ink);
+  font-size: .92rem;
+}
+.comment-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.comment-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 14px;
+  align-items: start;
+  background: var(--stone);
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+}
+.comment-main {
+  min-width: 0;
+}
+.comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  font-size: .82rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.comment-author {
+  color: var(--fg);
+  font-weight: 700;
+}
+.comment-badge {
+  font: 700 .66rem/1 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--muted);
+}
+.comment-badge.spoiler-tag {
+  color: var(--guess);
+  border-color: var(--guess);
+}
+.comment-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: none;
+  font-size: .95rem;
+  line-height: 1.55;
+}
+.comment-vote {
+  min-width: 58px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.comment-vote.voted {
+  background: var(--panel-2);
+}
+.comment-empty {
+  color: var(--muted);
+  font-size: .9rem;
+  margin: 8px 0;
+}
+.comment-turnstile {
+  min-height: 0;
+}
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+@media (max-width: 600px) {
+  .comment-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .comment-vote {
+    justify-self: start;
+  }
+}
