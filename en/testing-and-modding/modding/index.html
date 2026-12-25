@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-JhZivr8UCwAh9oWYm9nUQwogrEikUFUNSTGY6qWhp2I='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="referrer" content="strict-origin-when-cross-origin"><style>.waiting #art,.waiting #ptitle{visibility:hidden}</style><script>try{if(+localStorage.getItem("g1r.chapter")){document.documentElement.classList.add("waiting")}}catch{}</script><base href="../../../"><link rel="icon" sizes="16x16 32x32 48x48" href="favicon.ico?v=b5475e6c7a62"><link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=6dc94f32694f"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=989ade7017fc"><title>Modding the game | Gothic 1 Remake Wiki</title><link rel="canonical" href="https://kandro78.github.io/G1R-Wiki/testing-and-modding/modding/"><meta name="description" content="Modding the game. Game 1.1. How mods work since update 1.1, learned while building and testing the G1R Cheat Menu, Achievements With Mods and the Unofficia"><meta property="og:title" content="Modding the game | Gothic 1 Remake Wiki"><meta property="og:description" content="Modding the game. Game 1.1. How mods work since update 1.1, learned while building and testing the G1R Cheat Menu, Achievements With Mods and the Unofficia"><meta property="og:url" content="https://kandro78.github.io/G1R-Wiki/testing-and-modding/modding/"><meta property="og:image" content="https://kandro78.github.io/G1R-Wiki/cards/modding.jpg"><meta name="wiki-page" content="modding"><link rel="alternate" hreflang="en" href="https://kandro78.github.io/G1R-Wiki/testing-and-modding/modding/"><link rel="alternate" hreflang="de" href="https://kandro78.github.io/G1R-Wiki/de/testing-and-modding/modding/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Main page","item":"https://kandro78.github.io/G1R-Wiki/"},{"@type":"ListItem","position":2,"name":"Testing and modding","item":"https://kandro78.github.io/G1R-Wiki/testing-and-modding/"},{"@type":"ListItem","position":3,"name":"Modding the game","item":"https://kandro78.github.io/G1R-Wiki/testing-and-modding/modding/"}]}</script>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-JhZivr8UCwAh9oWYm9nUQwogrEikUFUNSTGY6qWhp2I='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="referrer" content="strict-origin-when-cross-origin"><style>.waiting #art,.waiting #ptitle{visibility:hidden}</style><script>try{if(+localStorage.getItem("g1r.chapter")){document.documentElement.classList.add("waiting")}}catch{}</script><base href="../../../"><link rel="icon" sizes="16x16 32x32 48x48" href="favicon.ico?v=b5475e6c7a62"><link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=6dc94f32694f"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=989ade7017fc"><title>Modding the game | Gothic 1 Remake Wiki</title><link rel="canonical" href="https://kandro78.github.io/G1R-Wiki/testing-and-modding/modding/"><meta name="description" content="Modding Gothic 1 Remake 1.1 with the official AngelScript modkit: folder layout, hooks, script-drawn menus, camera modifiers, pitfalls and test automation."><meta property="og:title" content="Modding the game | Gothic 1 Remake Wiki"><meta property="og:description" content="Modding Gothic 1 Remake 1.1 with the official AngelScript modkit: folder layout, hooks, script-drawn menus, camera modifiers, pitfalls and test automation."><meta property="og:url" content="https://kandro78.github.io/G1R-Wiki/testing-and-modding/modding/"><meta property="og:image" content="https://kandro78.github.io/G1R-Wiki/cards/modding.jpg"><meta name="wiki-page" content="modding"><link rel="alternate" hreflang="en" href="https://kandro78.github.io/G1R-Wiki/testing-and-modding/modding/"><link rel="alternate" hreflang="de" href="https://kandro78.github.io/G1R-Wiki/de/testing-and-modding/modding/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Main page","item":"https://kandro78.github.io/G1R-Wiki/"},{"@type":"ListItem","position":2,"name":"Testing and modding","item":"https://kandro78.github.io/G1R-Wiki/testing-and-modding/"},{"@type":"ListItem","position":3,"name":"Modding the game","item":"https://kandro78.github.io/G1R-Wiki/testing-and-modding/modding/"}]}</script>
 
 <link rel="stylesheet" href="fonts.css?v=9449d76423b4">
 <link rel="stylesheet" href="wiki.css?v=e644d3fd4c6f"><link rel="stylesheet" href="play.css?v=354cc64cc762"><link rel="stylesheet" href="handbook.css?v=f45a7ac61859"><link rel="stylesheet" href="player.css?v=4cbd389f4b67"><link rel="stylesheet" href="field.css?v=3088378133b6"><link rel="stylesheet" href="item.css?v=2b9cb91fdd40"><link rel="stylesheet" href="save-reader.css?v=dab49a2933f0">
@@ -26,14 +26,14 @@
     </div>
     <h1 class="title" id="ptitle">Modding the game</h1>
     <div class="from" id="pfrom"></div>
-    <article id="art"><p>Game 1.1. How mods work since update 1.1, learned while building and testing the G1R Cheat Menu, Achievements With Mods and the Unofficial Patch. Everything here is <strong>tested</strong> in-game from 2026-10-29 to 2026-11-12 unless marked <strong>read</strong> (taken from the scripts, files or docs, not tried).</p>
+    <article id="art"><p>Game 1.1, Steam build 26394867 (Unreal Engine 5.4.3 with Hazelight AngelScript). How mods work since feature update 1.1, learned while building and testing the G1R Cheat Menu, the Unofficial Patch (and Optional Tweaks), Achievements With Mods, Difficulty Menu, and First Person. Everything here is <strong>tested</strong> in-game between 2026-10-29 and 2026-12-25 unless marked <strong>read</strong> (taken from the scripts, game files, or modkit docs without an in-game run).</p>
 <h2>The official mod system</h2>
-<p>Since feature update 1.1 (2026-10-29) the game has its own mod loader, and it is the only way in.</p>
+<p>Since feature update 1.1 (2026-10-29) the executable includes its own loader (<code>GothicModLoader</code>), and it is the only supported way to load mods.</p>
 <h3>No more UE4SS</h3>
-<p>The game quits at start when UE4SS is injected (&quot;Potentially malicious code injection found&quot;). UE4SS mods such as the old Cheat Menu 1.9 no longer work.</p>
+<p>The game exits at startup when <code>UE4SS.dll</code> or a proxy DLL such as <code>dwmapi.dll</code> is injected (<code>&quot;Potentially malicious code injection found&quot;</code>). Older UE4SS Lua mods (including Cheat Menu 1.9 and pre-1.1 camera mods) no longer work and must be removed from <code>G1R\Binaries\Win64\</code>.</p>
 <h3>The mod folder</h3>
-<p>A mod is a folder <code>G1R\Mods\&lt;internal name&gt;\</code> with a <code>GothicMod.json</code> and up to four subfolders:</p>
-<table>
+<p>Each mod lives in <code>G1R\Mods\&lt;internal name&gt;\</code> with a <code>GothicMod.json</code> manifest, an optional <code>Preview.jpg</code> for Steam Workshop uploads, and any of these subfolders:</p>
+<div class="issue-scroll" tabindex="0"><table>
 <thead>
 <tr>
 <th>Part</th>
@@ -42,76 +42,105 @@
 </thead>
 <tbody><tr>
 <td><code>GothicMod.json</code></td>
-<td>name, title, author, projectWebsiteURL, description, modVersion, scriptPreprocessorDefines, tags, loadOrder, dependencies</td>
+<td><code>name</code>, <code>title</code>, <code>author</code>, <code>projectWebsiteURL</code>, <code>description</code>, <code>modVersion</code>, <code>scriptPreprocessorDefines</code>, <code>tags</code>, <code>loadOrder</code>, <code>dependencies</code></td>
 </tr>
 <tr>
 <td><code>Script</code></td>
-<td>AngelScript classes</td>
+<td>AngelScript (<code>.as</code>) classes compiled at game start</td>
 </tr>
 <tr>
 <td><code>ScriptPatches</code></td>
-<td><code>.patch</code> files against the game&#39;s own scripts</td>
+<td>Unified <code>.patch</code> diffs applied to the game&#39;s own scripts before compile</td>
+</tr>
+<tr>
+<td><code>Story\Conversation\text</code></td>
+<td><code>.textdb.yaml</code> files (<code>Text-ID -&gt; language -&gt; text</code>) merged over the base game&#39;s localization (<strong>read</strong> in modkit docs, <strong>tested</strong> in Unofficial Patch 1.0.24 and 1.0.28)</td>
+</tr>
+<tr>
+<td><code>Story\Conversation\audio</code></td>
+<td>Replacement or added dialogue audio (<strong>read</strong> in modkit docs)</td>
 </tr>
 <tr>
 <td><code>Config</code></td>
-<td>mod settings</td>
+<td>Mod user settings (<code>Config\Engine.ini</code> CVars inside a mod are ignored by <code>GothicModLoader</code>, <strong>tested</strong> 2026-12-06)</td>
 </tr>
 <tr>
 <td><code>Content</code></td>
-<td>paks</td>
+<td>Cooked UE5 pak/IoStore assets</td>
 </tr>
-</tbody></table>
-<h3>The mod manager</h3>
+</tbody></table></div>
+<p>Manifest <code>dependencies</code> (<code>{name, requiredVersion}</code>, with <code>&quot;G1R&quot;</code> for the game version) are informational for the Mod Management UI; the game does not enforce them when mods are passed via <code>-Mods=</code> (<strong>tested</strong> 2026-11-10: an impossible <code>&gt;=99.0</code> requirement still compiled and ran).</p>
+<h3>Enabling mods and normal game starts</h3>
 <ul>
-<li>Start the game with <code>-ModManagementUI</code> to open it.</li>
-<li>&quot;New Mod&quot; creates the folder skeleton.</li>
-<li>It also uploads mods to the Steam Workshop.</li>
-<li>Enabled mods reach the game as <code>-Mods=&lt;name&gt;</code>.</li>
-<li>Saves record the loaded mods; see <a href="testing-and-modding/bugs-and-questions/">&quot;Different modlist&quot; when loading a save</a>.</li>
+<li>Launch the game once with <code>-ModManagementUI</code> (or choose the Mod Management UI launch option in Steam) to tick or untick installed mods.</li>
+<li>You only need <code>-ModManagementUI</code> once: ticked mods are saved in <code>%LOCALAPPDATA%\G1R\Saved\Mods.ini</code> (<code>&lt;internal name&gt;=1</code>) and stay active on normal game launches (<strong>tested</strong> 2026-11-26 and 2026-12-15).</li>
+<li>For development or automated runs, passing <code>-Mods=&lt;name1&gt;,&lt;name2&gt;</code> overrides <code>Mods.ini</code> and rewrites it to that list.</li>
+<li>Saves store the active mod list and versions; loading a save after adding, removing, or updating a mod shows a <code>&quot;Different modlist&quot;</code> prompt where <code>&quot;Continue anyway&quot;</code> is the safe choice (see <a href="testing-and-modding/bugs-and-questions/#different-modlist-when-loading-a-save">Bugs and questions</a>).</li>
 </ul>
-<h3>Rules</h3>
-<p>The THQ Nordic Modding Policy in the official modkit (<code>LICENSE.txt</code> of github.com/AlkimiaInteractive/G1R-Modkit). In short:</p>
+<h3>Uploading to Steam Workshop</h3>
 <ul>
-<li>mods are free;</li>
-<li>ship only your own or changed files;</li>
-<li>carry the notice &quot;This is an unofficial modification. It is not made, endorsed or supported by THQ Nordic.&quot;;</li>
-<li>make them with the official kit only.</li>
+<li><code>&quot;New Mod&quot;</code> in <code>-ModManagementUI</code> creates a clean folder skeleton.</li>
+<li>The <code>&quot;Upload to SteamWorkshop&quot;</code> button only appears when <code>-ModManagementUI</code> is started through Steam (<code>steam://launch/1297900/dialog</code>), not when running <code>G1R-Win64-Shipping.exe</code> directly (<strong>tested</strong> 2026-10-29).</li>
+<li>Clicking the uploader&#39;s preview-image file picker crashes the game; place <code>Preview.jpg</code> directly in the mod root folder instead (<strong>tested</strong> 2026-10-29).</li>
+<li>After the first Workshop upload, sync the written <code>metadata.SteamWorkshopID</code> and tags from the deployed <code>GothicMod.json</code> back to your source copy. Re-uploading through the in-game UI can overwrite your Workshop page description with the short <code>description</code> field from <code>GothicMod.json</code>, so verify the Workshop page after each update (<strong>tested</strong> 2026-10-31).</li>
 </ul>
-<h2>Scripts</h2>
-<p>Mods are AngelScript, compiled by the game at start.</p>
-<h3>Where to look</h3>
+<h3>Policy rules</h3>
+<p>The THQ Nordic Modding Policy in the official modkit (<code>LICENSE.txt</code> of <a href="https://github.com/AlkimiaInteractive/G1R-Modkit">github.com/AlkimiaInteractive/G1R-Modkit</a>) sets four main rules:</p>
 <ul>
-<li><code>G1R\Script</code>: the game&#39;s own sources, readable (about 7,000 <code>.as</code> files). Search there first.</li>
-<li><code>Script\CheatMode\Commands</code>: the Marvin Mode commands, good templates for cheats.</li>
-<li><code>G1R\Script\Binds.Cache</code>: the signatures of the C++ functions bound for scripts, as strings.</li>
+<li>share mods for free only (no paywalls or paid early access);</li>
+<li>ship only your own code or changed files, never extracted game assets;</li>
+<li>include the notice <code>&quot;This is an unofficial modification. It is not made, endorsed or supported by THQ Nordic.&quot;</code> on every mod page;</li>
+<li>build mods with the official modkit only (no DLL injection, online cheats, or AI voice cloning, and no Gothic or THQ Nordic logos in mod titles or store images).</li>
 </ul>
-<h3>Hooks</h3>
+<h2>Scripts, UI and cameras</h2>
+<p>Mods are written in AngelScript and compiled by the game on startup. There is no separate offline build step.</p>
+<h3>Where to look first</h3>
 <ul>
-<li>Subclass <code>UGothicModExt_WorldSubsystem</code> for game events: <code>HandleReadyForPlay</code>, <code>HandleSaveGameLoaded</code>, <code>HandlePlayerCharacterBeginPlay</code>, <code>HandleCharacterDied</code> and more.</li>
-<li>For the game&#39;s UI: <code>UGothicModExt_WidgetExtension</code> and <code>UGothicModExt_UserSettings</code> (<strong>read</strong>, not used yet).</li>
+<li><code>G1R\Script</code>: about 7,000 readable <code>.as</code> files covering quests, dialogues, AI routines, combat, items, and UI helpers. Grep here before guessing any class or mixin name.</li>
+<li><code>G1R\Script\CheatMode\Commands</code>: the game&#39;s own Marvin Mode command classes (<code>UCheatModeHelper</code> calls), useful as working examples for inventory, stats, guilds, and world state.</li>
+<li><code>G1R\Script\Binds.Cache</code>: plain-text signatures of the C++ functions, properties, and enums exposed to AngelScript.</li>
 </ul>
-<h3>Keys</h3>
+<h3>Hooks and auto-discovered classes</h3>
 <ul>
-<li>Bind with <code>UInputComponent::Get(Character).BindKey(...)</code>.</li>
-<li>Bind again when the controlled character changes: riding a scavenger hands control to the mount, and dismounting gives the hero new input.</li>
+<li>World lifecycle: subclass <code>UGothicModExt_WorldSubsystem</code> for <code>HandleReadyForPlay</code>, <code>HandleSaveGameLoaded</code>, <code>HandlePlayerCharacterBeginPlay(AGothicCharacter)</code>, <code>HandleCharacterDied</code>, and tick timers.</li>
+<li>Save migrations: any <code>UGothicSavegameMigrationScript</code> subclass in <code>Script</code> runs automatically when a save loads, without manual registration. Keep migrations idempotent.</li>
+<li>Attitude rules: custom <code>UPersonalRelationshipModifier</code> and <code>UStaticRelationshipModifier</code> subclasses are picked up automatically with their <code>Weight</code> and <code>IgnoredCrimes</code> rules (<strong>tested</strong> 2026-11-05 and 2026-12-13).</li>
+<li>Dialogue topics without <code>.patch</code> conflicts: placing a new dialogue topic/choice class in <code>Script</code> adds it directly to the NPC&#39;s dialogue menu, which avoids clashing with another mod that already patches that NPC&#39;s <code>Conversation_*.as</code> file (<strong>tested</strong> 2026-12-20).</li>
+<li>UI extensions: <code>UGothicModExt_WidgetExtension</code> and <code>UGothicModExt_UserSettings</code> (<strong>read</strong> in <code>Binds.Cache</code>, not used in our mods).</li>
 </ul>
-<h3>A menu without a widget blueprint</h3>
+<h3>Key bindings and pawn hand-overs</h3>
+<ul>
+<li>Bind keys on the controlled character with <code>UInputComponent::Get(Character).BindKey(...)</code>.</li>
+<li>Rebind whenever control changes: riding a scavenger transfers control to the mount and dismounting creates new hero input (<strong>tested</strong> 2026-10-31).</li>
+<li>Also clear your cached pawn in <code>ReceiveControllerChangedDelegate</code>: when the player controller runs <code>UnPossess</code> and <code>Possess</code>, <code>PawnInputComponent0</code> is destroyed and recreated at the exact same memory address with every key binding wiped, so comparing character or component pointers alone fails to rebind (<strong>tested</strong> 2026-12-13 in Cheat Menu 2.11.1 and Difficulty Menu 1.0.1).</li>
+</ul>
+<h3>Menus, keyboard typing and mouse panels without a widget blueprint</h3>
+<p><code>UWidgetTree</code> is not exposed to script, so pure-script overlays draw directly in <code>OnPaint</code>:</p>
 <ol>
-<li>Write a script <code>UUserWidget</code> subclass.</li>
-<li>Create it with <code>WidgetBlueprint::CreateWidget(Class, Gameplay::GetPlayerController(0))</code> and <code>AddToViewport</code>.</li>
-<li>Draw in <code>OnPaint</code> with <code>Widget::DrawTextFormatted</code>, <code>Widget::DrawLine</code> and <code>Widget::DrawBox</code>.</li>
-<li>Load the game&#39;s fonts with <code>FAssetPreload::BlockingLoad</code>.</li>
-<li>Line thickness is in screen pixels while positions are in Slate units, so scale filled boxes by <code>WidgetLayout::GetViewportScale()</code>.</li>
+<li>Subclass <code>UUserWidget</code>, instantiate it via <code>WidgetBlueprint::CreateWidget(Class, Gameplay::GetPlayerController(0))</code>, and call <code>AddToViewport</code>.</li>
+<li>Paint text and primitives in <code>OnPaint</code> with <code>Widget::DrawTextFormatted</code>, <code>Widget::DrawLine</code>, and <code>Widget::DrawBox</code> (namespace <code>Widget::</code>, not <code>WidgetBlueprint::</code>), calling <code>InvalidateLayoutAndVolatility()</code> when state changes.</li>
+<li>Load game fonts via <code>FAssetPreload::BlockingLoad(TSoftObjectPtr&lt;UFont&gt;(n&quot;/Game/UI/Fonts/...&quot;))</code>.</li>
+<li><code>DrawLine</code> thickness is in physical screen pixels whereas positions are in Slate units; multiply line thickness by <code>WidgetLayout::GetViewportScale()</code> (for example <code>1.33</code> at 1440p). Skip caching <code>UTextBlock</code> measured widths on the widget&#39;s birth frame before Slate applies viewport DPI scale, and clear cached widths when DPI scale changes (<strong>tested</strong> 2026-12-14).</li>
+<li>Typed text input (search bars, coordinates): scripts cannot read the OS clipboard (<code>Binds.Cache</code> only exposes clipboard writes) and <code>FCharacterEvent</code> has no script getter, so <code>OnKeyChar</code> cannot read characters. Instead, set <code>default bIsFocusable = true</code>, switch focus with <code>Widget::SetInputMode_UIOnlyEx(pc, Panel, DoNotLock, true)</code>, map <code>Input::GetKey(event)</code> in <code>OnKeyDown</code>, restore <code>SetInputMode_GameOnly</code> on <code>Enter</code> or <code>Esc</code>, and keep an <code>OnTick</code> focus guard so the player never loses movement controls (<strong>tested</strong> 2026-11-19).</li>
+<li>Mouse panels (such as the 3840x2160 <code>T_Map_Overworld</code> window): enable <code>pc.bShowMouseCursor = true</code>, clip zooming panels with <code>SetClipping(ClipToBounds)</code>, and read pointer events with <code>Slate::GetLocalSize</code>, <code>Slate::AbsoluteToLocal</code>, <code>Input::PointerEvent_GetScreenSpacePosition</code>, and <code>Input::PointerEvent_GetWheelDelta</code> (<strong>tested</strong> 2026-11-26).</li>
 </ol>
-<h3>Useful tricks</h3>
+<h3>Camera modifiers and hero visuals</h3>
 <ul>
-<li>A native UFUNCTION that is not bound for scripts can still be called through a delegate: <code>delegate void FX(FString Id);</code>, then <code>d.BindUFunction(obj, n&quot;Name&quot;); d.Execute(...)</code>. Achievements With Mods unlocks achievements this way.</li>
-<li>Script classes by name: <code>UClass::FindClassFromName(FName(&quot;ItMw_...&quot;))</code>.</li>
+<li>Custom cameras: subclass <code>UCameraModifier</code> (<code>Priority = 255</code>), register it via <code>AddNewCameraModifier</code>, and re-register on a short timer after loading a save (which creates a new camera manager). <code>BlueprintModifyCamera</code> runs every frame after the game&#39;s camera (<strong>tested</strong> 2026-12-15 in First Person 1.0.0).</li>
+<li>FOV snowball trap: on every stance or speed transition (standing, walking, sprinting, aiming), the game blends from the last <strong>displayed</strong> FOV. Adding <code>+25</code> directly to the incoming FOV adds another 25 on every transition ( climbing past 170 degrees while sprinting); clamp the incoming value to <code>UGothicGameUserSettings::GetGothicGameUserSettings().GetBaseFOV()</code> first (<strong>tested</strong> 2026-12-15).</li>
+<li>Photo mode and head shadows: pressing <code>L</code> pauses the world so <code>BlueprintModifyCamera</code> stops ticking; listen for gameplay tag <code>State.PhotoMode.Hero</code> to unhide hidden head bones. Because the hero uses a single <code>CharacterMesh0</code> (<code>MO_Player</code>), hiding the head bone removes the shadow&#39;s head too; attach a hidden-in-main-pass <code>UPoseableMeshComponent</code> copying the hero&#39;s pose to cast a full shadow (<strong>tested</strong> 2026-12-16).</li>
+<li>NPC vs wearable armor visuals: named NPCs use <code>InteractiveObjects\NpcVisualLibrary.as</code> (<code>UArmorVisualsDefinition_MaleNPC</code>, <code>MO_Characters</code>) whereas wearable player items use <code>Items\Armors\ItemsArmorsVisualsLibrary.as</code> (<code>UArmorVisualsDefinition_Armor</code>, <code>MO_Player</code>). An NPC-only outfit (such as Y&#39;Berion&#39;s robe) renders on the hero when referenced from a custom <code>UArmorVisualsDefinition_Armor</code> item subclass; if that save is later loaded without the mod, the game loads normally and drops the unknown item (<strong>tested</strong> 2026-11-30). Spawning <code>UArmorUpgradeDefinition</code> items into the inventory has no effect on protection because bought smith upgrades live in native <code>FBoughtArmorUpgrades</code> (<strong>tested</strong> 2026-11-19).</li>
+</ul>
+<h3>Calling unbound UFUNCTIONs and private properties</h3>
+<ul>
+<li>Any native <code>UFUNCTION</code> omitted from <code>Binds.Cache</code> can still be invoked through an AngelScript delegate: declare <code>delegate void FUnlock(FString Id);</code>, then call <code>d.BindUFunction(obj, n&quot;UnlockAchievement&quot;); d.Execute(id);</code> (<strong>tested</strong> 2026-10-30).</li>
+<li>Private native boolean properties on <code>UObject</code>s can be written by binding a delegate to <code>SetBoolPropertyByName</code> on the <code>/Script/Engine.KismetSystemLibrary</code> default object. Achievements With Mods repairs <code>AG1RGameState.m_ShouldUpdateAchievementProgress</code> in modded saves this way (<strong>tested</strong> 2026-12-12).</li>
+<li>Look up script classes dynamically by name with <code>UClass::FindClassFromName(FName(&quot;ItMw_...&quot;))</code> (<code>UClass::</code> namespace).</li>
 </ul>
 <h2>Pitfalls</h2>
-<p>Things that cost us time while building the mods.</p>
-<h3>Compiling</h3>
-<table>
+<p>Concrete traps that cost time during development and testing.</p>
+<h3>Compiling and script patches</h3>
+<div class="issue-scroll" tabindex="0"><table>
 <thead>
 <tr>
 <th>Problem</th>
@@ -119,28 +148,36 @@
 </tr>
 </thead>
 <tbody><tr>
-<td>Parameters named <code>Name</code> or <code>Class</code> are refused: they hide <code>GetName</code> and <code>GetClass</code>.</td>
-<td>Pick other names.</td>
+<td>Parameters or locals named <code>Name</code>, <code>Class</code>, or <code>out</code> fail to compile (<code>Name</code>/<code>Class</code> shadow <code>GetName</code>/<code>GetClass</code>; <code>out</code> is a reserved keyword).</td>
+<td>Pick different identifier names.</td>
 </tr>
 <tr>
-<td>Adjacent string literals are not joined.</td>
-<td>Join them with <code>+</code>.</td>
+<td><code>++x</code> or <code>x++</code> inside an <code>if</code> condition or larger expression is rejected.</td>
+<td>Increment on its own statement line.</td>
 </tr>
 <tr>
-<td><code>int / int</code> is refused.</td>
-<td>Divide floats and round with <code>Math::FloorToInt</code>.</td>
+<td><code>FString ==</code> and <code>s.ToUpper() != s.ToLower()</code> are case-insensitive (<code>ToUpper() != ToLower()</code> is always false).</td>
+<td>Use <code>String::StartsWith(a, b, ESearchCase::CaseSensitive)</code> when letter case matters.</td>
 </tr>
 <tr>
-<td><code>GiveAbility(...)</code> is ambiguous on the game&#39;s own ability component class.</td>
-<td>Call it through a plain <code>UAbilitySystemComponent</code> variable.</td>
+<td>Nested braceless range-<code>for</code> loops can fail with a misleading error line further down the file.</td>
+<td>Always wrap nested loops in <code>{}</code> or use index loops.</td>
 </tr>
 <tr>
-<td><code>ScriptPatches</code> are applied when the scripts compile: a broken line in a <code>.patch</code> file makes the compile fail.</td>
-<td>Use it to prove a mod is loaded at all: plant an error in its script, and the game must stop with a compile error.</td>
+<td>Adjacent string literals are not concatenated, and <code>int / int</code> integer division is refused.</td>
+<td>Join strings with <code>+</code>; divide floats and round with <code>Math::FloorToInt</code>.</td>
 </tr>
-</tbody></table>
-<h3>Story values and saves</h3>
-<table>
+<tr>
+<td><code>GiveAbility(...)</code> is ambiguous on the Gothic ability component subclass.</td>
+<td>Call it through a base <code>UAbilitySystemComponent</code> reference.</td>
+</tr>
+<tr>
+<td>Two mods shipping <code>.patch</code> files for the same vanilla <code>.as</code> file fail at startup compile with a hunk error.</td>
+<td>Keep <code>.patch</code> edits minimal, add standalone topic/modifier classes in <code>Script</code> where possible, and plant a deliberate syntax error once to verify a new mod actually loads.</td>
+</tr>
+</tbody></table></div>
+<h3>Story values, achievements and saves</h3>
+<div class="issue-scroll" tabindex="0"><table>
 <thead>
 <tr>
 <th>Problem</th>
@@ -148,28 +185,28 @@
 </tr>
 </thead>
 <tbody><tr>
-<td>During save migrations, <code>GetStoryValueInt32</code> returns <strong>-1</strong> for a story value that was never set. The game&#39;s own <code>== 0</code> checks on such a value failed a quest on every load (the Unofficial Patch fixes them).</td>
-<td>Compare with <code>&lt;= 0</code> and <code>&gt; 0</code>, never <code>== 0</code> or <code>!= 0</code>.</td>
+<td>During save migrations, <code>GetStoryValueInt32</code> returns <strong>-1</strong> for any story variable that was never set. Vanilla <code>== 0</code> checks falsely saw <code>-1 != 0</code> and failed quests on load.</td>
+<td>Check unset/zero story values with <code>&lt;= 0</code> and positive values with <code>&gt; 0</code>, never <code>== 0</code> or <code>!= 0</code>.</td>
 </tr>
 <tr>
-<td>Save migrations (<code>UGothicSavegameMigrationScript</code> subclasses) in a mod run on load without registering them.</td>
-<td>Nothing to do; keep them safe to run on every load.</td>
+<td>Loading any mod sets <code>AG1RGameState.m_ShouldUpdateAchievementProgress</code> to <code>false</code> and writes that <code>false</code> into the save file, keeping vanilla achievement progress off even after mods are removed (<strong>tested</strong> 2026-12-12).</td>
+<td>Test on copied saves, or run <a href="https://www.nexusmods.com/gothic1remake/mods/678">Achievements With Mods</a> (since 1.0.2) to keep the saved flag enabled.</td>
 </tr>
 <tr>
-<td>Skills given in a migration with <code>AddSkillEffectToPlayer</code> don&#39;t stick (<code>HasLearnedSkill</code> stays false).</td>
-<td>Use <code>LearnSkillForFree</code> in <code>HandleReadyForPlay</code>.</td>
+<td>Skills granted inside a migration via <code>AddSkillEffectToPlayer</code> do not stick (<code>HasLearnedSkill</code> stays false).</td>
+<td>Grant skills with <code>LearnSkillForFree</code> inside <code>HandleReadyForPlay</code>.</td>
 </tr>
 <tr>
-<td><code>HasItem</code> also counts a weapon the character has equipped.</td>
-<td>Keep it in mind when checking hand-ins.</td>
+<td><code>HasItem</code> counts weapons currently equipped by the character as well as unequipped inventory copies.</td>
+<td>Account for equipped gear before removing or checking quest hand-ins.</td>
 </tr>
 <tr>
-<td>Hot reload (<code>-as-development-mode</code>) keeps objects that already exist, including values cached in a class default object.</td>
-<td>Load a save to rebuild lists a mod builds once; restart for a cached table.</td>
+<td><code>-as-development-mode</code> hot reload preserves existing objects, CDO caches, and old class layouts (new fields are ignored).</td>
+<td>Reload a save to rebuild per-load lists; restart the game after changing CDO lookup tables or adding class fields.</td>
 </tr>
-</tbody></table>
-<h3>Characters and talks</h3>
-<table>
+</tbody></table></div>
+<h3>Characters, talks, ownership and combat</h3>
+<div class="issue-scroll" tabindex="0"><table>
 <thead>
 <tr>
 <th>Problem</th>
@@ -177,160 +214,154 @@
 </tr>
 </thead>
 <tbody><tr>
-<td>Relationships update a few seconds after the story value behind them changes: read at once and you get the old value.</td>
-<td>Read again after about 8 seconds, on a timer.</td>
+<td>NPC relationships recalculate several seconds after a story value changes; reading immediately returns the old attitude.</td>
+<td>Re-check on a timer after about 8 seconds.</td>
 </tr>
 <tr>
-<td>A mod&#39;s own <code>UPersonalRelationshipModifier</code> subclass is picked up without registering it.</td>
-<td>Nothing to do.</td>
+<td>Calling <code>IsVisible()</code> on a dialogue choice&#39;s class default object crashes if the condition calls <code>GetCharacter</code>.</td>
+<td>Probe CDO <code>IsVisible()</code> only for story-value gates, or instantiate a <code>NewObject</code> topic when NPCs are loaded.</td>
 </tr>
 <tr>
-<td><code>IsVisible()</code> of a talk option on its class default object crashes the game if the check reads a character (<code>GetCharacter</code>).</td>
-<td>Only call it there for checks that read story values.</td>
+<td><code>hero.AI.GiveItemTo(npc, ...)</code> outside an active dialogue crashes the game (<code>0x28</code>), even with the NPC standing nearby.</td>
+<td>Use <code>GiveItemTo</code> inside a conversation only; outside talks move items via <code>Inventory</code> containers.</td>
 </tr>
 <tr>
-<td><code>hero.AI.GiveItemTo(npc, ...)</code> outside a talk crashes the game, even with the NPC loaded nearby.</td>
-<td>Hand over items inside a talk only.</td>
+<td><code>TeleportToSpot(n&quot;WP_...&quot;)</code> silently does nothing when given a <code>WorldPointScript</code> name instead of an interaction spot (<strong>tested</strong> 2026-11-12).</td>
+<td>Use <code>AGothicCharacter.Teleport</code> with world coordinates (probing a small ring/height offset on blocked spots) and <code>MagicScript::FindFloorAtLocation</code>.</td>
 </tr>
 <tr>
-<td><code>AGothicCharacter.Teleport</code> fails on blocked spots.</td>
-<td>Try a ring of spots and heights around the goal.</td>
+<td><code>TeleportActorToNormalized2DPosition</code> (normalized map coordinates) drops the hero underneath unloaded terrain.</td>
+<td>Place the hero at <code>Z = 30000</code> with gravity disabled, wait for streaming, then <code>LineTraceSingle</code> (<code>ECC_Visibility</code>) down to the ground.</td>
 </tr>
 <tr>
-<td><code>TeleportActorToNormalized2DPosition</code> (a point on the map screen) drops the hero under the ground.</td>
-<td>Start high with gravity off, then trace down with <code>LineTraceSingle</code> once the area has loaded.</td>
+<td>Personal room ownership (<code>AreaOwnership.OwnedAreas</code> in NPC routines) makes native hour-skip simulation wake a sleeping hero every hour even when guild trespassing is waived (<strong>tested</strong> 2026-12-13).</td>
+<td>Temporarily remove non-bed-owner room entries while <code>State.Interact.Sleep</code> is active, then restore them on wake-up (Optional Tweaks 1.0.10).</td>
 </tr>
-</tbody></table>
-<h3>Difficulty</h3>
-<table>
-<thead>
 <tr>
-<th>Problem</th>
-<th>What works</th>
+<td><code>UAIGroup_TokenSystem</code> (<code>AIGroup_Combat.as</code>) tracks attack token refills via <code>FInGameTime::Now()</code>, so <code>UGameTimeSubsystem::FreezeTime()</code> stalls enemy attacks after 5 swings (<strong>tested</strong> 2026-12-06).</td>
+<td>Track token recovery on world <code>DeltaSeconds</code> in <code>TickTimers</code> (fixed in Unofficial Patch 1.0.30).</td>
 </tr>
-</thead>
-<tbody><tr>
-<td>During a run <code>SetCurrentPreset</code> ignores Hard and Custom, and changing the group settings has no effect.</td>
-<td>Set <code>DifficultyPresetOverride</code> on the game mode (<code>Cast&lt;AGothicGameMode&gt;(Gameplay::GetGameMode())</code>): it changes the preset and all three groups.</td>
-</tr>
-</tbody></table>
-<h3>Class replacement</h3>
-<p>The official modkit docs describe <code>UCLASS(meta=(ReplaceParentClass))</code>, which swaps a game class for your own subclass (&quot;Inheritance Injection&quot;). <strong>Read</strong>, not used in our mods.</p>
-<h2>Testing</h2>
-<h3>Running a mod</h3>
+</tbody></table></div>
+<h3>Difficulty and class replacement</h3>
 <ul>
-<li>Start the game with <code>-Mods=&lt;name&gt; -as-development-mode</code>: the scripts compile at start.</li>
-<li>Saving an <code>.as</code> file reloads it while the game runs; objects that already exist keep their old state until a save is loaded.</li>
-<li>A compile error opens a dialog with &quot;Copy to clipboard&quot;.</li>
+<li>During a playthrough <code>UDifficultyManagerSubsystem::Get().SetCurrentPreset</code> ignores <code>Hard</code> and <code>Custom</code>, and <code>SetCustomGroupDifficultySettings</code> has no effect. Setting <code>Cast&lt;AGothicGameMode&gt;(Gameplay::GetGameMode()).DifficultyPresetOverride</code> changes both the active preset and all three difficulty groups immediately (<strong>tested</strong> 2026-11-08).</li>
+<li>The modkit docs also describe <code>UCLASS(meta=(ReplaceParentClass))</code> (&quot;Inheritance Injection&quot;) to swap a base class for a mod subclass (<strong>read</strong>, not used in our mods).</li>
 </ul>
-<h3>Getting results out</h3>
+<h2>Testing</h2>
+<h3>Development mode and compile checks</h3>
 <ul>
-<li>The shipping game writes no log file and <code>Print()</code> shows nothing.</li>
-<li>Save slots work as a channel to a running game: a mod can save and load its own slots in <code>%LOCALAPPDATA%\G1R\Saved\SaveGames</code>. Our test driver loads a command slot every 0.25 s (an outside script writes the command into it) and answers in a second slot, within about half a second.</li>
+<li>Launch <code>G1R-Win64-Shipping.exe -Mods=&lt;name&gt; -as-development-mode</code> directly (passing custom args through <code>steam://launch/1297900</code> can hang on <code>&quot;Launching&quot;</code>).</li>
+<li>Saving an <code>.as</code> file hot-reloads it in the running game.</li>
+<li>Any compile or patch error opens a modal window with a <code>&quot;Copy to clipboard&quot;</code> button; automated runners detect compile success by checking that only the main <code>&quot;Gothic 1 Remake&quot;</code> window opens.</li>
+<li>Back up <code>%LOCALAPPDATA%\G1R\Saved\SaveGames</code> (including <code>PersistentDataList.sav</code>) and <code>Mods.ini</code> before automated test runs, and restore them by overwriting the existing files afterwards.</li>
+</ul>
+<h3>Getting results out via save-slot IPC</h3>
+<ul>
+<li>The shipping executable writes no log file and <code>Print()</code> outputs nothing.</li>
+<li>Custom <code>USaveGame</code> slots in <code>%LOCALAPPDATA%\G1R\Saved\SaveGames</code> provide a fast two-way channel to a running game: a test driver mod polls <code>Gameplay::LoadGameFromSlot(&quot;&lt;cmd-slot&gt;&quot;, 0)</code> on a <code>0.25 s</code> <code>System::SetTimer</code> and writes replies with <code>SaveGameToSlot(&quot;&lt;out-slot&gt;&quot;, 0)</code>, giving <code>210</code> to <code>370 ms</code> round trips with negligible overhead (<strong>tested</strong> 2026-11-12 and 2026-11-21).</li>
+<li>Two practical rules for external runners (<strong>tested</strong> 2026-11-21 and 2026-12-25): world timers do not tick while the post-load screen waits for a key press, and the external script must open the reply <code>.sav</code> with shared read/write/delete access (<code>FileShare.ReadWrite | FileShare.Delete</code>) rather than exclusive <code>File.ReadAllBytes</code>, or <code>SaveGameToSlot</code> can fail mid-write and drop the final <code>DONE</code> line.</li>
 </ul>
 <h3>Driving the game</h3>
 <ul>
-<li><code>System::ExecuteConsoleCommand</code> runs console commands that are not cheats (<code>stat fps</code> shows the FPS counter); cheat console commands are rejected in the shipping game.</li>
-<li><code>AIHelper::SimpleMoveToLocation</code> walks an NPC or the hero along the navigation mesh and keeps updating its route on the way. Navigation data only exists around the hero, so long routes need this path following, not a path planned once.</li>
-</ul>
-<h3>Careful</h3>
-<ul>
-<li>Switching on Marvin Mode turns off achievements and autosave for that save for good: test on a copy of the save.</li>
+<li><code>System::ExecuteConsoleCommand</code> executes non-cheat UE console commands (<code>stat fps</code> toggles the FPS counter), whereas console commands flagged <code>ECVF_Cheat</code> (including <code>gothic.achievement.*</code>) are rejected in the shipping build (<strong>tested</strong> 2026-10-30 and 2026-11-12).</li>
+<li><code>UNavigationSystemV1::FindPathToLocationSynchronously</code> only sees streamed navmesh around the hero (returning 2 to 8 points covering 1.5 to 6 m even when <code>GetPathLength()</code> reports the full camp distance). For long walks, order <code>AIHelper::SimpleMoveToLocation</code> (which continuously updates across parkour and stair nav links as tiles stream in) and trigger a brief alternating sidestep if the pawn makes no headway for 1 second (<strong>tested</strong> 2026-11-12).</li>
+<li>Always test what the player actually sees in the UI or world (open menus, loot windows, camera glides while moving), not just internal data flags, and never switch on Marvin Mode on a real save (it permanently disables achievements and autosave on that save).</li>
 </ul>
 <h2>Saves and settings</h2>
-<p>Everything lives in <code>%LOCALAPPDATA%\G1R\Saved</code>.</p>
-<table>
+<p>User files live under <code>%LOCALAPPDATA%\G1R\Saved</code>.</p>
+<div class="issue-scroll" tabindex="0"><table>
 <thead>
 <tr>
 <th>File</th>
-<th>What&#39;s in it</th>
+<th>What is in it</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><code>SaveGames\G1R-&lt;nnn&gt;.sav</code></td>
-<td>The save slots. Loading a save can write an autosave into its slot.</td>
+<td>Playthrough save slots (<code>GSAV</code> plain header followed by Oodle-compressed 128 KB UE5 blocks; decoded locally in your browser by this wiki&#39;s <a href="./#save">savegame reader</a>).</td>
 </tr>
 <tr>
 <td><code>SaveGames\PersistentDataList.sav</code></td>
-<td>Profile data, including the difficulty preset the game uses for a run: a save copied to another PC plays at that PC&#39;s difficulty.</td>
+<td>Profile data, including the active difficulty preset (<code>m_difficultyPreset</code>). Per-slot entries there are null, so a save copied to another PC inherits that PC&#39;s profile difficulty unless overridden.</td>
+</tr>
+<tr>
+<td><code>SaveGames\PersistentAchievementData.sav</code></td>
+<td>Cross-playthrough achievement data such as learned lessons (<code>GetLearnedLessons()</code>), updated only when the mod/cheat gate allows achievement updates (<strong>read</strong> and <strong>tested</strong> 2026-12-24).</td>
 </tr>
 <tr>
 <td><code>SaveGames\EnhancedInputUserSettings.sav</code></td>
-<td>The key bindings. An untouched one has no key entries; changed actions show up by name. Deleting it with the game closed restores the default keys (see <a href="testing-and-modding/bugs-and-questions/">Jump stops working after resetting the key bindings</a>).</td>
+<td>Custom key bindings. Untouched profiles contain no key entries; deleting this file while the game is closed restores default bindings (see <a href="testing-and-modding/bugs-and-questions/#jump-stops-working-after-resetting-the-key-bindings">Jump stops working after resetting the key bindings</a>).</td>
 </tr>
 <tr>
-<td><code>SaveGames\&lt;anything&gt;.sav</code></td>
-<td>Mods&#39; own slots (settings, saved positions). The Cheat Menu keeps its settings here.</td>
+<td><code>SaveGames\&lt;mod-slot&gt;.sav</code></td>
+<td>Mod-created <code>USaveGame</code> slots (settings, custom presets, saved teleport positions). Steam Cloud syncs the entire <code>SaveGames</code> folder, so deleted mod slots can return from the cloud (<strong>read</strong>).</td>
 </tr>
 <tr>
 <td><code>Mods.ini</code></td>
-<td>The enabled mods, one <code>&lt;internal name&gt;=1</code> line each. Starting with <code>-Mods=&lt;list&gt;</code> rewrites it to that list, and uploading a mod from the mod manager enables it there.</td>
+<td>Enabled mods (<code>&lt;internal name&gt;=1</code>), read on normal game launches and updated by <code>-ModManagementUI</code> or <code>-Mods=</code>.</td>
 </tr>
 <tr>
 <td><code>Config\Windows\GameUserSettings.ini</code></td>
-<td>Graphics and game options, including the text and voice languages (<code>m_DisplayLanguage</code>, <code>m_VoiceOverLanguage</code>).</td>
+<td>Display, audio, base FOV (<code>m_BaseFOV</code>), and text/voice language settings (<code>m_DisplayLanguage</code>, <code>m_VoiceOverLanguage</code>; <code>-culture=de</code> on the command line does not override it, <strong>tested</strong> 2026-11-30).</td>
 </tr>
-</tbody></table>
-<p>Two more things, both <strong>read</strong>, not tried:</p>
-<ul>
-<li>Steam Cloud syncs the <code>SaveGames</code> folder: mod slots show up in Steam&#39;s list of cloud files for the game, so a deleted slot can come back from the cloud.</li>
-<li>A <code>.sav</code> file is a short plain header followed by a compressed UE5 stream (Oodle blocks).</li>
-</ul>
+</tbody></table></div>
 <h2>Reading the game files</h2>
-<p>Most of what this wiki shows is read straight from the game folder.</p>
-<table>
+<p>Most mechanics and tables on this wiki come directly from the installed game files.</p>
+<div class="issue-scroll" tabindex="0"><table>
 <thead>
 <tr>
 <th>What</th>
 <th>Where</th>
-<th>Readable?</th>
+<th>Format</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Scripts</td>
+<td>Gameplay scripts</td>
 <td><code>G1R\Script</code></td>
-<td>Plain text, about 7,000 <code>.as</code> files.</td>
+<td>Plain text, about 7,000 <code>.as</code> files (<strong>read</strong> and <strong>tested</strong>).</td>
 </tr>
 <tr>
-<td>Texts</td>
+<td>Localization table</td>
 <td><code>G1R\Story\Cache\AlkimiaLocalization_00000000.lcache</code></td>
-<td>A simple binary file (below). <strong>Read</strong> and used for this wiki.</td>
+<td>Unencrypted 37 MB binary string cache for 19 languages (<strong>read</strong>, parsed for this wiki).</td>
 </tr>
 <tr>
-<td>Bound functions</td>
+<td>C++ script bindings</td>
 <td><code>G1R\Script\Binds.Cache</code></td>
-<td>Plain strings.</td>
+<td>Plain-text function and property signatures (<strong>read</strong>).</td>
 </tr>
 <tr>
-<td>Assets</td>
-<td><code>G1R\Content\Paks</code></td>
-<td>IoStore container, Oodle-compressed, not encrypted. <strong>Read.</strong></td>
+<td>Story and UI images</td>
+<td><code>G1R\Story\Conversation\images\**</code></td>
+<td>Plain PNGs for writings (87), loading screens (50), glossary sketches, and tutorials (see <a href="testing-and-modding/writings-art/">Writings art</a>).</td>
 </tr>
-</tbody></table>
-<h3>Scripts</h3>
+<tr>
+<td>Cooked UE5 assets</td>
+<td><code>G1R\Content\Paks\G1R-Windows.utoc</code> / <code>.ucas</code></td>
+<td>IoStore v6 container, 64 KB Oodle blocks, unencrypted, 105,961 files (<strong>read</strong> 2026-11-15).</td>
+</tr>
+</tbody></table></div>
+<h3>Script layout</h3>
 <ul>
-<li>Quests: <code>Story\G1R\Quest</code>.</li>
-<li>Talks: <code>Story\G1R\Conversation</code>, one file per character.</li>
-<li>Notes and books: <code>Story\G1R\Document</code>.</li>
-<li>Items: <code>Items</code>.</li>
-<li>Story glue: <code>StoryFunctions.as</code>, <code>Cinematics.as</code>.</li>
-<li>Lines are not in the scripts: they call <code>LocText(&quot;key&quot;)</code>.</li>
+<li>Quests and XP constants: <code>Story\G1R\Quest</code> and <code>StoryG1R.as</code>.</li>
+<li>Conversations: <code>Story\G1R\Conversation</code> (one file per NPC; spoken text uses <code>LocText(&quot;key&quot;)</code> rather than inline strings).</li>
+<li>Books, letters, and glossary cards: <code>Story\G1R\Document</code>.</li>
+<li>Items, weapons, and armor visuals: <code>Items\GenericItems</code>, <code>Items\Armors\ItemsArmorsLibrary.as</code>, <code>ItemsArmorsVisualsLibrary.as</code>, and <code>InteractiveObjects\NpcVisualLibrary.as</code>.</li>
+<li>Story transitions, cutscenes, and migrations: <code>StoryFunctions.as</code>, <code>Cinematics.as</code>, and <code>SavegameMigrationScript_G1R.as</code>.</li>
 </ul>
-<h3>Texts</h3>
-<p>The cache holds every <code>LocText</code> key with its text in each language the game ships. Layout:</p>
+<h3>Localization cache (<code>LCACHE</code>)</h3>
+<p><code>AlkimiaLocalization_00000000.lcache</code> stores dialogue, journal entries, and item names/descriptions for every shipped language:</p>
 <ol>
-<li>a byte 0 and the string <code>LCACHE</code>;</li>
-<li>the language count and names;</li>
-<li>the entry count;</li>
-<li>per entry the key and a list of (language, text) pairs.</li>
+<li>Leading <code>0x00</code> byte followed by magic <code>LCACHE</code>.</li>
+<li>Language count and language names.</li>
+<li>Entry count.</li>
+<li>For each entry: lowercase key, language count for that entry, and <code>(language, text)</code> pairs.</li>
 </ol>
-<p>Strings are length-prefixed: a positive length means UTF-8, a negative one UTF-16 with that many characters, both ending in a null character. English has several variants (<code>english_newer</code>, <code>english_new</code>, <code>english</code>); this wiki uses the newest one present.</p>
-<h3>Bound functions</h3>
-<p><code>Binds.Cache</code> lists the signatures of the C++ functions scripts can call. Search it when a function you see in the scripts isn&#39;t declared there.</p>
-<h3>Assets</h3>
-<p>Models, textures, maps and blueprints sit in one IoStore container (<code>G1R-Windows.utoc</code> / <code>.ucas</code>). Reading them takes an IoStore tool. The world map is World Partition, cut into about 8,450 cells.</p>
-<h3>What the policy allows</h3>
-<p>The THQ Nordic Modding Policy forbids shipping extracted game files and reverse engineering outside the kit. Reading the files to learn how the game works is one thing; putting them into a mod or on a site is another.</p>
+<p>Strings use a signed <code>int32</code> length prefix: positive lengths are null-terminated UTF-8 bytes; negative lengths are null-terminated UTF-16 character counts. English ships three columns (<code>english_newer</code>, <code>english_new</code>, <code>english</code>); this wiki takes the newest column present.</p>
+<h3>Cooked IoStore assets and virtual textures</h3>
+<p><code>G1R-Windows.utoc</code> and <code>.ucas</code> hold models, textures, blueprints, input mapping contexts, and the World Partition overworld (<code>Maps/MainMap/MainMap/_Generated_/*.umap</code>, about 8,450 cells). Standard textures decode from inline <code>.uasset</code> mips or <code>.ubulk</code> mip chains; wall paintings (<code>T_Picture_*</code>, <code>T_Painting_*</code>, <code>T_Medieval_Paintings_*</code>) use Unreal Virtual Textures stored as a 4-byte <code>.ubulk</code> header followed by <code>136x136</code> px DXT1 tiles (<code>128</code> px content plus a <code>4</code> px border on each side) in Morton (Z) order (<strong>read</strong> 2026-11-15; details on <a href="testing-and-modding/writings-art/">Writings art</a>).</p>
+<h3>Policy boundary</h3>
+<p>The THQ Nordic Modding Policy forbids redistributing extracted game files or shipping reverse-engineered binaries outside the official modkit. Inspecting local files to understand mechanics or write clean AngelScript patches is separate from redistributing game assets.</p>
 </article>
   </main>
   <footer id="foot"></footer>
@@ -349,5 +380,5 @@
 </dialog>
 
 <script src="marked.js"></script>
-<script src="directory.js?v=d283cf78aeba"></script><script type="application/json" id="wiki-boot">{"i":1187,"r":{"lead":{},"coords":[],"galleries":{},"achievements":{},"goals":{}},"d":{"slug":"modding","file":"modding.md","title":"Modding the game","md":"# Modding the game\n\nGame 1.1. How mods work since update 1.1, learned while building and testing the G1R Cheat Menu, Achievements With Mods and the Unofficial Patch. Everything here is **tested** in-game from 2026-10-29 to 2026-11-12 unless marked **read** (taken from the scripts, files or docs, not tried).\n\n## The official mod system\n\nSince feature update 1.1 (2026-10-29) the game has its own mod loader, and it is the only way in.\n\n### No more UE4SS\n\nThe game quits at start when UE4SS is injected (\"Potentially malicious code injection found\"). UE4SS mods such as the old Cheat Menu 1.9 no longer work.\n\n### The mod folder\n\nA mod is a folder `G1R\\Mods\\\u003cinternal name>\\` with a `GothicMod.json` and up to four subfolders:\n\n| Part | What goes in |\n|---|---|\n| `GothicMod.json` | name, title, author, projectWebsiteURL, description, modVersion, scriptPreprocessorDefines, tags, loadOrder, dependencies |\n| `Script` | AngelScript classes |\n| `ScriptPatches` | `.patch` files against the game's own scripts |\n| `Config` | mod settings |\n| `Content` | paks |\n\n### The mod manager\n\n- Start the game with `-ModManagementUI` to open it.\n- \"New Mod\" creates the folder skeleton.\n- It also uploads mods to the Steam Workshop.\n- Enabled mods reach the game as `-Mods=\u003cname>`.\n- Saves record the loaded mods; see [\"Different modlist\" when loading a save](bugs-and-questions.md).\n\n### Rules\n\nThe THQ Nordic Modding Policy in the official modkit (`LICENSE.txt` of github.com/AlkimiaInteractive/G1R-Modkit). In short:\n\n- mods are free;\n- ship only your own or changed files;\n- carry the notice \"This is an unofficial modification. It is not made, endorsed or supported by THQ Nordic.\";\n- make them with the official kit only.\n\n## Scripts\n\nMods are AngelScript, compiled by the game at start.\n\n### Where to look\n\n- `G1R\\Script`: the game's own sources, readable (about 7,000 `.as` files). Search there first.\n- `Script\\CheatMode\\Commands`: the Marvin Mode commands, good templates for cheats.\n- `G1R\\Script\\Binds.Cache`: the signatures of the C++ functions bound for scripts, as strings.\n\n### Hooks\n\n- Subclass `UGothicModExt_WorldSubsystem` for game events: `HandleReadyForPlay`, `HandleSaveGameLoaded`, `HandlePlayerCharacterBeginPlay`, `HandleCharacterDied` and more.\n- For the game's UI: `UGothicModExt_WidgetExtension` and `UGothicModExt_UserSettings` (**read**, not used yet).\n\n### Keys\n\n- Bind with `UInputComponent::Get(Character).BindKey(...)`.\n- Bind again when the controlled character changes: riding a scavenger hands control to the mount, and dismounting gives the hero new input.\n\n### A menu without a widget blueprint\n\n1. Write a script `UUserWidget` subclass.\n2. Create it with `WidgetBlueprint::CreateWidget(Class, Gameplay::GetPlayerController(0))` and `AddToViewport`.\n3. Draw in `OnPaint` with `Widget::DrawTextFormatted`, `Widget::DrawLine` and `Widget::DrawBox`.\n4. Load the game's fonts with `FAssetPreload::BlockingLoad`.\n5. Line thickness is in screen pixels while positions are in Slate units, so scale filled boxes by `WidgetLayout::GetViewportScale()`.\n\n### Useful tricks\n\n- A native UFUNCTION that is not bound for scripts can still be called through a delegate: `delegate void FX(FString Id);`, then `d.BindUFunction(obj, n\"Name\"); d.Execute(...)`. Achievements With Mods unlocks achievements this way.\n- Script classes by name: `UClass::FindClassFromName(FName(\"ItMw_...\"))`.\n\n## Pitfalls\n\nThings that cost us time while building the mods.\n\n### Compiling\n\n| Problem | What works |\n|---|---|\n| Parameters named `Name` or `Class` are refused: they hide `GetName` and `GetClass`. | Pick other names. |\n| Adjacent string literals are not joined. | Join them with `+`. |\n| `int / int` is refused. | Divide floats and round with `Math::FloorToInt`. |\n| `GiveAbility(...)` is ambiguous on the game's own ability component class. | Call it through a plain `UAbilitySystemComponent` variable. |\n| `ScriptPatches` are applied when the scripts compile: a broken line in a `.patch` file makes the compile fail. | Use it to prove a mod is loaded at all: plant an error in its script, and the game must stop with a compile error. |\n\n### Story values and saves\n\n| Problem | What works |\n|---|---|\n| During save migrations, `GetStoryValueInt32` returns **-1** for a story value that was never set. The game's own `== 0` checks on such a value failed a quest on every load (the Unofficial Patch fixes them). | Compare with `\u003c= 0` and `> 0`, never `== 0` or `!= 0`. |\n| Save migrations (`UGothicSavegameMigrationScript` subclasses) in a mod run on load without registering them. | Nothing to do; keep them safe to run on every load. |\n| Skills given in a migration with `AddSkillEffectToPlayer` don't stick (`HasLearnedSkill` stays false). | Use `LearnSkillForFree` in `HandleReadyForPlay`. |\n| `HasItem` also counts a weapon the character has equipped. | Keep it in mind when checking hand-ins. |\n| Hot reload (`-as-development-mode`) keeps objects that already exist, including values cached in a class default object. | Load a save to rebuild lists a mod builds once; restart for a cached table. |\n\n### Characters and talks\n\n| Problem | What works |\n|---|---|\n| Relationships update a few seconds after the story value behind them changes: read at once and you get the old value. | Read again after about 8 seconds, on a timer. |\n| A mod's own `UPersonalRelationshipModifier` subclass is picked up without registering it. | Nothing to do. |\n| `IsVisible()` of a talk option on its class default object crashes the game if the check reads a character (`GetCharacter`). | Only call it there for checks that read story values. |\n| `hero.AI.GiveItemTo(npc, ...)` outside a talk crashes the game, even with the NPC loaded nearby. | Hand over items inside a talk only. |\n| `AGothicCharacter.Teleport` fails on blocked spots. | Try a ring of spots and heights around the goal. |\n| `TeleportActorToNormalized2DPosition` (a point on the map screen) drops the hero under the ground. | Start high with gravity off, then trace down with `LineTraceSingle` once the area has loaded. |\n\n### Difficulty\n\n| Problem | What works |\n|---|---|\n| During a run `SetCurrentPreset` ignores Hard and Custom, and changing the group settings has no effect. | Set `DifficultyPresetOverride` on the game mode (`Cast\u003cAGothicGameMode>(Gameplay::GetGameMode())`): it changes the preset and all three groups. |\n\n### Class replacement\n\nThe official modkit docs describe `UCLASS(meta=(ReplaceParentClass))`, which swaps a game class for your own subclass (\"Inheritance Injection\"). **Read**, not used in our mods.\n\n## Testing\n\n### Running a mod\n\n- Start the game with `-Mods=\u003cname> -as-development-mode`: the scripts compile at start.\n- Saving an `.as` file reloads it while the game runs; objects that already exist keep their old state until a save is loaded.\n- A compile error opens a dialog with \"Copy to clipboard\".\n\n### Getting results out\n\n- The shipping game writes no log file and `Print()` shows nothing.\n- Save slots work as a channel to a running game: a mod can save and load its own slots in `%LOCALAPPDATA%\\G1R\\Saved\\SaveGames`. Our test driver loads a command slot every 0.25 s (an outside script writes the command into it) and answers in a second slot, within about half a second.\n\n### Driving the game\n\n- `System::ExecuteConsoleCommand` runs console commands that are not cheats (`stat fps` shows the FPS counter); cheat console commands are rejected in the shipping game.\n- `AIHelper::SimpleMoveToLocation` walks an NPC or the hero along the navigation mesh and keeps updating its route on the way. Navigation data only exists around the hero, so long routes need this path following, not a path planned once.\n\n### Careful\n\n- Switching on Marvin Mode turns off achievements and autosave for that save for good: test on a copy of the save.\n\n## Saves and settings\n\nEverything lives in `%LOCALAPPDATA%\\G1R\\Saved`.\n\n| File | What's in it |\n|---|---|\n| `SaveGames\\G1R-\u003cnnn>.sav` | The save slots. Loading a save can write an autosave into its slot. |\n| `SaveGames\\PersistentDataList.sav` | Profile data, including the difficulty preset the game uses for a run: a save copied to another PC plays at that PC's difficulty. |\n| `SaveGames\\EnhancedInputUserSettings.sav` | The key bindings. An untouched one has no key entries; changed actions show up by name. Deleting it with the game closed restores the default keys (see [Jump stops working after resetting the key bindings](bugs-and-questions.md)). |\n| `SaveGames\\\u003canything>.sav` | Mods' own slots (settings, saved positions). The Cheat Menu keeps its settings here. |\n| `Mods.ini` | The enabled mods, one `\u003cinternal name>=1` line each. Starting with `-Mods=\u003clist>` rewrites it to that list, and uploading a mod from the mod manager enables it there. |\n| `Config\\Windows\\GameUserSettings.ini` | Graphics and game options, including the text and voice languages (`m_DisplayLanguage`, `m_VoiceOverLanguage`). |\n\nTwo more things, both **read**, not tried:\n\n- Steam Cloud syncs the `SaveGames` folder: mod slots show up in Steam's list of cloud files for the game, so a deleted slot can come back from the cloud.\n- A `.sav` file is a short plain header followed by a compressed UE5 stream (Oodle blocks).\n\n## Reading the game files\n\nMost of what this wiki shows is read straight from the game folder.\n\n| What | Where | Readable? |\n|---|---|---|\n| Scripts | `G1R\\Script` | Plain text, about 7,000 `.as` files. |\n| Texts | `G1R\\Story\\Cache\\AlkimiaLocalization_00000000.lcache` | A simple binary file (below). **Read** and used for this wiki. |\n| Bound functions | `G1R\\Script\\Binds.Cache` | Plain strings. |\n| Assets | `G1R\\Content\\Paks` | IoStore container, Oodle-compressed, not encrypted. **Read.** |\n\n### Scripts\n\n- Quests: `Story\\G1R\\Quest`.\n- Talks: `Story\\G1R\\Conversation`, one file per character.\n- Notes and books: `Story\\G1R\\Document`.\n- Items: `Items`.\n- Story glue: `StoryFunctions.as`, `Cinematics.as`.\n- Lines are not in the scripts: they call `LocText(\"key\")`.\n\n### Texts\n\nThe cache holds every `LocText` key with its text in each language the game ships. Layout:\n\n1. a byte 0 and the string `LCACHE`;\n2. the language count and names;\n3. the entry count;\n4. per entry the key and a list of (language, text) pairs.\n\nStrings are length-prefixed: a positive length means UTF-8, a negative one UTF-16 with that many characters, both ending in a null character. English has several variants (`english_newer`, `english_new`, `english`); this wiki uses the newest one present.\n\n### Bound functions\n\n`Binds.Cache` lists the signatures of the C++ functions scripts can call. Search it when a function you see in the scripts isn't declared there.\n\n### Assets\n\nModels, textures, maps and blueprints sit in one IoStore container (`G1R-Windows.utoc` / `.ucas`). Reading them takes an IoStore tool. The world map is World Partition, cut into about 8,450 cells.\n\n### What the policy allows\n\nThe THQ Nordic Modding Policy forbids shipping extracted game files and reverse engineering outside the kit. Reading the files to learn how the game works is one thing; putting them into a mod or on a site is another.\n","info":{},"edited":1795566401.167697,"nav":"Testing and modding","parent":"testing-and-modding","source":"Gothic 1 Remake/wiki/modding.md","route":"testing-and-modding/modding/","pins":0,"de":"Das Spiel modifizieren","icon":"","crafted":false}}</script><script src="boot.js?v=7a6d7d623640"></script>
-<script src="save-reader.js?v=5e52a1b4795b"></script><script src="field.js?v=bd9a921b7c32"></script><script src="player.js?v=4d58aa3c009e"></script><script src="item.js?v=ad670ebe7641"></script><script src="play.js?v=80b9e50e2f3a"></script><script src="reader.js?v=d82ba8525944"></script><script src="wiki.js?v=3d5577425c10"></script>
+<script src="directory.js?v=d283cf78aeba"></script><script type="application/json" id="wiki-boot">{"i":1187,"r":{"lead":{},"coords":[],"galleries":{},"achievements":{},"goals":{}},"d":{"slug":"modding","file":"modding.md","title":"Modding the game","md":"# Modding the game\n\nGame 1.1, Steam build 26394867 (Unreal Engine 5.4.3 with Hazelight AngelScript). How mods work since feature update 1.1, learned while building and testing the G1R Cheat Menu, the Unofficial Patch (and Optional Tweaks), Achievements With Mods, Difficulty Menu, and First Person. Everything here is **tested** in-game between 2026-10-29 and 2026-12-25 unless marked **read** (taken from the scripts, game files, or modkit docs without an in-game run).\n\n## The official mod system\n\nSince feature update 1.1 (2026-10-29) the executable includes its own loader (`GothicModLoader`), and it is the only supported way to load mods.\n\n### No more UE4SS\n\nThe game exits at startup when `UE4SS.dll` or a proxy DLL such as `dwmapi.dll` is injected (`\"Potentially malicious code injection found\"`). Older UE4SS Lua mods (including Cheat Menu 1.9 and pre-1.1 camera mods) no longer work and must be removed from `G1R\\Binaries\\Win64\\`.\n\n### The mod folder\n\nEach mod lives in `G1R\\Mods\\\u003cinternal name>\\` with a `GothicMod.json` manifest, an optional `Preview.jpg` for Steam Workshop uploads, and any of these subfolders:\n\n| Part | What goes in |\n|---|---|\n| `GothicMod.json` | `name`, `title`, `author`, `projectWebsiteURL`, `description`, `modVersion`, `scriptPreprocessorDefines`, `tags`, `loadOrder`, `dependencies` |\n| `Script` | AngelScript (`.as`) classes compiled at game start |\n| `ScriptPatches` | Unified `.patch` diffs applied to the game's own scripts before compile |\n| `Story\\Conversation\\text` | `.textdb.yaml` files (`Text-ID -> language -> text`) merged over the base game's localization (**read** in modkit docs, **tested** in Unofficial Patch 1.0.24 and 1.0.28) |\n| `Story\\Conversation\\audio` | Replacement or added dialogue audio (**read** in modkit docs) |\n| `Config` | Mod user settings (`Config\\Engine.ini` CVars inside a mod are ignored by `GothicModLoader`, **tested** 2026-12-06) |\n| `Content` | Cooked UE5 pak/IoStore assets |\n\nManifest `dependencies` (`{name, requiredVersion}`, with `\"G1R\"` for the game version) are informational for the Mod Management UI; the game does not enforce them when mods are passed via `-Mods=` (**tested** 2026-11-10: an impossible `>=99.0` requirement still compiled and ran).\n\n### Enabling mods and normal game starts\n\n- Launch the game once with `-ModManagementUI` (or choose the Mod Management UI launch option in Steam) to tick or untick installed mods.\n- You only need `-ModManagementUI` once: ticked mods are saved in `%LOCALAPPDATA%\\G1R\\Saved\\Mods.ini` (`\u003cinternal name>=1`) and stay active on normal game launches (**tested** 2026-11-26 and 2026-12-15).\n- For development or automated runs, passing `-Mods=\u003cname1>,\u003cname2>` overrides `Mods.ini` and rewrites it to that list.\n- Saves store the active mod list and versions; loading a save after adding, removing, or updating a mod shows a `\"Different modlist\"` prompt where `\"Continue anyway\"` is the safe choice (see [Bugs and questions](bugs-and-questions.md#different-modlist-when-loading-a-save)).\n\n### Uploading to Steam Workshop\n\n- `\"New Mod\"` in `-ModManagementUI` creates a clean folder skeleton.\n- The `\"Upload to SteamWorkshop\"` button only appears when `-ModManagementUI` is started through Steam (`steam://launch/1297900/dialog`), not when running `G1R-Win64-Shipping.exe` directly (**tested** 2026-10-29).\n- Clicking the uploader's preview-image file picker crashes the game; place `Preview.jpg` directly in the mod root folder instead (**tested** 2026-10-29).\n- After the first Workshop upload, sync the written `metadata.SteamWorkshopID` and tags from the deployed `GothicMod.json` back to your source copy. Re-uploading through the in-game UI can overwrite your Workshop page description with the short `description` field from `GothicMod.json`, so verify the Workshop page after each update (**tested** 2026-10-31).\n\n### Policy rules\n\nThe THQ Nordic Modding Policy in the official modkit (`LICENSE.txt` of [github.com/AlkimiaInteractive/G1R-Modkit](https://github.com/AlkimiaInteractive/G1R-Modkit)) sets four main rules:\n\n- share mods for free only (no paywalls or paid early access);\n- ship only your own code or changed files, never extracted game assets;\n- include the notice `\"This is an unofficial modification. It is not made, endorsed or supported by THQ Nordic.\"` on every mod page;\n- build mods with the official modkit only (no DLL injection, online cheats, or AI voice cloning, and no Gothic or THQ Nordic logos in mod titles or store images).\n\n## Scripts, UI and cameras\n\nMods are written in AngelScript and compiled by the game on startup. There is no separate offline build step.\n\n### Where to look first\n\n- `G1R\\Script`: about 7,000 readable `.as` files covering quests, dialogues, AI routines, combat, items, and UI helpers. Grep here before guessing any class or mixin name.\n- `G1R\\Script\\CheatMode\\Commands`: the game's own Marvin Mode command classes (`UCheatModeHelper` calls), useful as working examples for inventory, stats, guilds, and world state.\n- `G1R\\Script\\Binds.Cache`: plain-text signatures of the C++ functions, properties, and enums exposed to AngelScript.\n\n### Hooks and auto-discovered classes\n\n- World lifecycle: subclass `UGothicModExt_WorldSubsystem` for `HandleReadyForPlay`, `HandleSaveGameLoaded`, `HandlePlayerCharacterBeginPlay(AGothicCharacter)`, `HandleCharacterDied`, and tick timers.\n- Save migrations: any `UGothicSavegameMigrationScript` subclass in `Script` runs automatically when a save loads, without manual registration. Keep migrations idempotent.\n- Attitude rules: custom `UPersonalRelationshipModifier` and `UStaticRelationshipModifier` subclasses are picked up automatically with their `Weight` and `IgnoredCrimes` rules (**tested** 2026-11-05 and 2026-12-13).\n- Dialogue topics without `.patch` conflicts: placing a new dialogue topic/choice class in `Script` adds it directly to the NPC's dialogue menu, which avoids clashing with another mod that already patches that NPC's `Conversation_*.as` file (**tested** 2026-12-20).\n- UI extensions: `UGothicModExt_WidgetExtension` and `UGothicModExt_UserSettings` (**read** in `Binds.Cache`, not used in our mods).\n\n### Key bindings and pawn hand-overs\n\n- Bind keys on the controlled character with `UInputComponent::Get(Character).BindKey(...)`.\n- Rebind whenever control changes: riding a scavenger transfers control to the mount and dismounting creates new hero input (**tested** 2026-10-31).\n- Also clear your cached pawn in `ReceiveControllerChangedDelegate`: when the player controller runs `UnPossess` and `Possess`, `PawnInputComponent0` is destroyed and recreated at the exact same memory address with every key binding wiped, so comparing character or component pointers alone fails to rebind (**tested** 2026-12-13 in Cheat Menu 2.11.1 and Difficulty Menu 1.0.1).\n\n### Menus, keyboard typing and mouse panels without a widget blueprint\n\n`UWidgetTree` is not exposed to script, so pure-script overlays draw directly in `OnPaint`:\n\n1. Subclass `UUserWidget`, instantiate it via `WidgetBlueprint::CreateWidget(Class, Gameplay::GetPlayerController(0))`, and call `AddToViewport`.\n2. Paint text and primitives in `OnPaint` with `Widget::DrawTextFormatted`, `Widget::DrawLine`, and `Widget::DrawBox` (namespace `Widget::`, not `WidgetBlueprint::`), calling `InvalidateLayoutAndVolatility()` when state changes.\n3. Load game fonts via `FAssetPreload::BlockingLoad(TSoftObjectPtr\u003cUFont>(n\"/Game/UI/Fonts/...\"))`.\n4. `DrawLine` thickness is in physical screen pixels whereas positions are in Slate units; multiply line thickness by `WidgetLayout::GetViewportScale()` (for example `1.33` at 1440p). Skip caching `UTextBlock` measured widths on the widget's birth frame before Slate applies viewport DPI scale, and clear cached widths when DPI scale changes (**tested** 2026-12-14).\n5. Typed text input (search bars, coordinates): scripts cannot read the OS clipboard (`Binds.Cache` only exposes clipboard writes) and `FCharacterEvent` has no script getter, so `OnKeyChar` cannot read characters. Instead, set `default bIsFocusable = true`, switch focus with `Widget::SetInputMode_UIOnlyEx(pc, Panel, DoNotLock, true)`, map `Input::GetKey(event)` in `OnKeyDown`, restore `SetInputMode_GameOnly` on `Enter` or `Esc`, and keep an `OnTick` focus guard so the player never loses movement controls (**tested** 2026-11-19).\n6. Mouse panels (such as the 3840x2160 `T_Map_Overworld` window): enable `pc.bShowMouseCursor = true`, clip zooming panels with `SetClipping(ClipToBounds)`, and read pointer events with `Slate::GetLocalSize`, `Slate::AbsoluteToLocal`, `Input::PointerEvent_GetScreenSpacePosition`, and `Input::PointerEvent_GetWheelDelta` (**tested** 2026-11-26).\n\n### Camera modifiers and hero visuals\n\n- Custom cameras: subclass `UCameraModifier` (`Priority = 255`), register it via `AddNewCameraModifier`, and re-register on a short timer after loading a save (which creates a new camera manager). `BlueprintModifyCamera` runs every frame after the game's camera (**tested** 2026-12-15 in First Person 1.0.0).\n- FOV snowball trap: on every stance or speed transition (standing, walking, sprinting, aiming), the game blends from the last **displayed** FOV. Adding `+25` directly to the incoming FOV adds another 25 on every transition ( climbing past 170 degrees while sprinting); clamp the incoming value to `UGothicGameUserSettings::GetGothicGameUserSettings().GetBaseFOV()` first (**tested** 2026-12-15).\n- Photo mode and head shadows: pressing `L` pauses the world so `BlueprintModifyCamera` stops ticking; listen for gameplay tag `State.PhotoMode.Hero` to unhide hidden head bones. Because the hero uses a single `CharacterMesh0` (`MO_Player`), hiding the head bone removes the shadow's head too; attach a hidden-in-main-pass `UPoseableMeshComponent` copying the hero's pose to cast a full shadow (**tested** 2026-12-16).\n- NPC vs wearable armor visuals: named NPCs use `InteractiveObjects\\NpcVisualLibrary.as` (`UArmorVisualsDefinition_MaleNPC`, `MO_Characters`) whereas wearable player items use `Items\\Armors\\ItemsArmorsVisualsLibrary.as` (`UArmorVisualsDefinition_Armor`, `MO_Player`). An NPC-only outfit (such as Y'Berion's robe) renders on the hero when referenced from a custom `UArmorVisualsDefinition_Armor` item subclass; if that save is later loaded without the mod, the game loads normally and drops the unknown item (**tested** 2026-11-30). Spawning `UArmorUpgradeDefinition` items into the inventory has no effect on protection because bought smith upgrades live in native `FBoughtArmorUpgrades` (**tested** 2026-11-19).\n\n### Calling unbound UFUNCTIONs and private properties\n\n- Any native `UFUNCTION` omitted from `Binds.Cache` can still be invoked through an AngelScript delegate: declare `delegate void FUnlock(FString Id);`, then call `d.BindUFunction(obj, n\"UnlockAchievement\"); d.Execute(id);` (**tested** 2026-10-30).\n- Private native boolean properties on `UObject`s can be written by binding a delegate to `SetBoolPropertyByName` on the `/Script/Engine.KismetSystemLibrary` default object. Achievements With Mods repairs `AG1RGameState.m_ShouldUpdateAchievementProgress` in modded saves this way (**tested** 2026-12-12).\n- Look up script classes dynamically by name with `UClass::FindClassFromName(FName(\"ItMw_...\"))` (`UClass::` namespace).\n\n## Pitfalls\n\nConcrete traps that cost time during development and testing.\n\n### Compiling and script patches\n\n| Problem | What works |\n|---|---|\n| Parameters or locals named `Name`, `Class`, or `out` fail to compile (`Name`/`Class` shadow `GetName`/`GetClass`; `out` is a reserved keyword). | Pick different identifier names. |\n| `++x` or `x++` inside an `if` condition or larger expression is rejected. | Increment on its own statement line. |\n| `FString ==` and `s.ToUpper() != s.ToLower()` are case-insensitive (`ToUpper() != ToLower()` is always false). | Use `String::StartsWith(a, b, ESearchCase::CaseSensitive)` when letter case matters. |\n| Nested braceless range-`for` loops can fail with a misleading error line further down the file. | Always wrap nested loops in `{}` or use index loops. |\n| Adjacent string literals are not concatenated, and `int / int` integer division is refused. | Join strings with `+`; divide floats and round with `Math::FloorToInt`. |\n| `GiveAbility(...)` is ambiguous on the Gothic ability component subclass. | Call it through a base `UAbilitySystemComponent` reference. |\n| Two mods shipping `.patch` files for the same vanilla `.as` file fail at startup compile with a hunk error. | Keep `.patch` edits minimal, add standalone topic/modifier classes in `Script` where possible, and plant a deliberate syntax error once to verify a new mod actually loads. |\n\n### Story values, achievements and saves\n\n| Problem | What works |\n|---|---|\n| During save migrations, `GetStoryValueInt32` returns **-1** for any story variable that was never set. Vanilla `== 0` checks falsely saw `-1 != 0` and failed quests on load. | Check unset/zero story values with `\u003c= 0` and positive values with `> 0`, never `== 0` or `!= 0`. |\n| Loading any mod sets `AG1RGameState.m_ShouldUpdateAchievementProgress` to `false` and writes that `false` into the save file, keeping vanilla achievement progress off even after mods are removed (**tested** 2026-12-12). | Test on copied saves, or run [Achievements With Mods](https://www.nexusmods.com/gothic1remake/mods/678) (since 1.0.2) to keep the saved flag enabled. |\n| Skills granted inside a migration via `AddSkillEffectToPlayer` do not stick (`HasLearnedSkill` stays false). | Grant skills with `LearnSkillForFree` inside `HandleReadyForPlay`. |\n| `HasItem` counts weapons currently equipped by the character as well as unequipped inventory copies. | Account for equipped gear before removing or checking quest hand-ins. |\n| `-as-development-mode` hot reload preserves existing objects, CDO caches, and old class layouts (new fields are ignored). | Reload a save to rebuild per-load lists; restart the game after changing CDO lookup tables or adding class fields. |\n\n### Characters, talks, ownership and combat\n\n| Problem | What works |\n|---|---|\n| NPC relationships recalculate several seconds after a story value changes; reading immediately returns the old attitude. | Re-check on a timer after about 8 seconds. |\n| Calling `IsVisible()` on a dialogue choice's class default object crashes if the condition calls `GetCharacter`. | Probe CDO `IsVisible()` only for story-value gates, or instantiate a `NewObject` topic when NPCs are loaded. |\n| `hero.AI.GiveItemTo(npc, ...)` outside an active dialogue crashes the game (`0x28`), even with the NPC standing nearby. | Use `GiveItemTo` inside a conversation only; outside talks move items via `Inventory` containers. |\n| `TeleportToSpot(n\"WP_...\")` silently does nothing when given a `WorldPointScript` name instead of an interaction spot (**tested** 2026-11-12). | Use `AGothicCharacter.Teleport` with world coordinates (probing a small ring/height offset on blocked spots) and `MagicScript::FindFloorAtLocation`. |\n| `TeleportActorToNormalized2DPosition` (normalized map coordinates) drops the hero underneath unloaded terrain. | Place the hero at `Z = 30000` with gravity disabled, wait for streaming, then `LineTraceSingle` (`ECC_Visibility`) down to the ground. |\n| Personal room ownership (`AreaOwnership.OwnedAreas` in NPC routines) makes native hour-skip simulation wake a sleeping hero every hour even when guild trespassing is waived (**tested** 2026-12-13). | Temporarily remove non-bed-owner room entries while `State.Interact.Sleep` is active, then restore them on wake-up (Optional Tweaks 1.0.10). |\n| `UAIGroup_TokenSystem` (`AIGroup_Combat.as`) tracks attack token refills via `FInGameTime::Now()`, so `UGameTimeSubsystem::FreezeTime()` stalls enemy attacks after 5 swings (**tested** 2026-12-06). | Track token recovery on world `DeltaSeconds` in `TickTimers` (fixed in Unofficial Patch 1.0.30). |\n\n### Difficulty and class replacement\n\n- During a playthrough `UDifficultyManagerSubsystem::Get().SetCurrentPreset` ignores `Hard` and `Custom`, and `SetCustomGroupDifficultySettings` has no effect. Setting `Cast\u003cAGothicGameMode>(Gameplay::GetGameMode()).DifficultyPresetOverride` changes both the active preset and all three difficulty groups immediately (**tested** 2026-11-08).\n- The modkit docs also describe `UCLASS(meta=(ReplaceParentClass))` (\"Inheritance Injection\") to swap a base class for a mod subclass (**read**, not used in our mods).\n\n## Testing\n\n### Development mode and compile checks\n\n- Launch `G1R-Win64-Shipping.exe -Mods=\u003cname> -as-development-mode` directly (passing custom args through `steam://launch/1297900` can hang on `\"Launching\"`).\n- Saving an `.as` file hot-reloads it in the running game.\n- Any compile or patch error opens a modal window with a `\"Copy to clipboard\"` button; automated runners detect compile success by checking that only the main `\"Gothic 1 Remake\"` window opens.\n- Back up `%LOCALAPPDATA%\\G1R\\Saved\\SaveGames` (including `PersistentDataList.sav`) and `Mods.ini` before automated test runs, and restore them by overwriting the existing files afterwards.\n\n### Getting results out via save-slot IPC\n\n- The shipping executable writes no log file and `Print()` outputs nothing.\n- Custom `USaveGame` slots in `%LOCALAPPDATA%\\G1R\\Saved\\SaveGames` provide a fast two-way channel to a running game: a test driver mod polls `Gameplay::LoadGameFromSlot(\"\u003ccmd-slot>\", 0)` on a `0.25 s` `System::SetTimer` and writes replies with `SaveGameToSlot(\"\u003cout-slot>\", 0)`, giving `210` to `370 ms` round trips with negligible overhead (**tested** 2026-11-12 and 2026-11-21).\n- Two practical rules for external runners (**tested** 2026-11-21 and 2026-12-25): world timers do not tick while the post-load screen waits for a key press, and the external script must open the reply `.sav` with shared read/write/delete access (`FileShare.ReadWrite | FileShare.Delete`) rather than exclusive `File.ReadAllBytes`, or `SaveGameToSlot` can fail mid-write and drop the final `DONE` line.\n\n### Driving the game\n\n- `System::ExecuteConsoleCommand` executes non-cheat UE console commands (`stat fps` toggles the FPS counter), whereas console commands flagged `ECVF_Cheat` (including `gothic.achievement.*`) are rejected in the shipping build (**tested** 2026-10-30 and 2026-11-12).\n- `UNavigationSystemV1::FindPathToLocationSynchronously` only sees streamed navmesh around the hero (returning 2 to 8 points covering 1.5 to 6 m even when `GetPathLength()` reports the full camp distance). For long walks, order `AIHelper::SimpleMoveToLocation` (which continuously updates across parkour and stair nav links as tiles stream in) and trigger a brief alternating sidestep if the pawn makes no headway for 1 second (**tested** 2026-11-12).\n- Always test what the player actually sees in the UI or world (open menus, loot windows, camera glides while moving), not just internal data flags, and never switch on Marvin Mode on a real save (it permanently disables achievements and autosave on that save).\n\n## Saves and settings\n\nUser files live under `%LOCALAPPDATA%\\G1R\\Saved`.\n\n| File | What is in it |\n|---|---|\n| `SaveGames\\G1R-\u003cnnn>.sav` | Playthrough save slots (`GSAV` plain header followed by Oodle-compressed 128 KB UE5 blocks; decoded locally in your browser by this wiki's [savegame reader](./#save)). |\n| `SaveGames\\PersistentDataList.sav` | Profile data, including the active difficulty preset (`m_difficultyPreset`). Per-slot entries there are null, so a save copied to another PC inherits that PC's profile difficulty unless overridden. |\n| `SaveGames\\PersistentAchievementData.sav` | Cross-playthrough achievement data such as learned lessons (`GetLearnedLessons()`), updated only when the mod/cheat gate allows achievement updates (**read** and **tested** 2026-12-24). |\n| `SaveGames\\EnhancedInputUserSettings.sav` | Custom key bindings. Untouched profiles contain no key entries; deleting this file while the game is closed restores default bindings (see [Jump stops working after resetting the key bindings](bugs-and-questions.md#jump-stops-working-after-resetting-the-key-bindings)). |\n| `SaveGames\\\u003cmod-slot>.sav` | Mod-created `USaveGame` slots (settings, custom presets, saved teleport positions). Steam Cloud syncs the entire `SaveGames` folder, so deleted mod slots can return from the cloud (**read**). |\n| `Mods.ini` | Enabled mods (`\u003cinternal name>=1`), read on normal game launches and updated by `-ModManagementUI` or `-Mods=`. |\n| `Config\\Windows\\GameUserSettings.ini` | Display, audio, base FOV (`m_BaseFOV`), and text/voice language settings (`m_DisplayLanguage`, `m_VoiceOverLanguage`; `-culture=de` on the command line does not override it, **tested** 2026-11-30). |\n\n## Reading the game files\n\nMost mechanics and tables on this wiki come directly from the installed game files.\n\n| What | Where | Format |\n|---|---|---|\n| Gameplay scripts | `G1R\\Script` | Plain text, about 7,000 `.as` files (**read** and **tested**). |\n| Localization table | `G1R\\Story\\Cache\\AlkimiaLocalization_00000000.lcache` | Unencrypted 37 MB binary string cache for 19 languages (**read**, parsed for this wiki). |\n| C++ script bindings | `G1R\\Script\\Binds.Cache` | Plain-text function and property signatures (**read**). |\n| Story and UI images | `G1R\\Story\\Conversation\\images\\**` | Plain PNGs for writings (87), loading screens (50), glossary sketches, and tutorials (see [Writings art](writings-art.md)). |\n| Cooked UE5 assets | `G1R\\Content\\Paks\\G1R-Windows.utoc` / `.ucas` | IoStore v6 container, 64 KB Oodle blocks, unencrypted, 105,961 files (**read** 2026-11-15). |\n\n### Script layout\n\n- Quests and XP constants: `Story\\G1R\\Quest` and `StoryG1R.as`.\n- Conversations: `Story\\G1R\\Conversation` (one file per NPC; spoken text uses `LocText(\"key\")` rather than inline strings).\n- Books, letters, and glossary cards: `Story\\G1R\\Document`.\n- Items, weapons, and armor visuals: `Items\\GenericItems`, `Items\\Armors\\ItemsArmorsLibrary.as`, `ItemsArmorsVisualsLibrary.as`, and `InteractiveObjects\\NpcVisualLibrary.as`.\n- Story transitions, cutscenes, and migrations: `StoryFunctions.as`, `Cinematics.as`, and `SavegameMigrationScript_G1R.as`.\n\n### Localization cache (`LCACHE`)\n\n`AlkimiaLocalization_00000000.lcache` stores dialogue, journal entries, and item names/descriptions for every shipped language:\n\n1. Leading `0x00` byte followed by magic `LCACHE`.\n2. Language count and language names.\n3. Entry count.\n4. For each entry: lowercase key, language count for that entry, and `(language, text)` pairs.\n\nStrings use a signed `int32` length prefix: positive lengths are null-terminated UTF-8 bytes; negative lengths are null-terminated UTF-16 character counts. English ships three columns (`english_newer`, `english_new`, `english`); this wiki takes the newest column present.\n\n### Cooked IoStore assets and virtual textures\n\n`G1R-Windows.utoc` and `.ucas` hold models, textures, blueprints, input mapping contexts, and the World Partition overworld (`Maps/MainMap/MainMap/_Generated_/*.umap`, about 8,450 cells). Standard textures decode from inline `.uasset` mips or `.ubulk` mip chains; wall paintings (`T_Picture_*`, `T_Painting_*`, `T_Medieval_Paintings_*`) use Unreal Virtual Textures stored as a 4-byte `.ubulk` header followed by `136x136` px DXT1 tiles (`128` px content plus a `4` px border on each side) in Morton (Z) order (**read** 2026-11-15; details on [Writings art](writings-art.md)).\n\n### Policy boundary\n\nThe THQ Nordic Modding Policy forbids redistributing extracted game files or shipping reverse-engineered binaries outside the official modkit. Inspecting local files to understand mechanics or write clean AngelScript patches is separate from redistributing game assets.\n","info":{},"edited":1795566401.167697,"nav":"Testing and modding","parent":"testing-and-modding","source":"Gothic 1 Remake/wiki/modding.md","route":"testing-and-modding/modding/","pins":0,"de":"Das Spiel modifizieren","icon":"","crafted":false}}</script><script src="boot.js?v=7a6d7d623640"></script>
+<script src="save-reader.js?v=5e52a1b4795b"></script><script src="field.js?v=bd9a921b7c32"></script><script src="player.js?v=49b488414b9c"></script><script src="item.js?v=ad670ebe7641"></script><script src="play.js?v=80b9e50e2f3a"></script><script src="reader.js?v=d82ba8525944"></script><script src="wiki.js?v=1b2f48843b0a"></script>

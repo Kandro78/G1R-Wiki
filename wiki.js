@@ -108,12 +108,13 @@
     sel.addEventListener('change', go);
   }
   function featured() {
+    const de = document.documentElement.lang === 'de';
     const g = W.galleries['book-reader-bug'] || [], rep = g.find(x => x.kind === 'pairs');
     const pair = rep && rep.groups.find(b => b.title === 'Slave')?.pairs[2];
     const over = g.find(x => x.id === 'gallery-books')?.lead?.[0];
     let h = '<div class="featured">';
-    if (pair) h += `<section data-gallery><h3>Featured: the book bug</h3><div class="pair"><div class="two">${fig(pair.before, 'Before')}${fig(pair.after, 'After')}</div></div><p>Slave, spread 3: blank pages in the unpatched game, pictures back after the repair. <a href="#book-reader-bug">Read the article</a>.</p></section>`;
-    if (over) h += `<section data-gallery><h3>From the galleries</h3><img loading="lazy" tabindex="0" src="${over.src}" alt="${esc(over.cap)}" data-cap="${esc(over.cap)}"><p>All 46 books were opened by the test driver and shot spread by spread. <a href="#book-reader-bug">See every book</a>.</p></section>`;
+    if (pair) h += `<section data-gallery><h3>${de ? 'Aus den Artikeln: der Buchfehler' : 'Featured: the book bug'}</h3><div class="pair"><div class="two">${fig(pair.before, de ? 'Vorher' : 'Before')}${fig(pair.after, de ? 'Nachher' : 'After')}</div></div><p>${de ? 'Sklave, Doppelseite 3: leere Seiten ohne Patch, wiederhergestellte Bilder nach der Reparatur. <a href="#book-reader-bug">Artikel lesen</a>.' : 'Slave, spread 3: blank pages in the unpatched game, pictures back after the repair. <a href="#book-reader-bug">Read the article</a>.'}</p></section>`;
+    if (over) h += `<section data-gallery><h3>${de ? 'Aus den Galerien' : 'From the galleries'}</h3><img loading="lazy" tabindex="0" src="${over.src}" alt="${esc(over.cap)}" data-cap="${esc(over.cap)}"><p>${de ? 'Alle 46 Bücher wurden mit dem Testtreiber geöffnet und Doppelseite für Doppelseite aufgenommen. <a href="#book-reader-bug">Alle Bücher ansehen</a>.' : 'All 46 books were opened by the test driver and shot spread by spread. <a href="#book-reader-bug">See every book</a>.'}</p></section>`;
     return h + '</div>';
   }
 
@@ -166,11 +167,13 @@
     const slug = !window.Player && bySlug[location.hash.slice(1)] ? location.hash.slice(1) : (document.querySelector('[name=wiki-page]')?.content || 'main'), p = bySlug[slug];
     syncNav(); qres.hidden = true;
     const home = slug === 'main' && view === 'art';
+    const german = document.documentElement.lang === 'de';
+    const trTitle = q => german ? q.npcTitleDe || window.DE?.[q.title] || q.title : q.title;
     document.body.classList.toggle('home', home);
-    document.title = slug === 'main' ? 'G1R Wiki' : `${p.title} – G1R Wiki`;
-    $('#ptitle').innerHTML = hlTitle(slug === 'main' ? 'Welcome to the G1R Wiki' : p.title);
+    document.title = slug === 'main' ? 'G1R Wiki' : `${trTitle(p)} | G1R Wiki`;
+    $('#ptitle').innerHTML = hlTitle(slug === 'main' ? (german ? 'Willkommen im G1R Wiki' : 'Welcome to the G1R Wiki') : trTitle(p));
     const par = p.parent && bySlug[p.parent];
-    $('#pfrom').innerHTML = view === 'src' ? `Markdown source of ${esc(p.file)}` : `From G1R Wiki, the unofficial Gothic 1 Remake wiki${par ? ` · <a href="#${par.slug}">${esc(par.title)}</a>` : ''}`;
+    $('#pfrom').innerHTML = view === 'src' ? (german ? `Markdown-Quelle von ${esc(p.file)}` : `Markdown source of ${esc(p.file)}`) : (german ? `Aus dem G1R Wiki, dem inoffiziellen Wiki zu Gothic 1 Remake${par ? ` · <a href="#${par.slug}">${esc(trTitle(par))}</a>` : ''}` : `From G1R Wiki, the unofficial Gothic 1 Remake wiki${par ? ` · <a href="#${par.slug}">${esc(par.title)}</a>` : ''}`);
     const cur = par ? par.slug : slug, groups = [...new Set(W.pages.filter(q => q.nav).map(q => q.nav))];
     $('#nav').innerHTML = groups.map(g => `<h2>${esc(g)}</h2><ul>${W.pages.filter(q => q.nav === g).map(q => `<li><a href="#${q.slug}" class="${q.slug === (p.nav ? slug : cur) ? 'cur' : ''}">${esc(q.title)}</a></li>`).join('')}</ul>`).join('');
     // the header holds the main hubs only; the other game pages stay in the side column, or the search box gets squeezed
@@ -178,7 +181,6 @@
     $('#tab-art').setAttribute('aria-selected', view === 'art'); $('#tab-src').setAttribute('aria-selected', view === 'src');
     $('.tabs').style.display = p.source === GEN ? 'none' : '';  // a generated page's markdown means nothing to a reader
     const art = $('#art');
-    const german=document.documentElement.lang==='de';
     $('#foot').textContent=german?'Inoffizielles Fanwiki für Gothic 1 Remake 1.1. Texte und Bilder des Spiels gehören THQ Nordic. Teile der Website wurden automatisch übersetzt.':'Unofficial fan wiki for Gothic 1 Remake 1.1. Game text and artwork belong to THQ Nordic.';
     if (art.querySelector('.item-sheet,.npc-page,.quest-page,.place-page,.beast-page,.handbook,.magic-page,.atlas-page')) {
       const heads=[...art.querySelectorAll('h2')];
@@ -198,7 +200,7 @@
     }
     if (view === 'src') { art.innerHTML = `<pre class="source">${esc(p.md)}</pre>`; $('#navsec').innerHTML = ''; return; }
     let md = p.md.replace(/^# .*\n+/, '');
-    if(!['game-books','bug-tracker','writings-art','book-reader-bug'].includes(slug))art.innerHTML = infobox(p) + marked.parse(md);
+    if(!['game-books','bug-tracker','writings-art','book-reader-bug','modding','testing-and-modding'].includes(slug))art.innerHTML = infobox(p) + marked.parse(md);
     else { if (staticArt && art.querySelector(':scope > pre.source')) art.innerHTML = staticArt; art.querySelectorAll('.book-text').forEach(el=>el.setAttribute('data-original','')); }
     art.querySelectorAll('strong').forEach(s => { const t = s.textContent.trim().toLowerCase(); const map = { tested: 'tested', read: 'read', guess: 'guess', getestet: 'tested', gelesen: 'read', vermutung: 'guess' }; if (map[t]) { s.className = 'badge ' + map[t]; } });
     if (slug === 'testing-and-modding') { const first = art.querySelector('h2'); const tpl = document.createElement('template'); tpl.innerHTML = featured(); art.insertBefore(tpl.content, first); }
@@ -211,8 +213,9 @@
     if (!home && document.documentElement.lang!=='de') autoLink(art, slug);
     const sps = art.querySelectorAll('.spoiler');
     if (sps.length >= 3) {
-      const b = document.createElement('button'); b.className = 'spall'; b.type = 'button'; b.textContent = 'Show all spoilers';
-      b.onclick = () => { const on = b.textContent.startsWith('Show'); sps.forEach(sp => { sp.classList.toggle('shown', on); sp.setAttribute('aria-expanded', on); }); b.textContent = on ? 'Hide spoilers' : 'Show all spoilers'; };
+      const showLbl = german ? 'Alle Spoiler anzeigen' : 'Show all spoilers', hideLbl = german ? 'Spoiler ausblenden' : 'Hide spoilers';
+      const b = document.createElement('button'); b.className = 'spall'; b.type = 'button'; b.textContent = showLbl;
+      b.onclick = () => { const on = b.textContent === showLbl; sps.forEach(sp => { sp.classList.toggle('shown', on); sp.setAttribute('aria-expanded', on); }); b.textContent = on ? hideLbl : showLbl; };
       art.insertBefore(b, art.querySelector(':scope > :not(.infobox)'));
     }
     if (heads.filter(h => h.tagName === 'H2').length >= 4 && !home) {  // a contents box only where there is something to jump between
@@ -222,7 +225,7 @@
         else { if (!open) { ol += '<ol>'; open = true; } ol += `<li><a href="#${slug}" data-go="${h.id}"><span class="num">${n2}.${++n3}</span>${esc(h.textContent)}</a></li>`; }
       }
       ol += (open ? '</ol>' : '') + '</li></ol>';
-      const toc = document.createElement('div'); toc.className = 'toc'; toc.innerHTML = `<div class="toc-head">Contents</div>${ol}`;
+      const toc = document.createElement('div'); toc.className = 'toc'; toc.innerHTML = `<div class="toc-head">${german ? 'Inhalt' : 'Contents'}</div>${ol}`;
       const first = art.querySelector(':scope > h2, :scope > .featured');
       art.insertBefore(toc, first);
     }

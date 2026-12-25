@@ -4,7 +4,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.quer
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const url=s=>(document.documentElement.lang==='de'?'de/':'')+(by[s]?.route||'')||'./', link=(s,t)=>`<a href="${url(s)}">${esc(t||by[s].title)}</a>`
 const pins=ss=>'map.html?'+ss.map(s=>'pin='+encodeURIComponent(s)).join('&')
-const mapLink=p=>p?.pins?`<a href="${pins([p.slug])}">Map (${p.pins})</a>`:''
+const mapLink=p=>{const de=document.documentElement.lang==='de';return p?.pins?`<a href="${pins([p.slug])}${de?'&lang=de':''}">${de?'Karte':'Map'} (${p.pins})</a>`:''}
 const store=(k,v)=>{try{localStorage.setItem('g1r.'+k,JSON.stringify(v))}catch{$('#storageWarning')?.remove();document.body.insertAdjacentHTML('afterbegin','<div id="storageWarning">Browser storage unavailable. Changes cannot be saved.</div>')}}
 const read=(k,d=false)=>{try{return JSON.parse(localStorage.getItem('g1r.'+k))??d}catch{return d}}
 const check=(k,t)=>`<label><input type="checkbox" data-save="${esc(k)}" ${read(k)?'checked':''}> ${esc(t)}</label>`
@@ -283,7 +283,8 @@ function mount(p,art){
     }
   })
  }
- const bar=`<div class="player bar control">${select('chapter',['All chapters',...Array.from({length:6},(_,i)=>'Chapter '+(i+1))],'Spoiler limit')}${s==='main'?'':check('star.'+s,'Bookmark')} ${p.parent==='quests'&&!later(p)?check('done.'+s,'Quest complete'):''} ${mapLink(p)} ${p.pins&&p.parent==='characters'?`<small>${document.documentElement.lang==='de'?'Üblicher Ort mittags':'Usual location at noon'}</small>`:''}<a href="./#tools">My playthrough</a>${s==='main'?'':' <a href="./#save">Read a save</a>'}</div>`
+ const de=document.documentElement.lang==='de',homeHref=de?'de/':'./'
+ const bar=`<div class="player bar control">${select('chapter',[de?'Alle Kapitel':'All chapters',...Array.from({length:6},(_,i)=>(de?'Kapitel ':'Chapter ')+(i+1))],de?'Spoilergrenze':'Spoiler limit')}${s==='main'?'':check('star.'+s,de?'Lesezeichen':'Bookmark')} ${p.parent==='quests'&&!later(p)?check('done.'+s,de?'Quest abgeschlossen':'Quest complete'):''} ${mapLink(p)} ${p.pins&&p.parent==='characters'?`<small>${de?'Üblicher Ort mittags':'Usual location at noon'}</small>`:''}<a href="${homeHref}#tools">${de?'Mein Spielstand':'My playthrough'}</a>${s==='main'?'':` <a href="${homeHref}#save">${de?'Spielstand einlesen':'Read a save'}</a>`}</div>`
  if(s==='quests'){
    $$('tbody tr',art).forEach(row=>{
      const a=$('a[href^="#quest-"]',row)
