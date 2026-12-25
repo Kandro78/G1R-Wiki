@@ -6,3 +6,7 @@
 .save-reader button {white-space:normal}
 .save-reader label,.save-reader button{display:block;margin-block:12px}.save-reader dd{font-variant-numeric:tabular-nums}
 .save-reader button.copy-path{display:inline-block;margin:0 0 0 6px;padding:3px 10px;font-size:.85em;vertical-align:baseline}
+.save-reader .sync-box{border:1px solid var(--border);background:var(--panel-2);padding:10px 14px;margin:12px 0}
+.save-reader .sync-box p{margin:0 0 8px}
+.save-reader .sync-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.save-reader .sync-actions button{display:inline-block;margin:0}

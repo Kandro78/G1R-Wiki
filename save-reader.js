@@ -535,6 +535,105 @@
               paths.append(' · ')
               add(paths,'a',t('Achievement guide','Erfolgsübersicht')).href=(de?'de/':'')+'guides/achievements/'
             }
+            const completed=data.completed.filter(s=>pages.has(s));
+            const unlockedAch=Object.keys(wiki.achievements||{}).filter(id=>(data.extra?.progress?.[id]||0)>=(goals[id]||1));
+            const allLessons=[];
+            for(const arr of Object.values(wiki.lessonChecks||{}))for(const l of arr)if(l.skill&&l.name)allLessons.push(l);
+            const canSyncPlanner=Boolean(Object.keys(data.stats).length&&allLessons.length);
+            function writePlanner(){
+              const clamp=(v,max=100)=>Math.min(max,Math.max(0,Math.floor(Number(v)||0)));
+              const active=new Set(data.skills||[]);
+              let circle=0;
+              for(let c=1;c<=6;c++)if(active.has('Mage_Circle_'+c))circle=c;
+              const gStr=(data.guilds||[]).join(' ');
+              const guildIdx=/OldCamp/i.test(gStr)?1:/NewCamp/i.test(gStr)?2:/SwampCamp/i.test(gStr)?3:0;
+              localStorage.setItem('g1r.base0',JSON.stringify(clamp(data.stats.Strength)));
+              localStorage.setItem('g1r.base1',JSON.stringify(clamp(data.stats.Dexterity)));
+              localStorage.setItem('g1r.base2',JSON.stringify(circle));
+              localStorage.setItem('g1r.base3',JSON.stringify(clamp(data.stats.MaxMana)));
+              localStorage.setItem('g1r.guild',JSON.stringify(guildIdx));
+              localStorage.setItem('g1r.stat0',JSON.stringify(clamp(data.stats.Level)));
+              for(let i=1;i<=3;i++)localStorage.setItem('g1r.stat'+i,'0');
+              ['ArmorSlot','RingLeft','RingRight','Amulet'].forEach((slotName,i)=>{
+                const hit=data.inventory?.find(x=>x.slot===slotName&&pages.has(x.slug));
+                localStorage.setItem('g1r.slot'+i,JSON.stringify(hit?hit.slug:''));
+              });
+              const learnedNames=new Set();
+              for(const {name,skill} of allLessons){
+                if(active.has(skill)){
+                  learnedNames.add(name);
+                  if(name.endsWith(' (Master)'))learnedNames.add(name.replace(' (Master)',' (Trained)'));
+                  if(skill==='Crafting_Blacksmith_Master')learnedNames.add('One-Hand Smithing');
+                }
+              }
+              const circleNames=['First','Second','Third','Fourth','Fifth','Sixth'];
+              for(let c=0;c<circle;c++)learnedNames.add(circleNames[c]+' Circle of Magic');
+              for(const name of new Set(allLessons.map(l=>l.name))){
+                if(learnedNames.has(name))localStorage.setItem('g1r.skill.'+name,'true');
+                else localStorage.removeItem('g1r.skill.'+name);
+              }
+            }
+            if(completed.length||unlockedAch.length||canSyncPlanner){
+              const syncBox=add(results,'section','');
+              syncBox.className='sync-box';
+              syncBox.setAttribute('data-original','');
+              add(syncBox,'p',t('Update My playthrough checkboxes on this device:','Häkchen und Werte auf diesem Gerät in Mein Spielstand übernehmen:'));
+              const row=add(syncBox,'div','');
+              row.className='sync-actions';
+              const storageErr=()=>add(syncBox,'p',t('Some entries could not be saved.','Einige Einträge konnten nicht gespeichert werden.'));
+              if((unlockedAch.length||canSyncPlanner)&&(completed.length+unlockedAch.length+Number(canSyncPlanner)>1)){
+                const allBtn=add(row,'button',t('Sync all from save','Alles aus Spielstand übernehmen'));
+                allBtn.type='button';
+                allBtn.onclick=()=>{
+                  try{
+                    for(const s of completed)localStorage.setItem('g1r.done.'+s,'true');
+                    for(const [k,st] of Object.entries(data.questStates||{})){
+                      if(st==='Succeeded'&&k.includes('/')){
+                        const [qs,idx]=k.split('/');
+                        if(pages.has(qs))localStorage.setItem('g1r.step.'+qs+'.'+idx,'true');
+                      }
+                    }
+                    for(const b of data.extra?.books||[])if(pages.has(b))localStorage.setItem('g1r.read.'+b,'true');
+                    for(const id of unlockedAch)localStorage.setItem('g1r.'+id,'true');
+                    if(canSyncPlanner)writePlanner();
+                    location.hash='#tools';
+                    location.reload();
+                  }catch{storageErr()}
+                };
+              }
+              if(completed.length){
+                const merge=add(row,'button',t('Add completed quests','Erledigte Quests hinzufügen')+' ('+completed.length+')');
+                merge.type='button';
+                merge.onclick=()=>{
+                  try{
+                    for(const s of completed)localStorage.setItem('g1r.done.'+s,'true');
+                    location.reload();
+                  }catch{storageErr()}
+                };
+              }
+              if(unlockedAch.length){
+                const achBtn=add(row,'button',t('Add confirmed achievements','Bestätigte Erfolge hinzufügen')+' ('+unlockedAch.length+')');
+                achBtn.type='button';
+                achBtn.onclick=()=>{
+                  try{
+                    for(const id of unlockedAch)localStorage.setItem('g1r.'+id,'true');
+                    location.reload();
+                  }catch{storageErr()}
+                };
+              }
+              if(canSyncPlanner){
+                const planBtn=add(row,'button',t('Load hero & skills into planner','Werte und Talente in Planer laden'));
+                planBtn.type='button';
+                planBtn.onclick=()=>{
+                  try{
+                    writePlanner();
+                    location.hash='#build';
+                    location.reload();
+                  }catch{storageErr()}
+                };
+              }
+              add(syncBox,'small',t('Keeps existing quest and achievement checkmarks; no game files are changed. Permanent stat bonuses stay manual because saves do not record which permanent potions were consumed.','Bestehende Quest- und Erfolgshäkchen bleiben erhalten; dein Spielstand bleibt unverändert. Permanente Boni bleiben manuell, da der Spielstand getrunkene permanente Tränke nicht einzeln vermerkt.'));
+            }
             dashboard(results,{...data,chapter:info.chapter},info.title||info.slot);
             if(window.Field&&data.stats.Level!=null){
               const use=add(results,'button',t('Preview stats in planner','Werte im Planer ansehen'));
@@ -576,7 +675,6 @@
                 for(const row of ul.children)row.hidden=!row.textContent.toLowerCase().includes(query.value.toLowerCase());
               };
             }
-            const completed=data.completed.filter(s=>pages.has(s));
             add(results,'p',t('Only recorded successes can be added. Started quests may have ended without a recorded outcome.','Nur erfasste Erfolge lassen sich übernehmen. Begonnene Quests können auch ohne gespeichertes Ergebnis beendet sein.'));
             for(const [key,title] of [
               ['completed',t('Succeeded','Erfolgreich')],
@@ -591,19 +689,6 @@
                 const p=pages.get(slug);
                 if(p)add(add(list,'li',''),'a',p.title).href=path(p);
               }
-            }
-            if(completed.length){
-              const merge=add(results,'button',t('Add completed quests','Erledigte Quests hinzufügen')+' ('+completed.length+')');
-              merge.type='button';
-              merge.onclick=()=>{
-                try {
-                  for(const s of completed)localStorage.setItem('g1r.done.'+s,'true');
-                  location.reload();
-                } catch {
-                  add(results,'p',t('Some entries could not be saved.','Einige Einträge konnten nicht gespeichert werden.'));
-                }
-              };
-              add(results,'small',t(' Keeps existing checkmarks. No game files are changed.',' Bestehende Häkchen bleiben erhalten. Dein Spielstand bleibt unverändert.'));
             }
           };
           worker.postMessage(file);
