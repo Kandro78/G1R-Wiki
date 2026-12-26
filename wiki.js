@@ -182,6 +182,25 @@
     $('.tabs').style.display = p.source === GEN ? 'none' : '';  // a generated page's markdown means nothing to a reader
     const art = $('#art');
     $('#foot').textContent=german?'Inoffizielles Fanwiki für Gothic 1 Remake 1.1. Texte und Bilder des Spiels gehören THQ Nordic. Teile der Website wurden automatisch übersetzt.':'Unofficial fan wiki for Gothic 1 Remake 1.1. Game text and artwork belong to THQ Nordic.';
+    const seal = document.createElement('a');
+    seal.className = 'manuscript-seal';
+    seal.href = 'https://g1r-wiki-comments.g1r-wiki-comments.workers.dev/magnum-opus/';
+    seal.target = '_blank';
+    seal.rel = 'noopener noreferrer';
+    seal.title = german ? 'Versiegeltes Manuskript öffnen (neuer Tab)' : 'Open sealed manuscript (new tab)';
+    seal.setAttribute('aria-label', seal.title);
+    seal.innerHTML = `<svg aria-hidden="true" width="72" height="40" viewBox="-36 -20 72 40" fill="none">
+      <path fill="currentColor" opacity=".75" d="M-35 0l6-1 3-2 3 2 4 1-4 1-3 2-3-2ZM35 0l-6-1-3-2-3 2-4 1 4 1 3 2 3-2Z"/>
+      <path fill="#72291f" stroke="#a65436" d="M-3-17Q0-19 4-17L10-15Q14-14 15-10L17-4Q19 0 17 4L15 10Q14 14 9 15L4 17Q0 19-4 17L-10 15Q-14 14-15 9L-17 4Q-19 0-17-4L-15-10Q-14-14-10-15Z"/>
+      <circle r="14.8" fill="#541c16" stroke="#36120d" stroke-width="1.5"/>
+      <g stroke="currentColor" stroke-linejoin="round">
+        <circle r="13.8" stroke-width=".8"/>
+        <circle r="11.6" stroke-dasharray="1 2.035" opacity=".75"/>
+        <path d="M0-10 9 6H-9ZM-4-2H4V6H-4Z" stroke-width="1.3"/>
+        <circle cy="2" r="3.6"/>
+      </g>
+    </svg>`;
+    $('#foot').append(seal);
     if (art.querySelector('.item-sheet,.npc-page,.quest-page,.place-page,.beast-page,.handbook,.magic-page,.atlas-page')) {
       const heads=[...art.querySelectorAll('h2')];
       $('#navsec').innerHTML=heads.map((h,i)=>'<li><a href="#'+slug+'" data-go="'+(h.id||='topic'+i)+'">'+esc(h.textContent)+'</a></li>').join('');
