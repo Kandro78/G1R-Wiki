@@ -165,5 +165,22 @@ const GuardParts=(()=>{
     group.addEventListener('change',changed)
     document.getElementById('pose').after(group)
   }
-  return {init,update,selected}
+  // Two comparisons may use the same armor with different upgrades.
+  // Rebuild its three controls even if the armor key has not changed.
+  function apply(key,picks){
+    if(!catalog?.has(key))return ()=>{}
+    const previous=choices.get(key)
+    const checked={}
+    for(const [slot,options] of Object.entries(catalog.get(key).slots)){
+      if(Object.hasOwn(options,picks[slot]))checked[slot]=picks[slot]
+    }
+    choices.set(key,checked)
+    if(current===key)current=null
+    return ()=>{
+      if(previous)choices.set(key,previous)
+      else choices.delete(key)
+      if(current===key)current=null
+    }
+  }
+  return {init,update,selected,apply}
 })()

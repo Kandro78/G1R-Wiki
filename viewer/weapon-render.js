@@ -30,11 +30,20 @@ function weaponRenderer(gl,read,geometry,uploadTextures){
     }
   }
 
-  async function prepare(picks,stance,armor,parts,hand){
+  async function mounts(key){
+    if(!sockets.has(key)){
+      const data=await read('mounts/'+key)
+      if(data.byteLength!==7*64)throw Error('Weapon attachment data')
+      sockets.set(key,new Float32Array(data))
+    }
+    return sockets.get(key)
+  }
+
+  async function prepare(picks,stance,armor,parts,hand,other=null){
     const pending=[],loaded=[],items=[]
     let pose=stance
     try{
-      for(const slug of [picks.melee,picks.ranged]){
+      for(const slug of new Set([picks.melee,picks.ranged])){
         if(!slug)continue
         let item=equipped.find(w=>w.item.slug===slug)?.item
         if(!item){
@@ -47,17 +56,20 @@ function weaponRenderer(gl,read,geometry,uploadTextures){
         const held=loaded.find(item=>item.slug===picks[hand])
         pose=held?['hold1h','hold2h','holdbow','holdcrossbow','holdstaff'][held.socket]:'relaxed'
       }
-      const mountKey=[pose,armor,parts.top||'-',parts.mid||'-',parts.bot||'-'].join('/')
-      if(loaded.length&&!sockets.has(mountKey)){
-        const data=await read('mounts/'+mountKey)
-        if(data.byteLength!==7*64)throw Error('Weapon attachment data')
-        sockets.set(mountKey,new Float32Array(data))
-      }
-      for(const item of loaded){
-        const stacked=stance!=='ready'&&(item.socket===2||item.socket===3)&&items.some(w=>w.item.socket!==0)
-        const start=16*(stacked?item.socket+3:item.socket)
-        const matrix=sockets.get(mountKey).slice(start,start+16)
-        items.push({item,matrix})
+      if(loaded.length){
+        const key=(armor,p)=>[pose,armor,p.top||'-',p.mid||'-',p.bot||'-'].join('/')
+        const first=key(armor,parts)
+        const second=other&&key(other.key,other.picks)
+        const [a,b]=await Promise.all([mounts(first),second&&second!==first?mounts(second):null])
+        for(const item of loaded){
+          const stacked=stance!=='ready'&&(item.socket===2||item.socket===3)&&items.some(w=>w.item.socket!==0)
+          const start=16*(stacked?item.socket+3:item.socket)
+          const matrix=a.subarray(start,start+16)
+          // A held weapon often has the same placement in both outfits.
+          const matrices=[matrix]
+          if(b&&matrix.some((value,i)=>value!==b[start+i]))matrices.push(b.subarray(start,start+16))
+          items.push({item,matrices})
+        }
       }
     }catch(error){
       for(const item of pending)item.dispose()
@@ -82,7 +94,7 @@ function weaponRenderer(gl,read,geometry,uploadTextures){
   function fit(yaw,pitch,ratio,normalScale){
     const ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch)
     let top=0,bottom=0,width=0
-    for(const {item:{points},matrix:m} of equipped){
+    for(const {item:{points},matrices} of equipped)for(const m of matrices){
       for(let i=0;i<points.length;i+=3){
         const x=points[i],y=points[i+1],z=points[i+2]
         const u=m[0]*x+m[4]*y+m[8]*z+m[12]
@@ -104,8 +116,8 @@ function weaponRenderer(gl,read,geometry,uploadTextures){
     return {scale,drop}
   }
 
-  function draw(render){
-    for(const {item,matrix} of equipped)render(item,matrix)
+  function draw(render,side=0){
+    for(const {item,matrices} of equipped)render(item,matrices[side]||matrices[0])
   }
   return {prepare,draw,fit}
 }

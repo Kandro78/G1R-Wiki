@@ -330,21 +330,32 @@ window.HeroLighting=(()=>{
     }
     const floorPass=u('floorPass')
     const mapSize=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE))
-    const sunDepth=gl.createTexture(),lightFbo=gl.createFramebuffer()
-    gl.activeTexture(gl.TEXTURE5)
-    gl.bindTexture(gl.TEXTURE_2D,sunDepth)
-    gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,mapSize,mapSize)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
-    gl.bindFramebuffer(gl.FRAMEBUFFER,lightFbo)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,sunDepth,0)
-    gl.drawBuffers([gl.NONE])
-    gl.readBuffer(gl.NONE)
-    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow buffer')
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
-    gl.activeTexture(gl.TEXTURE0)
+    // Each outfit casts its own shadow. Moving the comparison line only
+    // changes the visible pixels and can reuse both light-space depth maps.
+    function shadowBuffer(){
+      const sunDepth=gl.createTexture(),lightFbo=gl.createFramebuffer()
+      gl.activeTexture(gl.TEXTURE5)
+      gl.bindTexture(gl.TEXTURE_2D,sunDepth)
+      gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,mapSize,mapSize)
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+      gl.bindFramebuffer(gl.FRAMEBUFFER,lightFbo)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,sunDepth,0)
+      gl.drawBuffers([gl.NONE])
+      gl.readBuffer(gl.NONE)
+      const complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+      gl.activeTexture(gl.TEXTURE0)
+      if(!complete){
+        gl.deleteFramebuffer(lightFbo)
+        gl.deleteTexture(sunDepth)
+        throw Error('Shadow buffer')
+      }
+      return {sunDepth,lightFbo}
+    }
+    const shadows=[shadowBuffer()]
     for(const [name,unit] of [['sunDepth',5],['radiance',6],['irradiance',7]])gl.uniform1i(u(name),unit)
 
     const stage=document.querySelector('.stage')
@@ -394,7 +405,7 @@ window.HeroLighting=(()=>{
     message.setAttribute('role','status')
     stage.append(bar,message)
     const cache=new Map()
-    let active,env,version=0,previousAngle,previousYaw,previousPitch,frame=0
+    let active,env,version=0,frame=0
     function save(){
       const link=new URL(location.href)
       const data={light:active,angle:turn.value,ev:exposure.value}
@@ -421,7 +432,17 @@ window.HeroLighting=(()=>{
       }
       return cache.get(name)
     }
-    function invalidate(){previousYaw=undefined}
+    function invalidate(){
+      for(const shadow of shadows)shadow.yaw=undefined
+    }
+    function compare(enabled){
+      if(enabled&&shadows.length===1)shadows.push(shadowBuffer())
+      if(!enabled&&shadows.length>1){
+        const {lightFbo,sunDepth}=shadows.pop()
+        gl.deleteFramebuffer(lightFbo)
+        gl.deleteTexture(sunDepth)
+      }
+    }
     async function apply(){
       const id=++version,desired=selector.value
       message.textContent=''
@@ -454,14 +475,16 @@ window.HeroLighting=(()=>{
     defaults.onclick=()=>{turn.value=exposure.value=0;update();save()}
     selector.disabled=turn.disabled=exposure.disabled=defaults.disabled=false
 
-    function prepare(scene,yaw,pitch,center){
+    function prepare(scene,yaw,pitch,center,side=0){
+      const shadow=shadows[side]
+      const {lightFbo,sunDepth}=shadow
       const p=setups[active]
       const az=+turn.value*Math.PI/180
       const c=Math.cos(az),s=Math.sin(az)
       const [x,y,z]=p.key,mag=Math.hypot(x,y,z)
       gl.uniform2f(uniforms.angle,c,s)
       gl.uniform3f(uniforms.lightDir,(c*x+s*z)/mag,y/mag,(c*z-s*x)/mag)
-      if(az!==previousAngle||previousYaw===undefined){
+      if(az!==shadow.angle||shadow.yaw===undefined){
         stage.style.setProperty('--light-x',(50+46*(c*x+s*z)/mag).toFixed(1)+'%')
       }
       gl.uniform1i(uniforms.mode,Object.keys(setups).indexOf(active))
@@ -479,7 +502,8 @@ window.HeroLighting=(()=>{
       gl.activeTexture(gl.TEXTURE7)
       gl.bindTexture(gl.TEXTURE_CUBE_MAP,env.irradiance)
       // Zoom, framing, and exposure leave the light-space depth unchanged.
-      if(yaw!==previousYaw||pitch!==previousPitch||az!==previousAngle){
+      if(yaw!==shadow.yaw||pitch!==shadow.pitch||az!==shadow.angle){
+        if(shadows.length>1)gl.disable(gl.SCISSOR_TEST)
         gl.uniform1i(uniforms.depthOnly,1)
         gl.activeTexture(gl.TEXTURE5)
         gl.bindTexture(gl.TEXTURE_2D,null)
@@ -490,9 +514,10 @@ window.HeroLighting=(()=>{
         gl.bindFramebuffer(gl.FRAMEBUFFER,null)
         gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
         gl.uniform1i(uniforms.depthOnly,0)
-        previousAngle=az
-        previousYaw=yaw
-        previousPitch=pitch
+        if(shadows.length>1)gl.enable(gl.SCISSOR_TEST)
+        shadow.angle=az
+        shadow.yaw=yaw
+        shadow.pitch=pitch
       }
       gl.activeTexture(gl.TEXTURE5)
       gl.bindTexture(gl.TEXTURE_2D,sunDepth)
@@ -507,7 +532,7 @@ window.HeroLighting=(()=>{
         gl.uniform1i(floorPass,0)
       }
     }
-    return {prepare,invalidate}
+    return {prepare,invalidate,compare}
   }
   return {vertex,fragment,init}
 })()

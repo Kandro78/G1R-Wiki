@@ -6,7 +6,8 @@ if(de){
   document.documentElement.lang='de'
   document.title='Namenloser Held | G1R Wiki'
   document.querySelector('#interactive h1').textContent='Namenloser Held'
-  for(const [id,text] of Object.entries({mode:'Lokale 3D-Ansicht',choose:'Ausrüstung',state:'Spieldateien werden gelesen…',hint:'Ziehen zum Drehen, Mausrad zum Zoomen. Mit Umschalt und Ziehen verschiebst du die Ansicht nach oben oder unten.',note:'Die Vorschau liest Modell und Texturen aus deiner Installation von Gothic 1 Remake. Licht und Materialien können im Browser anders aussehen.',reset:'Zurücksetzen',front:'Vorne',back:'Hinten',face:'Gesicht'}))get(id).textContent=text
+  for(const [id,text] of Object.entries({mode:'Lokale 3D-Ansicht',choose:'Ausrüstung',state:'Spieldateien werden gelesen…',hint:'Ziehen zum Drehen, Mausrad zum Zoomen. Mit Umschalt und Ziehen verschiebst du die Ansicht nach oben oder unten.',note:'Die Vorschau liest Modell und Texturen aus deiner Installation von Gothic 1 Remake. Licht und Materialien können im Browser anders aussehen.',reset:'Zurücksetzen',front:'Vorne',back:'Hinten',face:'Gesicht',legs:'Beine'}))get(id).textContent=text
+  get('torso').parentElement.setAttribute('aria-label','Kameraansichten')
   const outfits={guard:'Garderüstung',shadow:'Schattenkluft',
     bandit:'Mittlere Banditenkleidung',mercenary:'Söldnerrüstung',novice:'Novizenrüstung',
     templar:'Templerrüstung',medium:'Mittlere Garderüstung (Vorgabe)'}
@@ -28,10 +29,11 @@ if(de){
   get('minus').setAttribute('aria-label','Verkleinern')
   get('plus').setAttribute('aria-label','Vergrößern')
 }
-async function inspectHero(){
+async function inspectHero(register){
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:false})
   const bc=gl?.getExtension('WEBGL_compressed_texture_s3tc')
-  if(!bc)throw new Error('WebGL 2 / S3TC')
+  const canUnpack=typeof unpackHeroBC==='function'
+  if(!gl||(!bc&&!canUnpack))throw new Error('WebGL 2 / S3TC')
   const rg=gl.getExtension('EXT_texture_compression_rgtc')
   const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
   const maxFilter=aniso?Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1
@@ -194,7 +196,8 @@ async function inspectHero(){
     }
     return {vao,counts,vertices,directions,v,at,dispose}
   }
-  function uploadTextures(data,at,cache=uploaded){
+  const resolution=new WeakMap()
+  function uploadTextures(data,at,cache=uploaded,sharpen=false){
     const textures=[]
     gl.activeTexture(gl.TEXTURE0)
     while(at<data.byteLength){
@@ -204,10 +207,12 @@ async function inspectHero(){
       at+=68
       if(![4,5,8,16].includes(fmt)||slot>8||layer>=samplers.length||dim>4096||dim!==64*2**levels)throw new Error('Texture header')
       const format=({4:gl.RGBA8,5:rg?.COMPRESSED_RED_GREEN_RGTC2_EXT,
-        8:bc.COMPRESSED_RGB_S3TC_DXT1_EXT,16:bc.COMPRESSED_RGBA_S3TC_DXT5_EXT})[fmt]
-      const upload=format&&!cache.has(tag)
+        8:bc?.COMPRESSED_RGB_S3TC_DXT1_EXT,16:bc?.COMPRESSED_RGBA_S3TC_DXT5_EXT})[fmt]
+      const current=cache.get(tag)
+      const upload=(format||canUnpack)&&(!current||sharpen&&resolution.get(current)<dim)
       if(upload){
-        const texture=gl.createTexture()
+        const texture=current||gl.createTexture()
+        resolution.set(texture,dim)
         gl.bindTexture(gl.TEXTURE_2D,texture)
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,levels-1)
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
@@ -221,7 +226,8 @@ async function inspectHero(){
         if(upload){
           const bytes=new Uint8Array(data,at,size)
           if(fmt===4)gl.texImage2D(gl.TEXTURE_2D,level,format,side,side,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes)
-          else gl.compressedTexImage2D(gl.TEXTURE_2D,level,format,side,side,0,bytes)
+          else if(format)gl.compressedTexImage2D(gl.TEXTURE_2D,level,format,side,side,0,bytes)
+          else gl.texImage2D(gl.TEXTURE_2D,level,gl.RGBA8,side,side,0,gl.RGBA,gl.UNSIGNED_BYTE,unpackHeroBC(bytes,side,fmt))
         }
         at+=size
       }
@@ -232,6 +238,23 @@ async function inspectHero(){
     return textures
   }
   const surfaces=new Map()
+  // Keep the first view small. Upgrade the existing GPU textures in place for close-ups.
+  const detailed=new WeakSet()
+  function sharpen(mesh){
+    if(!mesh?.ids||!window.HeroFiles?.detail)return
+    for(let i=0;i<mesh.ids.length;i++){
+      const id=mesh.ids[i],layers=mesh.textures[i]
+      if(detailed.has(layers))continue
+      detailed.add(layers)
+      const request=window.HeroFiles.detail(id)
+      if(!request)continue
+      request.then(data=>{
+        if(surfaces.get(id)!==layers)return
+        uploadTextures(data,0,uploaded,true)
+        draw()
+      }).catch(()=>{ /* The smaller textures remain available. */ })
+    }
+  }
   function surface(id){
     if(surfaces.has(id)){
       const current=surfaces.get(id)
@@ -253,10 +276,12 @@ async function inspectHero(){
     const cloth=[...surfaces.keys()].filter(id=>id>=16)
     if(cloth.length<=6)return
     for(const id of cloth.slice(0,-6)){
-      if(!model.textures.includes(surfaces.get(id)))surfaces.delete(id)
+      const layers=surfaces.get(id)
+      if(Array.isArray(layers)&&!model?.textures.includes(layers)&&!reference?.textures.includes(layers))surfaces.delete(id)
     }
     const used=new Set([...surfaces.values()].flat())
-    for(const mesh of models.values()){
+    for(const mesh of [...models.values(),model,reference]){
+      if(!mesh)continue
       for(const layers of mesh.textures)for(const tex of layers)used.add(tex)
     }
     for(const [tag,tex] of uploaded){
@@ -283,7 +308,7 @@ async function inspectHero(){
     // Part 10 cuts out fabric edges. Part 11 also lights both sides of fur.
     const parts=ids.map(id=>({4:0,7:3,8:4,9:5,12:6,13:7,22:10,24:10,28:11,42:11,
       78:10,80:10,86:10,88:10})[id]??8)
-    return {...mesh,parts,key,textures,stance,head,mats:ids.map((_,i)=>i)}
+    return {...mesh,parts,key,textures,stance,head,ids,mats:ids.map((_,i)=>i)}
   }
   async function loadModel(key){
     const path=key==='medium'?'guard':key
@@ -346,8 +371,26 @@ async function inspectHero(){
     if(Array.from(input.options).some(opt=>opt.value===value))input.value=value
   }
   const weapons=weaponRenderer(gl,read,geometry,uploadTextures)
-  let model,displayedStance
-  async function refresh(weaponsOnly=false){
+  let model,reference,comparison=null,displayedStance,divider=.5
+  function disposeExcept(candidates,keep){
+    for(const mesh of new Set(candidates))if(mesh?.parts&&!keep.includes(mesh))mesh.dispose()
+  }
+  async function resolveMesh(key,picks,pose,loaded){
+    if(['draw','medium'].includes(key)){
+      if(!models.has(key))models.set(key,await loadModel(key))
+      return models.get(key)
+    }
+    // Swapping the two sides can reuse both meshes, even when both sets use
+    // the same base armor with different pieces.
+    const variant=[key,picks.top,picks.mid,picks.bot,pose].join('/')
+    const previous=[model,reference,...loaded].find(mesh=>mesh?.variant===variant)
+    if(previous)return previous
+    const mesh=await loadArmor(key,picks,pose)
+    mesh.variant=variant
+    loaded.push(mesh)
+    return mesh
+  }
+  async function refresh(weaponsOnly=false,other=comparison){
     const selected=choice.value
     choice.disabled=stance.disabled=true
     GuardParts.update(selected,false)
@@ -361,25 +404,27 @@ async function inspectHero(){
       state.hidden=false
     },300)
     let prepared
+    const loaded=[],restorePoses=[]
     try{
-      prepared=await weapons.prepare(Weapons.selected(),stance.value,selected,GuardParts.selected(),Weapons.active())
+      const picks=GuardParts.selected()
+      prepared=await weapons.prepare(Weapons.selected(),stance.value,selected,picks,Weapons.active(),other)
       const samePose=model?.stance===prepared.pose
-      let next
-      if(weaponsOnly===true&&samePose){
-        next=model
-      }else if(['draw','medium'].includes(selected)){
-        if(!models.has(selected))models.set(selected,await loadModel(selected))
-        next=models.get(selected)
-        await setStance(next,prepared.pose)
-      }else{
-        next=await loadArmor(selected,GuardParts.selected(),prepared.pose)
+      const next=await resolveMesh(selected,picks,prepared.pose,loaded)
+      const alternate=other?await resolveMesh(other.key,other.picks,prepared.pose,loaded):null
+      for(const mesh of new Set([next,alternate])){
+        if(!mesh||mesh.parts||mesh.stance===prepared.pose)continue
+        restorePoses.push([mesh,mesh.stance])
+        await setStance(mesh,prepared.pose)
       }
-      if(model?.parts&&next!==model)model.dispose()
+      lights?.compare(!!alternate)
+      disposeExcept([model,reference],[next,alternate])
       prepared.commit()
       const changedGrip=!samePose&&(stance.value==='ready'||displayedStance==='ready')
       if(zoom===1&&(prepared.added||changedGrip))yaw=prepared.angle
       displayedStance=stance.value
       model=next
+      reference=alternate
+      comparison=other
       trimSurfaces()
       lights?.invalidate()
       prepared=null
@@ -393,6 +438,9 @@ async function inspectHero(){
       return true
     }catch(error){
       prepared?.cancel()
+      disposeExcept(loaded,[model,reference])
+      for(const [mesh,pose] of restorePoses)await setStance(mesh,pose)
+      trimSurfaces()
       if(weaponsOnly===true&&model){
         state.hidden=true
         console.warn(error)
@@ -427,12 +475,12 @@ async function inspectHero(){
   let yaw=.3,pitch=.04,zoom=1,center=91,scale=1
   const clamp=(a,b,c)=>Math.min(c,Math.max(a,b))
   const lights=lighting?await lighting.init(gl,program,read,draw,de):null
-  function scene(){
-    render(model,identity)
-    weapons.draw(render)
-  }
   function draw(){
     if(!model)return
+    if(zoom>1.15||document.fullscreenElement){
+      sharpen(model)
+      sharpen(reference)
+    }
     const ratio=canvas.width/canvas.height
     const normalScale=Math.min(.00983,ratio/69)
     const fitted=weapons.fit(yaw,pitch,ratio,normalScale)
@@ -443,10 +491,30 @@ async function inspectHero(){
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     gl.uniform4f(view,yaw,pitch,scale,center)
     const focus=clamp((center-91)/73,0,1)
-    gl.uniform3f(shift,model.head[0]*focus,(model.head[1]-6)*focus,(model.head[2]-164)*focus)
     gl.uniform1f(aspect,ratio)
-    lights?.prepare(scene,yaw,pitch,center)
-    scene()
+    function paint(mesh,side){
+      gl.uniform3f(shift,mesh.head[0]*focus,(mesh.head[1]-6)*focus,(mesh.head[2]-164)*focus)
+      function scene(){
+        render(mesh,identity)
+        weapons.draw(render,side)
+      }
+      lights?.prepare(scene,yaw,pitch,center,side)
+      scene()
+    }
+    if(!reference){paint(model,0);return}
+    // A single camera and projection keep the two silhouettes registered.
+    const split=Math.round(canvas.width*divider)
+    gl.enable(gl.SCISSOR_TEST)
+    try{
+      if(split>0){
+        gl.scissor(0,0,split,canvas.height)
+        paint(model,0)
+      }
+      if(split<canvas.width){
+        gl.scissor(split,0,canvas.width-split,canvas.height)
+        paint(reference,1)
+      }
+    }finally{gl.disable(gl.SCISSOR_TEST)}
   }
   function render(mesh,matrix){
     const {vao,counts,textures,mats}=mesh
@@ -507,11 +575,13 @@ async function inspectHero(){
   get('back').onclick=()=>preset(Math.PI,0,1,91)
   get('reset').onclick=()=>preset(.3,.04,1,91)
   get('face').onclick=()=>preset(.24,0,4.7,164)
+  get('torso').onclick=()=>preset(yaw,0,2.4,119)
+  get('legs').onclick=()=>preset(yaw,0,1.86,47)
   get('minus').onclick=()=>changeZoom(1/1.35)
   get('plus').onclick=()=>changeZoom(1.35)
   if(matchMedia('(pointer:coarse)').matches)get('hint').textContent=de?
-    'Wische zum Drehen. Mit + und − zoomst du. Nach dem Vergrößern kannst du das Modell nach oben und unten schieben.':
-    'Swipe to turn. Use + and − to zoom. When zoomed in, swipe up or down to move the model.'
+    'Wische zum Drehen. Zoome mit zwei Fingern oder mit + und −. In der Nahansicht kannst du das Modell nach oben und unten schieben.':
+    'Swipe to rotate. Pinch or use + and − to zoom. When zoomed in, swipe up or down to move the model.'
   canvas.onwheel=e=>{
     e.preventDefault()
     changeZoom(Math.exp(clamp(-e.deltaY*.0018,-.4,.4)),e.offsetY/canvas.clientHeight)
@@ -520,23 +590,58 @@ async function inspectHero(){
     const action={ArrowLeft:()=>yaw-=.18,ArrowRight:()=>yaw+=.18,ArrowUp:()=>pitch+=.1,ArrowDown:()=>pitch-=.1,Home:get('reset').onclick,'+':get('plus').onclick,'-':get('minus').onclick}[e.key]
     if(action){e.preventDefault();action();pitch=clamp(pitch,-1.3,1.3);draw()}
   }
-  let drag
-  canvas.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0)return
-    canvas.setPointerCapture(e.pointerId)
-    drag=[e.clientX,e.clientY,yaw,pitch,center]
-  }
-  canvas.onlostpointercapture=()=>drag=null
-  canvas.onpointermove=e=>{
-    if(!drag||!canvas.hasPointerCapture(e.pointerId)||!e.isPrimary)return
-    const [x,y,a,b,h]=drag
-    yaw=a+(e.clientX-x)*.009
-    if(e.shiftKey||(e.pointerType==='touch'&&zoom>1))center=clamp(h+2*(e.clientY-y)/(scale*canvas.clientHeight),4,180)
-    else pitch=clamp(b+(e.clientY-y)*.007,-1.32,1.32)
+  const pointers=new Map()
+  let drag,frame
+  function drawDrag(){
+    frame=null
     draw()
   }
+  function pinch(a,b){
+    return {
+      span:Math.max(8,Math.hypot(a.x-b.x,a.y-b.y)),
+      y:(a.y+b.y)/2
+    }
+  }
+  function startDrag(){
+    const [a,b]=pointers.values()
+    if(!a){drag=null;return}
+    // A second finger can land or lift before the pending zoom has drawn.
+    if(frame){cancelAnimationFrame(frame);drawDrag()}
+    drag=b?{...pinch(a,b),zoom,center,scale,top:canvas.getBoundingClientRect().top}
+          :{...a,yaw,pitch,center}
+  }
+  canvas.onpointerdown=e=>{
+    if(e.button!==0||pointers.size>=2||(!pointers.size&&!e.isPrimary))return
+    if(pointers.size&&(e.pointerType!=='touch'||pointers.values().next().value.type!=='touch'))return
+    canvas.setPointerCapture(e.pointerId)
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,type:e.pointerType})
+    startDrag()
+  }
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(pointers.delete(e.pointerId))startDrag()
+  }
+  canvas.onpointermove=e=>{
+    const point=pointers.get(e.pointerId)
+    if(!point||!canvas.hasPointerCapture(e.pointerId))return
+    point.x=e.clientX
+    point.y=e.clientY
+    const height=canvas.clientHeight
+    if(pointers.size===2){
+      // Keep the armor under the midpoint of the two fingers as they move.
+      const {span,y}=pinch(...pointers.values())
+      zoom=clamp(drag.zoom*span/drag.span,1,7)
+      const origin=1-2*(drag.y-drag.top)/height
+      const target=1-2*(y-drag.top)/height
+      center=zoom===1?91:clamp(drag.center+(origin-target*drag.zoom/zoom)/drag.scale,4,180)
+    }else{
+      yaw=drag.yaw+(point.x-drag.x)*.009
+      if(e.shiftKey||(e.pointerType==='touch'&&zoom>1))center=clamp(drag.center+2*(point.y-drag.y)/(scale*height),4,180)
+      else pitch=clamp(drag.pitch+(point.y-drag.y)*.007,-1.32,1.32)
+    }
+    if(!frame)frame=requestAnimationFrame(drawDrag)
+  }
   resize()
-  await GuardParts.init(de,refresh)
+  await GuardParts.init(de,()=>refresh())
   await Weapons.init(de,()=>refresh(true))
   get('weapons').addEventListener('weapons-reverted',()=>GuardParts.update(choice.value,false))
   choice.onchange=stance.onchange=()=>refresh()
@@ -544,5 +649,17 @@ async function inspectHero(){
     choice.value='guard'
     if(await refresh())get('guard-parts').querySelector('select').focus()
   }
+  register?.(async ({key,picks},other=null)=>{
+    if(choice.disabled||!Array.from(choice.options).some(opt=>opt.value===key))return false
+    const restore=GuardParts.apply(key,picks)
+    choice.value=key
+    if(await refresh(false,other))return true
+    restore()
+    GuardParts.update(choice.value,false)
+    return false
+  },value=>{
+    divider=clamp(value,0,1)
+    if(reference)draw()
+  })
   return refresh()
 }

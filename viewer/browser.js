@@ -1,19 +1,17 @@
 'use strict'
 ;(()=>{
   const t=(en,ger)=>de?ger:en
-  const picker=get('base'),pic=get('portrait'),folder=get('folder'),manual=get('manual'),loading=get('loading')
+  const picker=get('base'),folder=get('folder'),manual=get('manual'),loading=get('loading')
   const lang=get('lang'),planner=get('planner'),gallery=get('gallery'),interactive=get('interactive')
   if(de){
     for(const [id,label] of Object.entries({
       title:'Rüstungsansicht',planner:'Ausrüstungsplaner',lang:'EN',choose2:'Ausrüstung',center:'Vorne',zoom:'Vergrößern',
-      hint2:'Zum Drehen ziehen oder die Pfeiltasten benutzen.',heading:'Interaktive 3D-Ansicht',
-      custom:'Hier siehst du die Grundrüstung. In 3D siehst du deine gewählte Ausrüstung.',
-      benefit:'Mit deiner Installation von Gothic 1 Remake kannst du Waffen, Haltungen und Rüstungsverbesserungen ausprobieren.',
+      heading:'Interaktive 3D-Ansicht',
       folder:'Spielordner auswählen',manual:'Drei Spieldateien auswählen',where:'Wo finde ich die Dateien?',
       steam:'Klicke in Steam mit der rechten Maustaste auf Gothic 1 Remake und wähle Verwalten > Lokale Dateien durchsuchen.',
       open:'Öffne',names:'Wähle diese drei Dateien zusammen aus.',
       privacy:'Die Dateien werden auf deinem Gerät gelesen. Es wird nichts aus deiner Installation hochgeladen.'
-    }))get(id).textContent=label
+    }))if(get(id))get(id).textContent=label
     get('prev').setAttribute('aria-label','Nach links drehen')
     get('next').setAttribute('aria-label','Nach rechts drehen')
     get('brand').href='../de/'
@@ -22,20 +20,6 @@
   document.title=get('title').textContent+' | G1R Wiki'
   for(const opt of picker.options)if(de)opt.textContent=opt.dataset.de
   for(const group of picker.children)group.label=get(group.dataset.source).label
-  const current=new URL(location.href).searchParams.get('armor')
-  if([...picker.options].some(o=>o.value===current))picker.value=current
-  let angle=0,pan=0,drag=null
-  function rotate(index){
-    angle=(index+8)%8
-    pic.src='looks/'+picker.value+'-'+angle+'.webp'
-    pic.alt=picker.selectedOptions[0].textContent+', '+(angle*45)+'°'
-  }
-  function zoom(active){
-    pan=0
-    pic.style.removeProperty('--pan')
-    pic.classList.toggle('zoomed',active)
-    get('zoom').textContent=active?t('Zoom out','Verkleinern'):t('Zoom in','Vergrößern')
-  }
   function links(){
     const other=new URL(location.href)
     if(de)other.searchParams.delete('lang')
@@ -48,50 +32,163 @@
     target.searchParams.set('try',picker.selectedOptions[0].dataset.slug)
     const slots=['top','mid','bot','melee','ranged']
     for(const slot of slots)target.searchParams.set(slot,q.get(slot)||'')
-    get('custom').hidden=!slots.some(s=>q.get(s))
     planner.href=target.href
   }
-  function change(initial){
-    const url=new URL(location.href)
-    url.searchParams.set('armor',picker.value)
-    if(!initial)for(const slot of ['top','mid','bot'])url.searchParams.delete(slot)
-    history.replaceState(null,'',url)
-    rotate(angle)
-    links()
-  }
-  picker.onchange=()=>change(false)
-  get('prev').onclick=()=>rotate(angle-1)
-  get('next').onclick=()=>rotate(angle+1)
-  get('center').onclick=()=>{rotate(0);zoom(false)}
-  get('zoom').onclick=()=>zoom(!pic.classList.contains('zoomed'))
-  pic.onkeydown=e=>{
-    if(!['ArrowLeft','ArrowRight','Home'].includes(e.key))return
-    e.preventDefault()
-    rotate(e.key==='Home'?0:angle+(e.key==='ArrowRight'?1:-1))
-  }
-  pic.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0)return
-    pic.setPointerCapture(e.pointerId)
-    drag={x:e.clientX,y:e.clientY,a:angle,p:pan}
-  }
-  pic.onlostpointercapture=()=>drag=null
-  pic.onpointermove=e=>{
-    if(!drag||!pic.hasPointerCapture(e.pointerId))return
-    const n=drag.a+Math.round((e.clientX-drag.x)/Math.max(28,pic.clientWidth/10))
-    if(n%8!==angle)rotate(n%8)
-    if(pic.classList.contains('zoomed')){
-      pan=Math.max(pic.parentElement.clientHeight-pic.clientHeight,Math.min(0,drag.p+e.clientY-drag.y))
-      pic.style.setProperty('--pan',pan+'px')
+  const outfits=initGallery(t,links)
+  initOutfitPicker(t)
+  const share=get('share'),address=get('address')
+  const label=t('Copy link','Link kopieren')
+  share.textContent=label
+  let reset
+  share.onclick=async()=>{
+    // Only the URL is shared. Never include a path or a handle to game files.
+    address.hidden=true
+    clearTimeout(reset)
+    try{
+      await navigator.clipboard.writeText(location.href)
+      share.textContent=t('Copied','Kopiert')
+      reset=setTimeout(()=>share.textContent=label,1800)
+    }catch{
+      share.textContent=label
+      address.value=location.href
+      address.hidden=false
+      address.focus()
+      address.select()
     }
   }
-  change(true)
+  address.onblur=()=>address.hidden=true
   for(const a of [planner,lang]){
     a.addEventListener('focus',links)
     a.addEventListener('pointerdown',links)
     a.addEventListener('click',links)
   }
-  const names=['utoc','pak','ucas']
+  async function enableComparison(wear,slide){
+    const back=document.createElement('button'),swap=document.createElement('button')
+    const split=document.createElement('button')
+    const stage=canvas.parentElement
+    const divider=makeDivider(stage,'divider-3d',t,value=>slide(value/100),outfits.setSplit)
+    const tags=document.createElement('div')
+    tags.className='split-tags'
+    const left=document.createElement('span'),right=document.createElement('span')
+    tags.append(left,right)
+    stage.append(tags)
+    const buttons=document.createElement('div')
+    const resume=get('resume-3d'),error=get('resume-error'),choice=get('outfit')
+    buttons.className='viewer-switch'
+    back.textContent=t('Compare outfits','Rüstungen vergleichen')
+    swap.id='switch-3d'
+    back.id='show-gallery'
+    split.id='split-3d'
+    buttons.append(split,swap,back)
+    get('look').after(buttons)
+    get('loadouts').disabled=false
+    gallery.querySelector('.connect').hidden=true
+    const current=()=>({key:choice.value==='medium'?'guard':choice.value,picks:GuardParts.selected()})
+    function labels(){
+      const paired=!!outfits.secondary().key
+      const sliding=paired&&outfits.split()!==null
+      const custom=Object.keys(GuardParts.selected()).length>0
+      split.hidden=!paired&&!custom
+      split.setAttribute('aria-pressed',String(sliding))
+      split.textContent=!paired?t('Compare with base armor','Mit Grundrüstung vergleichen'):
+        sliding?t('Show A only','Nur A anzeigen'):t('Split view','Geteilte Ansicht')
+      swap.hidden=!paired||choice.value==='medium'
+      const nextName=get('compare').selectedOptions[0].textContent
+      swap.textContent=t('Switch to ','Wechseln zu ')+nextName
+      if(choice.value===outfits.secondary().key)swap.textContent=t('Swap upgrades','Verbesserungen tauschen')
+      if(sliding)swap.textContent=t('Swap sides','Seiten tauschen')
+      if(sliding&&gallery.hidden){
+        const [nameA,nameB]=outfits.captions({key:choice.value,picks:GuardParts.selected()},
+          outfits.secondary(),choice.selectedOptions[0].textContent,nextName)
+        left.textContent='A · '+nameA
+        right.textContent='B · '+nameB
+      }
+      resume.textContent=paired?(sliding?t('Compare in 3D','In 3D vergleichen'):t('View A in 3D','A in 3D ansehen')):t('Return to 3D','Zurück zur 3D-Ansicht')
+      resume.hidden=false
+      links()
+    }
+    async function setComparison(value){
+      const primary={key:choice.value,picks:GuardParts.selected()}
+      let secondary=outfits.secondary()
+      if(!secondary.key)secondary={key:primary.key,picks:{}}
+      if(!await wear(primary,value===null?null:secondary))return false
+      if(!outfits.secondary().key)outfits.show(primary,secondary)
+      outfits.setSplit(value)
+      divider.show(value!==null,value)
+      labels()
+      return true
+    }
+    split.onclick=()=>{
+      if(!choice.disabled)setComparison(outfits.split()===null?50:null)
+    }
+    // Keep using the same worker, lights, camera and WebGL canvas.
+    back.onclick=()=>{
+      if(choice.disabled)return
+      interactive.hidden=true
+      gallery.hidden=false
+      outfits.show(current())
+      labels()
+      window.scrollTo(0,0)
+      picker.focus({preventScroll:true})
+    }
+    swap.onclick=async()=>{
+      if(choice.disabled)return
+      const previous=current(),next=outfits.secondary()
+      if(!next.key)return
+      if(await wear(next,outfits.split()===null?null:previous)){
+        outfits.show(next,previous)
+        labels()
+      }
+    }
+    gallery.addEventListener('change',labels)
+    get('clear-b').addEventListener('click',labels)
+    get('swap').addEventListener('click',labels)
+    new MutationObserver(()=>{
+      back.disabled=swap.disabled=split.disabled=choice.disabled
+      if(!choice.disabled&&gallery.hidden)labels()
+    }).observe(choice,{attributes:true,attributeFilter:['disabled']})
+    resume.onclick=async()=>{
+      get('loadouts').disabled=resume.disabled=true
+      error.hidden=true
+      interactive.classList.add('starting')
+      interactive.hidden=false
+      try{
+        const value=outfits.split()
+        if(!await wear(outfits.primary(),value===null?null:outfits.secondary())){
+          interactive.hidden=true
+          error.textContent=t('Could not load this outfit. Try another selection.','Diese Rüstung konnte nicht geladen werden. Wähle eine andere.')
+          error.hidden=false
+          return
+        }
+        gallery.hidden=true
+        divider.show(value!==null,value)
+        labels()
+        window.scrollTo(0,0)
+      }finally{
+        interactive.classList.remove('starting')
+        get('loadouts').disabled=resume.disabled=false
+        if(gallery.hidden)canvas.focus({preventScroll:true})
+        else links()
+      }
+    }
+    if(outfits.split()!==null&&!await setComparison(outfits.split())){
+      outfits.setSplit(null)
+    }
+    labels()
+  }
+  async function launch(){
+    interactive.classList.add('starting')
+    interactive.hidden=false
+    let wear,slide
+    if(!await inspectHero((fn,move)=>{wear=fn;slide=move}))throw Error('First model unavailable')
+    gallery.hidden=true
+    interactive.classList.remove('starting')
+    await enableComparison(wear,slide)
+    window.scrollTo(0,0)
+    canvas.focus({preventScroll:true})
+  }
   function status(msg){loading.hidden=false;loading.textContent=msg}
+  const names=['utoc','pak','ucas']
   function missing(){
     status(t('Select all three G1R-Windows files in the Paks folder.','Wähle alle drei G1R-Windows-Dateien im Ordner Paks aus.'))
     get('help').open=true
@@ -137,24 +234,17 @@
       status(t('3D requires WebGL 2 and S3TC. You can still rotate the armor here.','3D benötigt WebGL 2 und S3TC. Du kannst die Rüstung hier weiterhin drehen.'))
       return
     }
-    folder.disabled=manual.disabled=picker.disabled=true
+    folder.disabled=manual.disabled=get('loadouts').disabled=true
     status(t('Starting 3D…','3D-Ansicht startet…'))
     try{
       await connect(files)
-      interactive.classList.add('starting')
-      interactive.hidden=false
-      if(!await inspectHero())throw Error('First model unavailable')
-      gallery.hidden=true
-      interactive.classList.remove('starting')
-      links()
-      window.scrollTo(0,0)
-      canvas.focus({preventScroll:true})
+      await launch()
     }catch(error){
       console.error(error)
       window.HeroFiles?.stop()
       interactive.hidden=true
       status(t('Could not load this game version. Check the files and reload to try again.','Diese Spielversion konnte nicht geladen werden. Prüfe die Dateien und lade die Seite neu.'))
-      picker.disabled=false
+      get('loadouts').disabled=false
       if(!interactive.classList.contains('starting'))folder.disabled=manual.disabled=false
       else{
         folder.hidden=true
