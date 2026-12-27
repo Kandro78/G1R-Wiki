@@ -1,0 +1,212 @@
+{
+  "guard": {
+    "slug": "item-warder-s-armor",
+    "stats": [
+      ["Edge","Klinge",10],
+      ["Blunt","Wucht",10],
+      ["Point","Stich",0],
+      ["Fire","Feuer",4],
+      ["Ice","Eis",4],
+      ["Wind","Wind",4],
+      ["Energy","Energie",4],
+      ["Super armor","Superrüstung",10]
+    ],
+    "slots": {
+      "top": {
+        "L1": {"en":"Pauldrons I","de":"Schulterschützer I","value":500,"bonus":[16,18,4,5,1,2,2,2]},
+        "L2": {"en":"Pauldrons II","de":"Schulterschützer II","value":500,"bonus":[19,15,6,1,3,3,1,2]},
+        "M1": {"en":"Pauldrons and Plated Guards I","de":"Schulterschützer und Plattenhandschuhe I","value":850,"bonus":[24,27,5,6,1,2,2,5]},
+        "M2": {"en":"Pauldrons and Plated Guards II","de":"Schulterschützer und Plattenhandschuhe II","value":850,"bonus":[27,22,9,2,3,3,1,5]},
+        "H1": {"en":"Breastplate","de":"Brustplatte","value":1200,"bonus":[28,33,8,8,2,3,3,10]},
+        "H2": {"en":"Shadowbeast Breastplate","de":"Schattenläufer-Brustplatte","value":0,"bonus":[40,35,20,8,8,7,6,20]}
+      },
+      "mid": {
+        "L1": {"en":"Bracers and Belt I","de":"Armschienen und Gürtel I","value":200,"bonus":[4,6,1,3,0,1,2,1]},
+        "L2": {"en":"Bracers and Belt II","de":"Armschienen und Gürtel II","value":200,"bonus":[6,4,3,1,2,1,0,1]},
+        "M1": {"en":"Reinforced Bracers and Tassets I","de":"Verstärkte Armschienen und Hüftschutz I","value":400,"bonus":[9,12,1,4,1,2,2,2]},
+        "M2": {"en":"Reinforced Bracers and Tassets II","de":"Verstärkte Armschienen und Hüftschutz II","value":400,"bonus":[12,8,3,2,3,2,1,2]},
+        "H1": {"en":"Battle Gloves and Tassets I","de":"Kampfhandschuhe und Hüftschutz I","value":550,"bonus":[11,14,3,5,1,2,3,4]},
+        "H2": {"en":"Battle Gloves and Tassets II","de":"Kampfhandschuhe und Hüftschutz II","value":550,"bonus":[14,10,7,3,3,2,0,4]}
+      },
+      "bot": {
+        "L1": {"en":"Leather Kneepads and Boots I","de":"Leder-Knieschützer und Stiefel I","value":300,"bonus":[11,14,0,2,0,1,1,2]},
+        "L2": {"en":"Leather Kneepads and Boots II","de":"Leder-Knieschützer und Stiefel II","value":300,"bonus":[14,10,1,1,2,1,0,2]},
+        "M1": {"en":"Steel Kneepads and Reinforced Boots I","de":"Stahl-Knieschützer und Verstärkte Stiefel I","value":520,"bonus":[14,17,2,4,1,2,2,3]},
+        "M2": {"en":"Steel Kneepads and Reinforced Boots II","de":"Stahl-Knieschützer und Verstärkte Stiefel II","value":520,"bonus":[17,13,4,2,3,2,1,3]},
+        "H1": {"en":"Steel Kneepads and Greaves I","de":"Stahl-Knieschützer und Beinschienen I","value":720,"bonus":[17,20,3,5,1,2,3,6]},
+        "H2": {"en":"Steel Kneepads and Greaves II","de":"Stahl-Knieschützer und Beinschienen II","value":720,"bonus":[20,16,7,3,3,2,0,6]}
+      }
+    }
+  },
+  "shadow": {
+    "slug": "item-shadow-s-dress",
+    "stats": [
+      ["Edge","Klinge",10],
+      ["Blunt","Wucht",10],
+      ["Point","Stich",0],
+      ["Fire","Feuer",2],
+      ["Ice","Eis",2],
+      ["Wind","Wind",2],
+      ["Energy","Energie",2],
+      ["Super armor","Superrüstung",5]
+    ],
+    "slots": {
+      "top": {
+        "L1": {"en":"Leather Vest I","de":"Lederweste I","value":300,"bonus":[16,11,4,0,2,1,0,2]},
+        "L2": {"en":"Leather Vest II","de":"Lederweste II","value":300,"bonus":[11,16,2,2,0,1,2,2]},
+        "M1": {"en":"Studded Vest I","de":"Steppweste I","value":560,"bonus":[15,12,7,1,3,2,2,4]},
+        "M2": {"en":"Studded Vest II","de":"Steppweste II","value":560,"bonus":[12,16,5,4,1,2,2,4]},
+        "H1": {"en":"Studded Vest and Mail Shirt I","de":"Gepolsterte Weste und Kettenhemd I","value":760,"bonus":[19,13,9,2,4,2,1,6]},
+        "H2": {"en":"Studded Vest and Mail Shirt II","de":"Gepolsterte Weste und Kettenhemd II","value":760,"bonus":[13,19,7,5,1,2,3,6]}
+      },
+      "mid": {
+        "L1": {"en":"Belt I","de":"Gürtel I","value":80,"bonus":[2,1,2,0,2,1,0,1]},
+        "L2": {"en":"Belt II","de":"Gürtel II","value":80,"bonus":[1,2,0,2,0,1,2,1]},
+        "M1": {"en":"Belt and Leather Gloves I","de":"Gürtel und Lederhandschuhe I","value":150,"bonus":[3,1,3,0,2,1,1,2]},
+        "M2": {"en":"Belt and Leather Gloves II","de":"Gürtel und Lederhandschuhe II","value":150,"bonus":[2,4,1,2,0,1,1,2]},
+        "H1": {"en":"Belt and Reinforced Gloves I","de":"Gürtel und Verstärkte Handschuhe I","value":240,"bonus":[7,3,3,0,2,1,1,2]},
+        "H2": {"en":"Belt and Reinforced Gloves II","de":"Gürtel und Verstärkte Handschuhe II","value":240,"bonus":[4,8,1,2,0,1,1,2]}
+      },
+      "bot": {
+        "L1": {"en":"Boots I","de":"Stiefel I","value":140,"bonus":[5,3,2,0,2,1,0,1]},
+        "L2": {"en":"Boots II","de":"Stiefel II","value":140,"bonus":[2,4,0,3,1,1,2,1]},
+        "M1": {"en":"High Boots I","de":"Hohe Stiefel I","value":260,"bonus":[8,7,2,0,2,1,1,2]},
+        "M2": {"en":"High Boots II","de":"Hohe Stiefel II","value":260,"bonus":[7,8,0,3,0,1,2,2]},
+        "H1": {"en":"High Boots and Padded Leggings I","de":"Hohe Stiefel und gepolsterte Beinkleider I","value":320,"bonus":[9,7,2,0,2,1,1,3]},
+        "H2": {"en":"High Boots and Padded Leggings II","de":"Hohe Stiefel und gepolsterte Beinkleider II","value":320,"bonus":[7,9,0,3,0,1,2,3]}
+      }
+    }
+  },
+  "bandit": {
+    "slug": "item-bandit-s-dress",
+    "stats": [
+      ["Edge","Klinge",10],
+      ["Blunt","Wucht",10],
+      ["Point","Stich",0],
+      ["Fire","Feuer",2],
+      ["Ice","Eis",2],
+      ["Wind","Wind",2],
+      ["Energy","Energie",2],
+      ["Super armor","Superrüstung",5]
+    ],
+    "slots": {
+      "top": {
+        "L1": {"en":"Fur Vest I","de":"Fellweste I","value":300,"bonus":[12,8,6,1,3,2,2,2]},
+        "L2": {"en":"Fur Vest II","de":"Fellweste II","value":300,"bonus":[8,12,4,5,1,2,2,2]},
+        "M1": {"en":"Fur Jerkin I","de":"Fellwams I","value":560,"bonus":[14,9,9,2,4,2,2,4]},
+        "M2": {"en":"Fur Jerkin II","de":"Fellwams II","value":560,"bonus":[9,14,7,6,2,2,2,4]},
+        "H1": {"en":"Fur Jerkin and Shoulderpads I","de":"Fellwams und Schulterpolster I","value":760,"bonus":[17,11,9,3,5,3,2,6]},
+        "H2": {"en":"Fur Jerkin and Shoulderpads II","de":"Fellwams und Schulterpolster II","value":760,"bonus":[11,17,7,6,2,3,4,6]}
+      },
+      "mid": {
+        "L1": {"en":"Leather Belt and Bracers I","de":"Leder-Gürtel und Armschienen I","value":80,"bonus":[2,1,1,1,2,1,0,1]},
+        "L2": {"en":"Leather Belt and Bracers II","de":"Leder-Gürtel und Armschienen II","value":80,"bonus":[1,2,0,3,0,1,1,1]},
+        "M1": {"en":"Studded Leather Belt and Bracers I","de":"Gepolsterter Leder-Gürtel und Armschienen I","value":150,"bonus":[3,1,2,1,2,1,1,2]},
+        "M2": {"en":"Studded Leather Belt and Bracers II","de":"Gepolsterter Leder-Gürtel und Armschienen II","value":150,"bonus":[1,3,2,3,0,1,1,2]},
+        "H1": {"en":"Plated Leather Belt and Bracers I","de":"Plattierter Leder-Gürtel und Armschienen I","value":240,"bonus":[5,2,2,1,3,2,2,2]},
+        "H2": {"en":"Plated Leather Belt and Bracers II","de":"Plattierter Leder-Gürtel und Armschienen II","value":240,"bonus":[3,5,1,3,1,2,2,2]}
+      },
+      "bot": {
+        "L1": {"en":"Boots I","de":"Stiefel I","value":140,"bonus":[4,2,4,0,2,1,0,1]},
+        "L2": {"en":"Boots II","de":"Stiefel II","value":140,"bonus":[2,4,2,2,0,1,2,1]},
+        "M1": {"en":"Leather Greaves I","de":"Leder-Beinschienen I","value":260,"bonus":[7,3,2,1,4,2,2,2]},
+        "M2": {"en":"Leather Greaves II","de":"Leder-Beinschienen II","value":260,"bonus":[4,8,0,4,1,2,2,2]},
+        "H1": {"en":"Fur Lined Leather Greaves I","de":"Fellgefütterte Leder-Beinschienen I","value":320,"bonus":[8,4,2,1,3,2,2,3]},
+        "H2": {"en":"Fur Lined Leather Greaves II","de":"Fellgefütterte Leder-Beinschienen II","value":320,"bonus":[4,8,0,4,2,2,2,3]}
+      }
+    }
+  },
+  "mercenary": {
+    "slug": "item-mercenary-s-armor",
+    "stats": [
+      ["Edge","Klinge",20],
+      ["Blunt","Wucht",20],
+      ["Point","Stich",0],
+      ["Fire","Feuer",5],
+      ["Ice","Eis",5],
+      ["Wind","Wind",5],
+      ["Energy","Energie",5],
+      ["Super armor","Superrüstung",10]
+    ],
+    "slots": {
+      "top": {
+        "L1": {"en":"Leather Shoulderpad I","de":"Leder-Schulterpolster I","value":500,"bonus":[17,17,4,2,1,2,1,2]},
+        "L2": {"en":"Leather Shoulderpad II","de":"Leder-Schulterpolster II","value":500,"bonus":[14,12,6,4,3,3,2,2]},
+        "M1": {"en":"Fur Lined Steel Shoulderpad I","de":"Fellgefüttertes Stahl-Schulterpolster I","value":850,"bonus":[23,22,4,2,1,2,1,5]},
+        "M2": {"en":"Fur Lined Steel Shoulderpad II","de":"Fellgefüttertes Stahl-Schulterpolster II","value":850,"bonus":[17,17,6,5,4,3,3,5]},
+        "H1": {"en":"Fur Lined Breastplate I","de":"Fellgefütterte Brustplatte I","value":1200,"bonus":[28,28,4,3,2,3,1,10]},
+        "H2": {"en":"Fur Lined Breastplate II","de":"Fellgefütterte Brustplatte II","value":1200,"bonus":[22,21,6,6,5,4,5,10]}
+      },
+      "mid": {
+        "L1": {"en":"Belt and Leather Bracers I","de":"Gürtel und Leder-Armschienen I","value":200,"bonus":[7,7,0,2,1,1,1,1]},
+        "L2": {"en":"Belt and Leather Bracers II","de":"Gürtel und Leder-Armschienen II","value":200,"bonus":[3,3,1,4,3,3,2,1]},
+        "M1": {"en":"Belt and Steel Bracers I","de":"Gürtel und Stahl-Armschienen I","value":400,"bonus":[10,10,2,2,1,1,1,2]},
+        "M2": {"en":"Belt and Steel Bracers II","de":"Gürtel und Stahl-Armschienen II","value":400,"bonus":[6,5,3,4,3,3,3,2]},
+        "H1": {"en":"Belt and Steel Bracers and Tassets I","de":"Gürtel, Stahl-Armschienen und Hüftschutz I","value":550,"bonus":[12,12,5,2,1,1,1,4]},
+        "H2": {"en":"Belt and Steel Bracers and Tassets II","de":"Gürtel, Stahl-Armschienen und Hüftschutz II","value":550,"bonus":[8,7,5,4,4,3,3,4]}
+      },
+      "bot": {
+        "L1": {"en":"Steel Kneepads I","de":"Stahl-Knieschützer I","value":300,"bonus":[12,12,0,2,1,1,1,2]},
+        "L2": {"en":"Steel Kneepads II","de":"Stahl-Knieschützer II","value":300,"bonus":[8,7,1,4,3,3,3,2]},
+        "M1": {"en":"Steel Greaves I","de":"Stahl-Beinschienen I","value":520,"bonus":[14,14,3,2,1,2,1,3]},
+        "M2": {"en":"Steel Greaves II","de":"Stahl-Beinschienen II","value":520,"bonus":[10,9,3,5,4,3,3,3]},
+        "H1": {"en":"Steel Greaves and Padded Leggings I","de":"Stahl-Beinschienen und Gepolsterte Beinkleider I","value":720,"bonus":[18,18,5,3,2,2,1,6]},
+        "H2": {"en":"Steel Greaves and Padded Leggings II","de":"Stahl-Beinschienen und Gepolsterte Beinkleider II","value":720,"bonus":[12,11,5,6,5,5,5,6]}
+      }
+    }
+  },
+  "novice": {
+    "slug": "item-novice-s-armor",
+    "stats": [
+      ["Edge","Klinge",5],
+      ["Blunt","Wucht",5],
+      ["Point","Stich",0],
+      ["Fire","Feuer",3],
+      ["Ice","Eis",3],
+      ["Wind","Wind",3],
+      ["Energy","Energie",3],
+      ["Super armor","Superrüstung",0]
+    ],
+    "slots": {
+      "top": {
+        "M1": {"en":"Linen Shirt","de":"Leinenhemd","value":280,"bonus":[10,10,0,3,2,2,2,5]},
+        "H1": {"en":"Reinforced Shoulderpads","de":"Verstärkte Schulterpolster","value":860,"bonus":[20,20,10,7,4,4,4,10]}
+      },
+      "mid": {
+        "M1": {"en":"Brotherhood Belt","de":"Gürtel der Bruderschaft","value":140,"bonus":[5,5,0,1,1,1,1,3]}
+      },
+      "bot": {
+        "L1": {"en":"Leg Wrappings","de":"Beinwickel","value":80,"bonus":[3,3,0,1,1,1,1,2]}
+      }
+    }
+  },
+  "templar": {
+    "slug": "item-templar-s-armor",
+    "stats": [
+      ["Edge","Klinge",20],
+      ["Blunt","Wucht",20],
+      ["Point","Stich",0],
+      ["Fire","Feuer",6],
+      ["Ice","Eis",6],
+      ["Wind","Wind",6],
+      ["Energy","Energie",6],
+      ["Super armor","Superrüstung",10]
+    ],
+    "slots": {
+      "top": {
+        "L1": {"en":"Lamellar Tabard","de":"Lamellen-Tabard","value":500,"bonus":[13,13,5,4,2,2,2,2]},
+        "M1": {"en":"Lamellar Tabard and Shoulderpads","de":"Lamellen-Tabard und Schulterpolster","value":850,"bonus":[15,15,8,5,3,3,3,5]},
+        "H1": {"en":"Lamellar Breastplate and Shoulderpads","de":"Lamellen-Brustplatte und Schulterpolster","value":1200,"bonus":[20,20,8,6,3,3,3,10]}
+      },
+      "mid": {
+        "L1": {"en":"Leather Bracers","de":"Leder-Armschienen","value":200,"bonus":[2,2,3,3,2,2,2,1]},
+        "M1": {"en":"Plated Bracers","de":"Plattierte Armschienen","value":400,"bonus":[5,5,5,3,2,2,2,3]},
+        "H1": {"en":"Plated Bracers and Belt","de":"Plattierte Armschienen und Gürtel","value":550,"bonus":[7,7,7,3,2,2,2,5]}
+      },
+      "bot": {
+        "L1": {"en":"Steel Greaves","de":"Stahl-Beinschienen","value":300,"bonus":[10,10,2,2,1,1,1,2]},
+        "H1": {"en":"Steel Greaves and Kneepads","de":"Stahl-Beinschienen und Knieschützer","value":720,"bonus":[13,13,5,6,3,3,3,5]}
+      }
+    }
+  }
+}

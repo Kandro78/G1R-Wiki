@@ -1,0 +1,45 @@
+[hidden]{display:none!important}
+a,summary{color:#ebc073}
+a:hover,summary:hover{color:white}
+header a{font-size:1rem;font-weight:400;text-decoration:none}
+#brand{color:#eee4d8;font:inherit}
+#planner{border-left:1px solid #736146;padding-left:1.2rem}
+#lang{margin-left:auto}
+.turntable{position:relative;overflow:hidden;height:clamp(470px,81vh,1400px);flex:1;background:radial-gradient(ellipse at 40% 32%,#4a4b49,#303435 52%,#191d21 96%);border:1px solid #51493c;container-type:size}
+#portrait{display:block;width:100%;height:100%;object-fit:contain;touch-action:pan-y;cursor:grab;outline-offset:-3px}
+#portrait:active{cursor:grabbing}
+@supports (width:1cqh){
+  #portrait{--side:26.5cqh;mask-image:linear-gradient(to right,transparent calc(50% - var(--side)),black calc(50% - var(--side) * .8),black calc(50% + var(--side) * .8),transparent calc(50% + var(--side)))}
+  #portrait.zoomed{--side:46.375cqh}
+}
+#portrait.zoomed{height:175%;object-position:center top;touch-action:none;transform:translateY(var(--pan,0px))}
+.rotation,#zoom{position:absolute;bottom:.85rem;display:flex}
+.rotation{left:.85rem}
+#prev,#next{font:1.35rem system-ui;padding:.25rem .65rem}
+#zoom{right:.85rem;align-items:center}
+.picker{display:block;color:#dcb673;margin:1.35rem 0 0}
+#hint2,.connect p,#custom,.connect ul{margin:.65rem 0;font-size:1rem}
+#hint2,.connect ul{color:#c7bbaa}
+.connect{border-top:1px solid #51493c;margin-top:1.5rem;padding-top:1.3rem}
+.connect h2{font-size:1.35rem;margin:0}
+.connect button{width:100%;margin-top:.6rem}
+#folder,#folder[hidden]+#manual{background:#332b20;border:1px solid #ac8b54;color:#f6d29a}
+#folder:hover,#folder[hidden]+#manual:hover{background:#493b28;color:white}
+#folder:not([hidden])+#manual{background:none;border:none;text-decoration:underline;margin-top:0;font-size:1rem}
+.connect summary{margin-top:.75rem;cursor:pointer}
+.connect .fine{font-size:.92rem;margin-top:1.1rem}
+.connect button:disabled,.connect #folder:disabled{opacity:.55;cursor:wait}
+#loading{color:#ebc073}
+#interactive.starting{position:absolute;visibility:hidden;width:inherit;top:0;pointer-events:none}
+@media(max-width:780px){
+  header{gap:.8rem}#planner{padding-left:.8rem}
+  .turntable{flex:none;height:clamp(320px,50svh,650px)}
+  #portrait:not(.zoomed){height:calc(100% - 51px);--side:calc(26.5cqh - 13.515px)}
+  .picker{margin-top:.6rem}
+  .connect{margin-top:1rem;padding-top:1rem}
+  .rotation,#zoom{bottom:.45rem}
+  .rotation{left:.45rem}#zoom{right:.45rem}
+  header a{font-size:.95rem}
+  .rotation button,#zoom{font-size:.92rem;padding:.25rem .5rem}
+}
+@media(max-width:360px){#brand{font-size:.94rem}#planner{padding-left:.6rem}header{gap:.6rem}}

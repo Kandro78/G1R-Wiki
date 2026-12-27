@@ -1,0 +1,17 @@
+#weapons{border:0;border-top:1px solid #5b503e;padding:0;margin:1rem 0;min-width:0;font-size:.925rem;line-height:1.35}
+#weapons legend{padding:0 .6rem 0 0;font-size:1rem;color:#dcb673}
+#weapons label{display:grid;grid-template-columns:5rem minmax(0,1fr);align-items:center;gap:.45rem;margin-top:.5rem;color:#c7b18b}
+#weapons select{margin:0;min-width:0;padding:.35rem;text-overflow:ellipsis}
+#in-hand:not([hidden]){display:flex;flex-wrap:wrap;gap:0 .85rem;align-items:center;margin-top:.25rem;color:#c7b18b}
+#weapons #in-hand label{display:flex;gap:.32rem;margin:0;min-height:2rem;color:#eee4d8;cursor:pointer}
+#in-hand input{margin:0;accent-color:#ebc073;cursor:pointer}
+#empty-hand{margin-top:.55rem;color:#c7bbaa}
+#weapons a{display:inline-block;margin-top:.7rem;color:#ebc073}
+#weapons a:hover{color:white}
+#weapons [role=status]:not(:empty){margin-top:.5rem;color:#c7bbaa}
+@media(max-width:780px){
+  #weapons select{min-height:2.6rem;font-size:1rem}
+}
+@media(max-width:375px){
+  #weapons label{grid-template-columns:minmax(0,1fr);gap:.1rem}
+}

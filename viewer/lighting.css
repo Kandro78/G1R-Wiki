@@ -1,0 +1,41 @@
+.stage{--panel:64px;--dock:0px;--sky:#48433b;--outer:#171719;--edge:#2b2926}
+.stage[data-light="daylight"]{--sky:#6a655b;--edge:#383b3c;--outer:#1c2024}
+.stage[data-light="overcast"]{--sky:#656e74;--edge:#3a424a;--outer:#1c2026}
+.stage[data-light="torchlight"]{--sky:#5e3820;--edge:#2e201b;--outer:#13131a}
+.stage[data-light]{background:radial-gradient(ellipse at 42% 34%,var(--sky),var(--edge) 55%,var(--outer) 94%)}
+.stage[data-light="torchlight"]{background:radial-gradient(ellipse at var(--light-x,12%) 41%,var(--sky),var(--edge) 45%,transparent 80%),radial-gradient(ellipse at calc(100% - var(--light-x,12%)) 30%,#272939,var(--outer) 80%)}
+.stage:not(:fullscreen){height:clamp(510px,85vh,1500px)}
+.stage canvas{height:calc(100% - var(--panel) - var(--dock))}
+.stage::before{bottom:calc(var(--panel) + var(--dock));opacity:.58}
+.stage #full,.stage .bar{bottom:calc(var(--panel) + .75rem)}
+#lighting{display:grid;align-items:center;grid-template-columns:minmax(115px,1fr) 1fr 1fr auto;gap:1.2rem;position:absolute;inset:auto 0 0;height:var(--panel);padding:0 .9rem;background:#18191c;border-top:1px solid #554b3b}
+#lighting label{display:grid;align-items:center;color:#c7b18b;font-size:.925rem;line-height:1.2}
+#lighting label,#lighting input{width:100%;min-width:0}
+#lighting input{height:21px;margin:0;cursor:pointer;accent-color:#deb572}
+#lighting select{font-size:1rem;margin:0;padding:.4rem;min-width:0}
+#reset-light{border:0;background:none;font-size:1.55rem;padding:.1rem;min-width:32px;line-height:1}
+#lighting-status:not(:empty){position:absolute;top:.7rem;left:.7rem;background:#101014de;padding:.35rem .65rem;font-size:.94rem;color:#efe1ca}
+@media(max-width:920px){
+  .stage{--dock:48px}
+  .stage #full{bottom:calc(var(--panel) + 2px)}
+  .stage .bar{height:var(--dock);bottom:var(--panel);border-top:0}
+  #lighting{gap:.65rem;padding:0 .5rem}
+}
+@media(max-width:780px){
+  .stage:not(:fullscreen){height:clamp(305px,54svh,575px)}
+}
+@media(max-width:780px) and (min-height:580px){
+  html{scroll-padding-top:calc(54svh + 8px)}
+}
+@media(max-width:450px){
+  .stage{--panel:56px}
+  #lighting{grid-template-columns:104px 1fr 1fr 26px;gap:.45rem}
+  #lighting label{font-size:.8rem}
+  #lighting select{padding:.35rem .2rem;font-size:.92rem}
+  #reset-light{min-width:26px}
+}
+@media(max-width:355px){
+  #lighting{grid-template-columns:97px 1fr 1fr 23px;gap:.35rem;padding:0 .3rem}
+  #lighting label{font-size:.76rem}
+  #reset-light{min-width:23px}
+}

@@ -1,0 +1,16 @@
+#guard-parts{border:0;border-top:1px solid #5b503e;padding:0;margin:1rem 0;min-width:0;font-size:.925rem;line-height:1.35}
+#guard-parts legend{padding:0 .6rem 0 0;font-size:1rem;color:#dcb673}
+#guard-parts label{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:.6rem;align-items:center;margin-top:.5rem;color:#c7b18b}
+#guard-parts img{grid-row:span 2;object-fit:contain}
+#guard-parts img:not([src]){visibility:hidden}
+#guard-parts select{margin-top:.1rem;min-width:0;padding:.3rem;text-overflow:ellipsis}
+#fixed-stats summary{cursor:pointer;color:#ebc073}
+:is(#guard-parts,#fixed-stats) dl{display:grid;grid-template-columns:1fr 1fr;gap:.15rem .9rem;margin:.75rem 0;font-variant-numeric:tabular-nums}
+:is(#guard-parts,#fixed-stats) dl div{display:flex;justify-content:space-between;gap:.28rem}
+:is(#guard-parts,#fixed-stats) dd{margin:0}
+#guard-parts .improved,#guard-parts a{color:#ebc073}
+#guard-parts a:hover{color:white}
+#guard-parts p{margin:.5rem 0 0;color:#b9ae9f}
+#guard-parts>div{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap}
+#guard-parts button{border:0;background:none;color:#c7b18b;font-size:.88rem;text-decoration:underline;padding:0;min-height:1.75rem}
+#guard-parts button:hover{color:white}

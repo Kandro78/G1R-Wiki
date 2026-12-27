@@ -1,0 +1,138 @@
+/* Compact links between the catalog, shopping notes and character tools. */
+.journey-links,.journey-row,.outfit-links,.wardrobe-actions {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.45rem 1.15rem;
+}
+.journey-row[hidden],.equipment-tools [hidden] { display:none !important }
+#art .journey-editor summary { overflow-wrap:anywhere; cursor:pointer }
+.journey-name { overflow-wrap:anywhere; font-size:.9em }
+.journey-row { margin:.6em 0; gap:.5em }
+.journey-row > * { min-width:0; max-width:100% }
+.journey-links { grid-column:1/-1; margin:.1rem 0 .4rem; font-size:.94em }
+.journey-links a { padding-block:.2rem }
+.outfit-tools { display:flex; flex-wrap:wrap; gap:.3rem 1.25rem; align-items:center; margin:1em 0 }
+.item-sheet .outfit-tools .item-actions { margin:0 }
+.outfit-links { margin-block:.25em }
+.equipment-tools { margin:.55rem 0 1.3rem; clear:both; border-bottom:1px solid var(--border) }
+#art .equipment-view {
+  padding:0; margin:0; border:0; border-top:1px solid var(--border); scroll-margin-top:6rem;
+}
+#art .equipment-view summary {
+  font:600 1.29rem/1.3 var(--display); padding:.59rem .15rem; cursor:pointer;
+  color:var(--gold-ink); list-style:revert;
+}
+#art .equipment-view[open] summary { color:var(--fg) }
+.equipment-tools .tool-hint,.equipment-tools small { color:var(--muted); font-size:.87em }
+.equipment-tools small { display:block }
+.equipment-fields,.wardrobe-picks { display:grid; gap:.65rem .85rem; margin:.6rem 0 }
+.equipment-fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)) }
+.equipment-view label { font-size:.92em; min-width:0; color:var(--muted) }
+#art :is(.equipment-view,.journey-row) :is(input,select,button) {
+  box-sizing:border-box; font:inherit; font-size:.97em; color:var(--fg); background:var(--panel);
+  border:1px solid var(--border); border-radius:1px; min-height:2.55rem; padding:.4em .6em;
+}
+#art .equipment-view :is(input,select) { display:block; margin-top:.22rem; width:100%; min-width:0; max-width:100% }
+#art :is(.equipment-view,.journey-row) button { cursor:pointer; color:var(--link) }
+#art :is(.equipment-view,.journey-row) button:disabled { cursor:default; opacity:.65 }
+#art :is(.equipment-view,.journey-row) button:hover:not(:disabled) { border-color:var(--gold-ink) }
+#art .upgrade-count { margin:.95rem 0 .45rem; color:var(--muted); font-size:.9em }
+.upgrade-row {
+  display:grid; grid-template-columns:3rem minmax(0,1.65fr) minmax(0,1fr) max-content;
+  gap:.25rem .85rem; border-top:1px solid var(--border); align-items:center; padding:.65rem 0;
+  overflow-wrap:anywhere;
+}
+.upgrade-row strong { margin-left:.25em; font-weight:normal; color:var(--gold-ink) }
+.upgrade-row .gear-icon { display:block; width:100%; aspect-ratio:1; object-fit:contain; background:#231e19; border:1px solid var(--border) }
+.wardrobe-grid {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(15rem,38%);
+  gap:1rem 1.65rem; align-items:start; margin:.4rem 0 1.3rem;
+}
+.wardrobe-picks { grid-area:1 / 1 }
+#art .armor-preview { grid-area:1 / 2 / span 2; width:100%; max-width:16rem; margin:.3rem auto 0 }
+#art .armor-preview img { width:100%; aspect-ratio:53/100; display:block; object-fit:contain; cursor:zoom-in; border:1px solid var(--border); box-sizing:border-box }
+.armor-preview figcaption { margin-top:.5rem; font-size:.94em; line-height:1.4 }
+.armor-preview small { margin-top:.16rem }
+.armor-lens { overflow:hidden; position:relative; aspect-ratio:53/100; background:var(--panel) }
+#art .armor-lens img { margin:0; cursor:grab; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-drag:none }
+#art .armor-lens img:active { cursor:grabbing }
+.armor-lens img:focus-visible { outline:2px solid var(--gold); outline-offset:-3px }
+.armor-lens.loading img { opacity:0 }
+#art .armor-lens.magnified img {
+  position:absolute; width:200%; height:200%; max-width:none; left:-50%; top:-34%;
+}
+.armor-lens.magnified:focus-within { outline:2px solid var(--gold); outline-offset:-2px }
+
+.lb-in:has(> #lbimg[src*="/viewer/looks/"]) {
+  grid-template-rows:minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr);
+}
+#lbimg[src*="/viewer/looks/"] {
+  height:100%; min-height:0; max-height:100%; max-width:100%; object-fit:contain;
+}
+#lbimg[src*="/viewer/looks/"] + .lb-bar button:disabled { display:none }
+.wardrobe-grid .gear-position .inspect-model {
+  grid-column:2; justify-self:start; margin:0; font-weight:600;
+}
+.gear-position:has(.inspect-model:not([hidden])) { row-gap:.25rem }
+.armor-orbit { display:grid; grid-template-columns:1fr 1.4fr 1fr 1fr; gap:.3rem; margin:.4rem 0 0 }
+#art .equipment-view .armor-orbit button { min-width:0; padding:.2rem; font-variant-numeric:tabular-nums }
+#art .equipment-view .armor-orbit button[aria-pressed=true] { border-color:var(--gold-ink); color:var(--gold-ink) }
+.armor-orbit+small { margin:.4rem 0 .45rem }
+.wardrobe-grid:has(.armor-preview:not([hidden])) > :last-child { grid-column:1 }
+.wardrobe-grid h3 { margin-top:0 }
+.wardrobe-grid .inspect-model { display:inline-block; margin-bottom:.8rem }
+.armor-parts .inspect-model { justify-self:start; margin-bottom:0 }
+.gear-position { display:grid; grid-template-columns:3.45rem minmax(0,1fr); align-items:end; gap:.9rem }
+.gear-position:has(.try-armor-upgrades:not([hidden])) { row-gap:.15rem }
+.gear-position:has(.try-armor-upgrades:not([hidden])) ~ .gear-position { align-self:start }
+#art .equipment-view button.try-armor-upgrades {
+  grid-column:2; justify-self:start; text-align:left; font-size:.87em;
+  padding:.15rem 0; min-height:1.75rem; background:none; border:0; text-decoration:underline;
+}
+.gear-art { display:grid; aspect-ratio:1; border:1px solid var(--border); background:var(--panel); place-items:center }
+.gear-art:empty::before { content:""; width:30%; border-top:1px solid var(--border) }
+.gear-art:has(img) { background:#231e19 }
+#art .gear-art a { display:block; width:100% }
+#art .gear-art img { display:block; width:100%; height:auto; aspect-ratio:1; object-fit:contain; margin:0; border:0 }
+.wardrobe-picks { grid-template-columns:minmax(0,1fr); margin-top:0 }
+.wardrobe-picks:has(.armor-parts:not([hidden])) > :first-child,
+.armor-parts { grid-column:1/-1 }
+.armor-parts {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:.4rem;
+  min-width:0; margin:0; padding:.45rem 0 .7rem;
+  border:0; border-block:1px solid var(--border);
+}
+.armor-parts legend { padding:0 .6rem 0 0; color:var(--fg); font-weight:600 }
+.armor-parts label { display:grid; grid-template-columns:6.25em minmax(0,1fr); align-items:center; gap:.3em }
+#art .armor-parts select { margin:0; text-overflow:ellipsis }
+.armor-gains { line-height:1.55; margin-top:.15rem }
+.wardrobe-stats { font-size:.92em; line-height:1.55; margin:1.15rem 0 }
+.wardrobe-stats > div { padding:.34em 0; border-top:1px solid var(--border) }
+.wardrobe-actions { gap:.45em }
+.wardrobe-grid output { display:block; color:var(--muted); margin-top:.25em; font-size:.92em }
+@media(min-width:1200px) {
+  .wardrobe-grid:has(.armor-preview:not([hidden])) .wardrobe-picks { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:980px) {
+  .wardrobe-grid { gap:1rem }
+  .wardrobe-picks { grid-template-columns:minmax(0,1fr) }
+}
+@media(max-width:700px) {
+  .equipment-view { scroll-margin-top:8rem }
+  .wardrobe-grid { grid-template-columns:minmax(0,1fr); gap:.7rem }
+  .wardrobe-picks { display:contents }
+  .armor-parts label { display:block }
+  #art .armor-parts select { margin-top:.2rem }
+  .wardrobe-picks > :first-child { grid-row:1 }
+  #art .armor-preview { grid-area:2 / 1; display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:.9rem; align-items:center; max-width:24rem; margin:0 }
+  #art .armor-preview.has-views { display:block; margin-inline:auto; max-width:15rem }
+  #art .armor-preview[hidden] { display:none }
+  .wardrobe-grid h3 { margin:.6em 0 }
+  .equipment-fields { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .equipment-fields label:has(#gear-current) { grid-row:1;grid-column:1/-1 }
+  .upgrade-row { grid-template-columns:2.5rem minmax(0,1fr) auto; gap:.5em .7em }
+  .upgrade-row > div:nth-child(2) { grid-column:2/-1 }
+  .gear-origin { grid-column:2 }
+  .journey-row > :is(input,select) { flex:1 1 11rem }
+}
+@media print {
+ .journey-editor,.journey-links,.outfit-links,.wardrobe-actions { display:none !important }
+}

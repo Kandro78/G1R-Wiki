@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Nameless Hero | G1R Wiki</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="parts.css">
+<link rel="stylesheet" href="weapons.css">
+<link rel="stylesheet" href="lighting.css"><link rel="stylesheet" href="web.css"><script defer src="lighting.js"></script>
+<script defer src="weapons.js"></script><script defer src="weapon-render.js"></script>
+<script defer src="parts.js"></script><script defer src="view.js"></script><script defer src="browser.js"></script></head>
+<body><main>
+<header>
+  <a id="brand" href="../">G1R WIKI</a>
+  <a id="planner" href="../items/#wardrobe">Equipment planner</a>
+  <a id="lang" href="?lang=de" hreflang="de">DE</a>
+</header>
+<section id="gallery">
+  <div class="turntable">
+    <img id="portrait" draggable="false" alt="" tabindex="0" aria-describedby="hint2">
+    <div class="rotation">
+      <button id="prev" aria-label="Rotate left">↶</button><button id="center">Front</button><button id="next" aria-label="Rotate right">↷</button>
+    </div>
+    <button id="zoom">Zoom in</button>
+  </div>
+  <aside>
+    <h1 id="title">Armor viewer</h1>
+    <label class="picker"><span id="choose2">Outfit</span><select id="base"><optgroup data-source="custom-outfits">
+<option value="guard" data-slug="item-warder-s-armor" data-de="Garderüstung">Warder&#x27;s Armor</option>
+<option value="shadow" data-slug="item-shadow-s-dress" data-de="Schattenkluft">Shadow&#x27;s Dress</option>
+<option value="bandit" data-slug="item-bandit-s-dress" data-de="Mittlere Banditenkleidung">Bandit&#x27;s Dress</option>
+<option value="mercenary" data-slug="item-mercenary-s-armor" data-de="Söldnerrüstung">Mercenary&#x27;s Armor</option>
+<option value="novice" data-slug="item-novice-s-armor" data-de="Novizenrüstung">Novice&#x27;s Armor</option>
+<option value="templar" data-slug="item-templar-s-armor" data-de="Templerrüstung">Templar&#x27;s Armor</option>
+</optgroup>
+<optgroup data-source="clothes">
+<option value="draw" data-slug="item-inmate-clothes" data-de="Sträflingskleidung (Kapitel 1)">Inmate Clothes (Chapter 1)</option>
+<option value="digger-light" data-slug="item-digger-s-light-trousers" data-de="Leichte Buddlerhose">Digger&#x27;s Light Trousers</option>
+<option value="digger" data-slug="item-digger-s-trousers" data-de="Schürferhose">Digger&#x27;s Trousers</option>
+<option value="digger-dress" data-slug="item-digger-s-dress" data-de="Schürferkleid">Digger&#x27;s Dress</option>
+</optgroup>
+<optgroup data-source="robes">
+<option value="fire" data-slug="item-fire-robe" data-de="Feuermagierrobe">Fire Robe</option>
+<option value="high-fire" data-slug="item-high-robe-of-fire" data-de="Große Feuerrobe">High Robe of Fire</option>
+<option value="water" data-slug="item-water-robe" data-de="Wasserrobe">Water Robe</option>
+<option value="high-water" data-slug="item-high-robe-of-water" data-de="Hohe Wasserrobe">High Robe of Water</option>
+<option value="guru" data-slug="item-guru-s-robe" data-de="Gururobe">Guru&#x27;s Robe</option>
+<option value="high-guru" data-slug="item-high-robe-of-the-gurus" data-de="Hohe Gururobe">High Robe of the Gurus</option>
+<option value="dark-arts" data-slug="item-robe-of-the-dark-arts" data-de="Robe der Dunklen Künste">Robe of the Dark Arts</option>
+<option value="judge" data-slug="item-judge-s-robe" data-de="Richterrobe">Judge&#x27;s Robe</option>
+</optgroup>
+<optgroup data-source="barons">
+<option value="state" data-slug="item-robe-of-state" data-de="Prunkgewand">Robe of State</option>
+<option value="baron" data-slug="item-heavy-ore-baron-armor" data-de="Schwere Erzbaronrüstung">Heavy Ore Baron Armor</option>
+<option value="gomez" data-slug="item-gomez-armor" data-de="Gomez&#x27; Rüstung">Gomez&#x27; Armor</option>
+</optgroup>
+<optgroup data-source="armor">
+<option value="crawler" data-slug="item-crawler-plate-armor" data-de="Crawler-Plattenrüstung">Crawler Plate Armor</option>
+<option value="ore" data-slug="item-ancient-ore-armor" data-de="Antike Erzrüstung">Ancient Ore Armor</option>
+<option value="improved-ore" data-slug="item-improved-ore-armor" data-de="Verbesserte Erzrüstung">Improved Ore Armor</option>
+<option value="royal" data-slug="item-royal-guard-armor" data-de="Königliche Garderüstung">Royal Guard Armor</option>
+<option value="alkimia" data-slug="item-alkimia-armor" data-de="Alkimia Armor">Alkimia Armor</option>
+</optgroup></select></label>
+    <p id="hint2">Drag to rotate, or use the arrow keys.</p>
+    <p id="custom" hidden>These views show the base outfit. Open 3D to see your equipment.</p>
+    <div class="connect">
+      <h2 id="heading">Interactive 3D</h2>
+      <p id="benefit">Try weapons, stances and armor upgrades using your copy of Gothic 1 Remake.</p>
+      <button type="button" id="folder" hidden>Choose game folder</button>
+      <button type="button" id="manual">Select the three game files</button>
+      <input id="files" type="file" accept=".pak,.utoc,.ucas" multiple hidden>
+      <p id="loading" role="status" hidden></p>
+      <details id="help"><summary id="where">Where are the files?</summary>
+        <p id="steam">In Steam, right-click Gothic 1 Remake and choose Manage &gt; Browse local files.</p>
+        <p><span id="open">Open</span> <strong>G1R / Content / Paks</strong>. <span id="names">Select these three files together.</span></p>
+        <ul><li>G1R-Windows.pak</li><li>G1R-Windows.utoc</li><li>G1R-Windows.ucas</li></ul>
+      </details>
+      <p class="fine" id="privacy">The viewer reads these files on your device. Nothing from your installation is uploaded.</p>
+    </div>
+  </aside>
+</section>
+<section id="interactive" hidden>
+<span id="mode" hidden></span>
+<div class="stage">
+  <canvas tabindex="0" aria-label="Nameless Hero, 3D model" aria-describedby="hint"></canvas>
+  <div id="state" role="status">Reading the installed game files…</div>
+  <button id="full" hidden>Full screen</button>
+  <div class="bar"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset</button></div>
+</div>
+<aside><h1>Nameless Hero</h1>
+<label id="look"><span id="choose">Outfit</span><select id="outfit" disabled>
+  <optgroup id="custom-outfits" label="Armor with upgrades">
+    <option value="guard">Warder's Armor</option>
+    <option value="shadow">Shadow's Dress</option>
+    <option value="bandit">Bandit's Dress</option>
+    <option value="mercenary">Mercenary's Armor</option>
+    <option value="novice">Novice's Armor</option>
+    <option value="templar">Templar's Armor</option>
+  </optgroup>
+  <optgroup id="clothes" label="Clothes"></optgroup>
+  <optgroup id="robes" label="Robes"></optgroup>
+  <optgroup id="barons" label="Ore barons"></optgroup>
+  <optgroup id="armor" label="Other armor"></optgroup>
+  <optgroup id="fixed-outfits" label="Presets">
+    <option value="medium">Medium guard armor (preset)</option>
+  </optgroup>
+</select></label>
+<div id="upgrade-tip" hidden>
+  <span id="fixed-info">This outfit has no individual upgrades.</span>
+  <span id="same-royal" hidden>Alkimia Armor uses the Royal Guard model.</span>
+  <details id="fixed-stats" hidden>
+    <summary>Protection and bonuses</summary>
+    <dl></dl>
+  </details>
+  <button type="button" id="try-upgrades">Customize Warder's Armor</button>
+</div>
+<label id="pose"><span id="pose-label">Stance</span><select id="stance" disabled>
+  <option value="relaxed">Relaxed</option><option value="hips">Hands on hips</option>
+  <option value="ready">Weapon ready</option>
+  <option value="folded">Arms folded</option><option value="guard">Fighting stance</option>
+  <option value="reference">Reference pose</option>
+</select></label>
+<p id="hint">Drag to rotate. Scroll to zoom. Hold Shift while dragging to move up or down.</p>
+<div class="choices"><button id="front">Front</button><button id="back">Back</button><button id="face">Face</button></div>
+<p class="fine" id="note">This preview reads the original mesh and textures from your copy of Gothic 1 Remake. Lighting and materials are approximated in the browser.</p>
+</aside>
+</section>
+</main></body></html>
