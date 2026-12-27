@@ -4,8 +4,14 @@ const $=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>Array.from(r.quer
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const de=document.documentElement.lang==='de',prefix=de?'de/':'',route=s=>prefix+(by[s]?.route||'')
 const tools=[
+ [de?'Durchgänge':'Playthroughs','profiles progress camps profile durchgang spielstände profil','#journeys'],
+ [de?'Ausrüstungsplaner':'Equipment planner','equipment planner dressing room wardrobe armor outfit loadout rüstung anprobieren ausrüstung','items/#wardrobe'],
+ [de?'Bessere Ausrüstung':'Find upgrades','gear upgrade weapon armor better sword stärkere waffen bessere rüstung','items/#upgrades'],
+ [de?'Einkaufsliste':'Shopping list','shopping supply list material quest einkaufsliste bedarf','crafting/#shopping'],
+ [de?'Vor dem Kapitelwechsel':'Before leaving a chapter','chapter checklist missable before leaving kapitelwechsel verpassbar','quests/#chapter-checks'],
+ [de?'Questkarte':'Quest map','quest objectives active incomplete map aktive ziele questkarte','map.html?objectives=1'],
  ['Character build planner','build planner character builds skill points lp charakterplaner skillung','#build'],
- ['Permanent bonuses','permanent bonuses bonus stat potions tränke permanente boni','#bonus'],
+ ['Permanent bonuses','permanent bonuses bonus stat potions tränke attributstränke permanente boni','#bonus'],
  ['Quest tracker','quest tracker checklist fortschritt','#tracker'],
  ['Achievements','achievement achievements trophies erfolge errungenschaften','#achievements'],
  ['Interactive map','map karte weltkarte interactive map','map.html'],
@@ -39,7 +45,7 @@ function init(q){
  })
 }
 function rank(raw,hits,category){
- const v=raw.toLowerCase(),matches=category?[]:tools.filter(([label,keys])=>v.length>=2&&(label.toLowerCase().includes(v)||keys.includes(v))).map(([label,_,target])=>({slug:'main',label,sub:'Player tools',target:(target==='map.html'?'':prefix)+target}))
+ const v=raw.toLowerCase(),matches=category?[]:tools.filter(([label,keys])=>v.length>=2&&((' '+label.toLowerCase()+' '+keys).includes(' '+v))).map(([label,_,target])=>({slug:'main',label,sub:'Player tools',target:target.startsWith('map.html')?target+(de?(target.includes('?')?'&':'?')+'lang=de':''):prefix+target}))
  if(/lockpicking|schlösser knacken/.test(v)&&!category)matches.push({slug:'teachers',label:'Lockpicking lessons',sub:'Skills',target:route('teachers')+'?skill=lockpicking'},{slug:'main',label:'Lockpicking teachers on map',sub:'Map',target:'map.html?pin=fingers&pin=wedge'})
  const score=h=>{
    const p=by[h.slug],terms=[p.title,p.de].filter(Boolean).map(x=>x.toLowerCase())
@@ -56,8 +62,14 @@ function rank(raw,hits,category){
  return grouped.slice(0,15)
 }
 function results(r,hits,raw){
+ const progress=window.ItemPage?.get()
+ const status=h=>window.RunStore?.status(by[h.slug],progress)||''
  const target=h=>h.target||route(h.slug)+(h.go?'#'+h.go:'')
- all('a[data-hit]',r).forEach((a,i)=>a.href=target(hits[i]))
+ all('a[data-hit]',r).forEach((a,i)=>{
+   a.href=target(hits[i])
+   const label=status(hits[i])
+   if(label)a.querySelector('small')?.append(' · '+label)
+ })
  r.insertAdjacentHTML('beforeend',`<li><a href="${route('search')}?q=${encodeURIComponent(raw)}">View all results</a></li>`)
  const panel=$('#grouped')
  if(full&&panel){
@@ -67,7 +79,7 @@ function results(r,hits,raw){
    if(!groups.has(group))groups.set(group,[])
    groups.get(group).push(h)
   }
-  panel.innerHTML=`<h2>${esc(raw)}</h2>`+($('.answer',r)?.innerHTML||'')+([...groups].map(([label,rows])=>`<h3>${esc(label)}</h3>${rows.map(h=>`<div><a href="${esc(target(h))}">${esc(h.label)}</a> · ${esc(h.sub)}</div>`).join('')}`).join('')||'No results')
+  panel.innerHTML=`<h2>${esc(raw)}</h2>`+($('.answer',r)?.innerHTML||'')+([...groups].map(([label,rows])=>`<h3>${esc(label)}</h3>${rows.map(h=>`<div><a href="${esc(target(h))}">${esc(h.label)}</a> · ${esc([h.sub,status(h)].filter(Boolean).join(' · '))}</div>`).join('')}`).join('')||'No results')
   r.hidden=true
  }
 }
@@ -75,10 +87,12 @@ function planner(root,skills,read,store,calc){
  const build=$('#build',root), boxes=all('[data-save]',build)
  const list=W.pages.filter(p=>p.parent==='items'), attrs=['Strength','Dexterity','Magic Circle']
  const attr=(name,i)=>`<label>${name} <input data-base="${i}" min="0" max="${i===2?6:100}" type="number" value="${read('base'+i,0)}"></label>`
- $('summary',build).insertAdjacentHTML('afterend',`<div class="bar"><input id="profile" placeholder="Build name" maxlength="60" aria-label="Build name"><button id="savebuild">Save build</button><select id="profiles" aria-label="Saved builds"></select><button id="loadbuild">Load</button><button id="sharebuild">Copy build link</button><button id="exportbuild">Export</button><label>Import <input id="importbuild" type="file" accept=".json"></label><output id="message"></output></div>
- <h3>Current attributes</h3><div class="bar">${attrs.map(attr).join('')}<label>Max mana <input type="number" data-base="3" min="0" max="100" value="${read('base3',0)}"></label>
+ $('.tool-hint',build).insertAdjacentHTML('afterend',` <h3>Current attributes</h3><div class="bar">${attrs.map(attr).join('')}<label>Max mana <input type="number" data-base="3" min="0" max="100" value="${read('base3',0)}"></label>
  <select id="guild" aria-label="Faction"><option>No faction</option><option>Old Camp</option><option>New Camp</option><option>Swamp Camp</option></select></div>`)
- $('#budget').insertAdjacentHTML('afterend','<section id="options"></section><details><summary>Equipment and total protection</summary><div id="gear" class="bar"></div><output id="protection"></output></details><h3>Lessons</h3>')
+ $('#budget').insertAdjacentHTML('afterend','<h3>'+(de?'Welche Waffen kann ich benutzen?':'Which weapons can I use?')+'</h3><section id="options"></section><details><summary>Equipment and total protection</summary><div id="gear" class="bar"></div><output id="protection"></output></details><h3 id="lessons-title">Lessons</h3>')
+ const note=de?'Wähle auch die früheren Stufen der Talente aus. Der Planer zählt die Kosten aller markierten Stufen zusammen.':'Include earlier skill ranks too. The planner adds up the cost of every rank you tick.'
+ $('#gear',build).closest('details').insertAdjacentHTML('afterend','<h3>'+(de?'Charakterplan speichern oder laden':'Save or load a character plan')+'</h3><p>'+(de?'Hier kannst du deinen Plan als JSON-Datei speichern oder laden. Für einen Spielstand aus dem Spiel wähle Spielstand einlesen.':'Export saves your plan as a JSON file. Import opens a plan you exported. To check a game save, use Read a save.')+'</p><div class="bar"><input id="profile" placeholder="Build name" maxlength="60" aria-label="Build name"><button id="savebuild">Save build</button><select id="profiles" aria-label="Saved builds"></select><button id="loadbuild">Load</button><button id="sharebuild">Copy build link</button><button id="exportbuild">Export</button><label>Import <input id="importbuild" type="file" accept=".json"></label><output id="message"></output></div>')
+ $('#lessons-title',build).insertAdjacentHTML('afterend','<p>'+note+'</p>')
  const guild=$('#guild');guild.selectedIndex=read('guild',0)
  const slots=['Armor','Rings and amulets','Rings and amulets','Rings and amulets']
  $('#gear').innerHTML=slots.map((cat,i)=>`<select aria-label="${['Armor','Ring one','Ring two','Amulet'][i]}" data-slot="${i}"><option value="">${['Armor','Ring one','Ring two','Amulet'][i]}</option>${list.filter(p=>p.info.Category===cat&&(!i||(p.slot===(i===3?'Item_Amulet':'Item_Ring')))).map(p=>`<option value="${p.slug}">${esc(p.title)}</option>`).join('')}</select>`).join('')
@@ -122,7 +136,7 @@ function planner(root,skills,read,store,calc){
   $('#options').innerHTML=`<details><summary>Usable now by attribute</summary>${links(weapons.filter(p=>gap(p,false)<=0))}</details>
   <details><summary>Within the planned build</summary>${links(weapons.filter(p=>gap(p,true)<=0))}</details>
   <details><summary>Within one more level</summary>${links(weapons.filter(p=>gap(p,true)>0&&gap(p,true)<=lp+10&&+p.info.Requires.match(/\d+/)[0]<=100))}</details>
-  <p>${lp<0?'Earliest level for this budget: '+Math.ceil(lv-lp/10):'Unspent LP next level: '+(lp+10)} · <a href="${prefix}#bonus">Permanent bonuses</a></p>`
+  <p>${lp<0?(de?'Genug LP ab Stufe ':'Enough LP at level ')+Math.ceil(lv-lp/10):(lp+10)+(de?' LP auf der nächsten Stufe übrig':' LP left at the next level')} · <a href="${prefix}#bonus">Permanent bonuses</a></p>`
   all('.lesson',build).forEach(el=>{
     const restrictions=el.textContent.split(' / ')
     const allowed={'Old Camp':/Old Camp|Guards|Fire Mages|Shadows/,'New Camp':/New Camp|Mercenar|Water Mages|Bandits/,'Swamp Camp':/Swamp Camp|Templars|Novices/}
@@ -183,7 +197,12 @@ function decorate(p,art,chapter){
   $('.shortcuts').insertAdjacentHTML('beforeend',`<a href="${route('guides')}">Player guides</a><a href="${prefix}#save">Read a save</a>`)
   $('#tools').insertAdjacentHTML('beforeend','<details id="save"><summary>Read a save</summary><section id="savebox"></section></details>')
   window.SaveReader?.mount($('#savebox'),W)
-  all('#achievements label').forEach(l=>{const key=$('input',l).dataset.save;l.append(' · '+W.goals[key])})
+  all('#achievements label').forEach(l=>{
+    const goal=document.createElement('span')
+    goal.setAttribute('data-original','')
+    goal.textContent=' · '+W.goals[$('input',l).dataset.save]
+    l.append(goal)
+  })
  }
  if(s==='search'){
   art.insertAdjacentHTML('beforeend','<section id="grouped"></section>')

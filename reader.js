@@ -2,7 +2,7 @@ function enhanceWiki(p,art,chapter,de){
  const t=(a,b)=>de?b:a,save=window.ItemPage?.get(),extra=save?.extra||{},s=p.slug
  const all=(q,root=art)=>[...root.querySelectorAll(q)]
  const pages=window.WIKI.pages,by=Object.fromEntries(pages.map(x=>[x.slug,x]))
- const read=k=>{try{return !!JSON.parse(localStorage.getItem('g1r.'+k))}catch{return false}}
+ const read=k=>{try{return !!JSON.parse((window.RunStore?.local || localStorage).getItem('g1r.'+k))}catch{return false}}
  const node=(tag,text)=>{const a=document.createElement(tag);a.textContent=text;return a}
  const link=k=>{const x=by[k],a=node('a',de?window.DE?.[x.title]||x.title:x.title);a.href=(de?'de/':'')+x.route;return a}
  const proof=(k,i)=>save?.questStates?.[i?k+'/'+i:k]

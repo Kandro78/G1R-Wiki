@@ -1,5 +1,10 @@
 #ptitle,.reader h2,.handbook a{overflow-wrap:anywhere}
 .handbook,.reader{min-width:0;max-width:100%}
+.handbook .start-step label{display:flex;align-items:baseline;gap:.55em;cursor:pointer}
+.handbook .start-step input{flex:none;width:1em;height:1em;margin:0;font:inherit}
+.handbook .start-step span{display:block;margin:.2em 0 0 1.55em}
+.handbook .camp-jobs{padding-inline-start:1.35em}
+.handbook .camp-jobs li+li{margin-block-start:.8em}
 .handbook .table-wrap{overflow:auto;max-width:100%;margin-block:1rem}
 .handbook td,.handbook th{text-align:left;vertical-align:top;padding:.55rem .7rem;white-space:normal}
 .handbook tr:nth-child(even){background:#ffffff05}
@@ -10,7 +15,7 @@
 #art .reader summary h2{display:inline;font-size:1.15rem;border:none;margin:0;padding:0}
 .reader details[open] summary{margin-bottom:1rem}
 .reading-tools{display:flex;align-items:center;gap:1em;flex-wrap:wrap;margin-block:1rem}
-.reading-tools input{font:inherit;background:#14120f;color:inherit;padding:.45rem;min-width:0;flex:1;border:1px solid var(--border)}
+.reading-tools input{font:inherit;background:var(--panel);color:inherit;padding:.45rem;min-width:0;flex:1;border:1px solid var(--border)}
 .handbook input,.reader input{accent-color:var(--gold)}
 .handbook [hidden],.reader [hidden]{display:none!important}
 @media(max-width:600px){.handbook td,.handbook th{padding:.45rem;min-width:4rem;font-size:.88rem}.reader details{padding:.6rem}}

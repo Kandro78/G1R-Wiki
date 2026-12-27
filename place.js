@@ -247,7 +247,7 @@ function mount(p,art,chapter){
    const slug=q.dataset.quest, state=save?.questStates?.[slug]
    const goal=q.querySelector('span')
    goal.textContent=({Running:t('Active','Aktiv'),Succeeded:t('Completed','Erledigt'),Failed:t('Failed','Gescheitert'),Available:t('Available','Verfügbar')})[state]||''
-   try{if(!goal.textContent&&JSON.parse(localStorage.getItem('g1r.done.'+slug)))goal.textContent=t('Checked off','Abgehakt')}catch{}
+   try{if(!goal.textContent&&JSON.parse((window.RunStore?.local || localStorage).getItem('g1r.done.'+slug)))goal.textContent=t('Checked off','Abgehakt')}catch{}
  }
  if(location.hash==='#temple-layout'&&$('#temple-layout'))$('#temple-layout').open=true
  if(!$('.place-tools'))return

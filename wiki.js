@@ -151,25 +151,30 @@
   }
 
   const wide = matchMedia('(min-width: 761px)');
+  const compact = matchMedia(document.documentElement.lang === 'de' ? '(max-width: 1300px)' : '(max-width: 1240px)');
   const syncNav = () => {
-    const menu=$('#navmenu'), page=$('#navpage')
-    if(wide.matches)menu.after(page)
-    else menu.insertBefore(page,$('#nav'))
-    menu.open=wide.matches
-    page.open=true
+    const menu = $('#navmenu'), page = $('#navpage');
+    const inHeader = !wide.matches || (compact.matches && document.body.classList.contains('home'));
+    if (inHeader) $('.top-in').prepend(menu);
+    else page.after(menu);
+    menu.open = !inHeader;
+    page.open = wide.matches;
+    menu.querySelector('summary').title = document.documentElement.lang === 'de' ? 'Wiki-Menü' : 'Wiki menu';
+    page.querySelector('summary').textContent = document.documentElement.lang === 'de' ? 'Auf dieser Seite' : 'On this page';
   };
   wide.addEventListener('change', syncNav);
-  document.querySelectorAll('.navd > summary').forEach(s => s.addEventListener('click', e => { if (wide.matches) e.preventDefault(); }));
+  compact.addEventListener('change', syncNav);
   const staticArt = $('#art').innerHTML;
 
   function render() {
     if (ALIAS[location.hash.slice(1)]) { history.replaceState(null, '', '#' + ALIAS[location.hash.slice(1)]); }
     const slug = !window.Player && bySlug[location.hash.slice(1)] ? location.hash.slice(1) : (document.querySelector('[name=wiki-page]')?.content || 'main'), p = bySlug[slug];
-    syncNav(); qres.hidden = true;
+    qres.hidden = true;
     const home = slug === 'main' && view === 'art';
     const german = document.documentElement.lang === 'de';
     const trTitle = q => german ? q.npcTitleDe || window.DE?.[q.title] || q.title : q.title;
     document.body.classList.toggle('home', home);
+    syncNav();
     document.title = slug === 'main' ? 'G1R Wiki' : `${trTitle(p)} | G1R Wiki`;
     $('#ptitle').innerHTML = hlTitle(slug === 'main' ? (german ? 'Willkommen im G1R Wiki' : 'Welcome to the G1R Wiki') : trTitle(p));
     const par = p.parent && bySlug[p.parent];
@@ -214,6 +219,10 @@
       enhanceWiki(p,art,limit,german);
       if(art.querySelector('.npc-page'))npcView(W,document.documentElement.lang==='de',window.DE||{}).mount(p,art);
       else if(art.querySelector('.item-sheet')) ItemPage.mount(p,art);
+      window.QuestMap?.mount(p,art,limit,german);
+      window.ArticleTabs?.mount(p,art,limit,german);
+      window.RunStore?.mount(p,art);
+      window.Outfit?.mount(p,art,limit,german);
       if(!document.documentElement.classList.contains('limited'))document.title=document.querySelector('[property="og:title"]').content;
       return;
     }
@@ -249,7 +258,10 @@
       art.insertBefore(toc, first);
     }
     if(window.Player) Player.mount(p,art);
-    enhanceWiki(p,art,document.querySelector('#chapter')?.selectedIndex||0,german);
+    const limit=document.querySelector('#chapter')?.selectedIndex||0;
+    enhanceWiki(p,art,limit,german);
+    window.RunStore?.mount(p,art);
+    window.Outfit?.mount(p,art,limit,german);
     if(window.Player && document.title.indexOf("Later quest")!==0)document.title=document.querySelector('[property="og:title"]').content;
 
   }
@@ -260,7 +272,17 @@
     // a hidden spoiler only opens (its links don't fire yet); in a shown one, links and card pictures work and the rest hides it again
     if (sp && (!sp.classList.contains('shown') || !e.target.closest('a, img[data-cap]'))) { e.preventDefault(); reveal(sp); return; }
     const go = e.target.closest('[data-go]');
-    if (go) { e.preventDefault(); const dest=document.getElementById(go.dataset.go); const d=dest?.closest('details'); if(d)d.open=true; dest?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (go) {
+      e.preventDefault();
+      const dest = document.getElementById(go.dataset.go);
+      if (!dest) return;
+      window.ArticleTabs?.reveal(dest);
+      if (!wide.matches) $('#navpage').open = false;
+      for (let d = dest.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+      const target = window.ArticleTabs?.scrollTarget(dest) || dest;
+      target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+      return;
+    }
     const img = e.target.closest('#art img[data-cap]');
     if (img) openLb(img);
   });
@@ -289,7 +311,7 @@
   addEventListener('hashchange', () => {
     if(window.Player){
       const id=location.hash.slice(1), el=document.getElementById(id);
-      if(el){ if(el.matches('details'))el.open=true;el.scrollIntoView(); }
+      if(el){ window.ArticleTabs?.reveal(el);if(el.matches('details'))el.open=true;(window.ArticleTabs?.scrollTarget(el)||el).scrollIntoView(); }
       else if(bySlug[id]) location.replace(bySlug[id].route||'./');
       return;
     }

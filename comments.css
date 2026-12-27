@@ -14,6 +14,14 @@
   margin: 0 0 10px;
   flex: 1 1 auto;
 }
+.comments-sort .comment-patch {
+  padding: .3em .6em;
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.comment-earlier { color: var(--gold-ink); font-size: .92em }
 .comments-sort {
   display: inline-flex;
   gap: 6px;

@@ -521,13 +521,3 @@ window.Outfit=(()=>{
   }
   return {mount}
 })()
-
-;(()=>{
-  function showPlanner(){
-    const art=document.getElementById('art')
-    if(art)window.Outfit.mount({slug:'items'},art,document.getElementById('chapter')?.selectedIndex||0,
-      document.documentElement.lang==='de')
-  }
-  showPlanner()
-  document.getElementById('tab-art')?.addEventListener('click',showPlanner)
-})()

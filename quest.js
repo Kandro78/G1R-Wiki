@@ -1,12 +1,26 @@
 function questView(W,de,dict={}){
  const by=Object.fromEntries(W.pages.map(p=>[p.slug,p])),t=(a,b)=>de?b:a
+ // Only the static exporter needs the bilingual copy. Browser pages already
+ // include their own summary and keep the compact quest records for saves.
+ const goals=new Map()
+ if(typeof module!=='undefined'&&module.exports){
+   const file=require('path').join(__dirname,'quest-goals.txt')
+   for(const line of require('fs').readFileSync(file,'utf8').split(/\r?\n/)){
+     if(!line||line.startsWith('#'))continue
+     const [slug,start,end,place,en,ger,extra]=line.split('|'),key='quest-'+slug
+     if(!en||!ger||extra!==undefined||goals.has(key)||!by[key]?.walk)throw Error('Invalid quest summary '+key)
+     for(const ref of [start,end,place].flatMap(v=>v.split(',')))if(ref&&!by[ref])throw Error('Unknown reference '+ref+' in '+key)
+     goals.set(key,{start:start||by[key].walk.giver,end,place,goal:t(en,ger)})
+   }
+ }
  const tr=x=>de?dict[x]||x:x
  const e=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
  const title=s=>{const p=by[s];return p?(de?p.npcTitleDe||p.de||tr(p.title):p.title):s}
  const base=de?'de/':''
  const link=(s,text=title(s))=>by[s]?`<a href="${base+by[s].route}" data-article="${s}">${e(text)}</a>`:e(text)
  const pin=(ss,label=t('Map','Karte'),saved=false)=>ss.length?`<a class="qpin" href="map.html?${de?'lang=de&':''}${ss.map(s=>'pin='+encodeURIComponent(s)).join('&')}${saved?'#saved':''}">${e(label)}</a>`:''
- const actor=s=>`<span class="qactor" data-person="${s}">${link(s)} ${by[s]?.pins?pin([s]):''}</span>`
+ const person=(s,showPin)=>`<span class="qactor" data-person="${s}">${link(s)} ${showPin&&by[s]?.pins?pin([s]):''}</span>`
+ const actor=s=>person(s,true)
  const item=([s,n,who])=>`<span class="qitem" data-item="${s}" data-n="${n}">${by[s]?.icon?`<img width="28" height="28" loading="lazy" src="${e(by[s].icon)}" alt="">`:''}${n>1?n+' × ':''}${link(s)}${who?' · '+(who==='Xardas Demon'?t("Xardas' demon","Xardas' Dämon"):link(who)):''}</span>`
  const check=(key,label)=>`<label><input type="checkbox" data-save="${key}"> ${e(label)}</label>`
  const state=k=>`<small data-state="${k}"></small>`
@@ -23,9 +37,126 @@ function questView(W,de,dict={}){
  const talk={confront:['Confront Lefty','Lefty zur Rede stellen'],complete:['Complete','Abschluss'],laresring:["Mordrag's ring",'Mordrags Ring'],lareshut:["Lares' hut",'Lares’ Hütte'],kharimloss:['Loss against Kharim','Niederlage gegen Kharim'],kharimvictory:['Beat Kharim','Sieg gegen Kharim'],kirgovictory:['Beat Kirgo','Sieg gegen Kirgo'],opened:['Opened letter','Geöffneter Brief'],kill:['Kill Mordrag','Mordrag töten'],convince:['Persuade Mordrag','Mordrag überzeugen'],escort:['Travel with Mordrag','Mordrag begleiten'],report:['Report to Baal Orun','Baal Orun berichten'],cipher:["Balor's buyer (Cipher)",'Hinweis auf Cipher'],arrive:['Arrive with Baal Parvez','Mit Baal Parvez ankommen'],bribe:['Bribe the guard','Wache bestechen']}
  const unique=a=>[...new Set(a)]
  const disclosure=(text,body,open=false)=>body?`<details ${open?'open':''}><summary>${text}</summary>${body}</details>`:''
+ function quickFacts(p){
+   const data=goals.get(p.slug)
+   if(!data){
+     if(goals.size)throw Error('Missing quest summary '+p.slug)
+     return p.walk.giver?actor(p.walk.giver):''
+   }
+   const {start,end,place,goal}=data
+   const names=ids=>ids.split(',').map(k=>by[k].npc?actor(k):link(k)).join(t(' or ',' oder '))
+   const finish=()=>p.slug==='quest-trial-of-fire'?names('corristo')+t(' or, if he dies, ',' oder nach seinem Tod ')+names('milten'):names(end)
+   const same=end===start
+   const first=same?t('Start and finish','Beginn und Abschluss'):t('Start','Beginn')
+   return `<div class="qspoiler qintro"><p class="qgoal">${e(goal)}</p>
+   <div class="qfacts"><span><b>${first}</b> ${names(start)}${place?' · '+link(place):''}</span>
+   ${end&&!same?`<span><b>${t('Finish','Abschluss')}</b> ${finish()}</span>`:''}</div></div>`
+ }
+ // These two titles each belong to two different camps.
+ const routeNames={'quest-the-rogues-camp':'lee','quest-the-rogues-camp-old-camp':'thorus','quest-the-brotherhoods-plan':'lares','quest-the-brotherhoods-plan-old-camp':'raven'}
+ const routeLink=k=>link(k,title(k)+(routeNames[k]?' ('+title(routeNames[k])+')':''))
+ const questLink=k=>routeLink(k)+state(k)
+ function routeGroups(p,top){
+   const w=p.walk,s=p.slug
+   const rows=[]
+   let direction='before'
+   const add=(label,ids,side=direction)=>{
+     if(ids?.length)rows.push({label,ids,side})
+   }
+   const earlier=w.before.filter(k=>!w.require?.includes(k))
+   // The graph also includes alternative routes and jobs that merely add
+   // standing. Only the explicit requirements belong in the required row.
+   const required=s==='quest-joining-the-mercenaries'?t('Required as a bandit','Als Bandit erforderlich'):
+     s==='quest-the-minecrawler-armor'?t('Finish before pickup','Vor der Abholung abschließen'):t('Required','Erforderlich')
+   add(required,w.require)
+   const leads={
+     'quest-admission-to-the-old-camp':t('For admission','Für die Aufnahme'),
+     'quest-casting-shadows':t('Ways to earn standing','Ruf sammeln'),
+     'quest-admission-to-the-swamp-camp':t('Ways to win votes','Stimmen sammeln'),
+     'quest-the-path-chosen':t('Routes into the temple','Wege in den Tempel'),
+     'quest-the-brotherhoods-plan':t('Search for Caine','Suche nach Caine'),
+     'quest-the-brotherhoods-plan-old-camp':t('Search for Caine','Suche nach Caine'),
+     'quest-the-vanished-warder':t('For Snaf’s clue','Für Snafs Hinweis'),
+     'quest-something-the-matter':t('Get the list during','Liste besorgen bei'),
+     'quest-between-a-rock-and-a-hard-place':t('Can affect Darrion','Beeinflusst Darrions Hilfe'),
+     'quest-the-minecrawler-nest':t('Ian’s side quest','Ians Nebenauftrag'),
+     'quest-joining-the-mercenaries':t('After expulsion','Nach dem Rauswurf'),
+     'quest-a-new-fence-for-fisk':t('Alternative job','Alternativer Auftrag'),
+     'quest-bar-the-truth':t('Camp assignments','Aufträge der Lager')
+   }
+   if(s==='quest-admission-to-the-new-camp'){
+     add(t('Ways to earn standing','Ruf sammeln'),[...earlier.filter(k=>k!=='quest-the-raid'),'quest-the-dam-lurker','quest-thirsty-farmers'])
+     add(t('Admission test','Aufnahmeprüfung'),['quest-the-raid'])
+   }else if(s==='quest-the-raid'){
+     add(t('Before the raid','Vor dem Überfall'),['quest-something-the-matter'])
+   }else if(s==='quest-the-path-chosen'){
+     add(t('Earlier','Zuvor'),['quest-the-orc-enclave'])
+     add(leads[s],earlier.filter(k=>k!=='quest-the-orc-enclave'))
+   }else if(s==='quest-admission-to-the-swamp-camp'){
+     add(leads[s],[...earlier,'quest-canvassing-customers'])
+   }else add(leads[s]||t('Earlier leads','Vorgeschichte'),earlier)
+   direction='after'
+   const related={
+     'quest-out-of-sight':t('Related jobs','Verwandte Aufträge'),
+     'quest-the-lost-apprentice':t('Camp assignments','Aufträge der Lager'),
+     'quest-the-banner-of-banners':t('Also needed for','Auch erforderlich für'),
+     'quest-snafs-recipe':t('Optional clue for','Optionaler Hinweis für'),
+     'quest-cog-in-the-wheel':t('Also in the mine','Ebenfalls in der Mine'),
+     'quest-a-new-allegiance':t('Join Lee','Lee beitreten')
+   }
+   if(s==='quest-test-of-faith'){
+     add(t('Before handing in the list','Vor Abgabe der Liste'),['quest-something-the-matter'],'before')
+     add(t('Counts toward','Zählt für'),['quest-admission-to-the-old-camp'])
+   }else if(w.next?.length){
+     const contributes=w.next.length===1&&/^quest-(admission-to-|casting-shadows|the-path-chosen|bar-the-truth)/.test(w.next[0])
+     const follow=s.startsWith('quest-beasts-of-khorinis-')?t('Next volume','Nächster Band'):
+       contributes?t('Helps with','Hilft bei'):t('May lead to','Kann führen zu')
+     add(related[s]||follow,w.next)
+   }
+   if(top&&!rows.length&&focus.some(([k])=>k===s))add(t('Part of','Gehört zu'),['quest-the-focus-stones'])
+   return rows
+ }
+ function progression(p,top){
+   const rows=routeGroups(p,top)
+   return rows.length?`<div class="qchain${top?' qspoiler':''}">${rows.map(({label,ids})=>`<div><b>${label}</b> ${ids.map(questLink).join(' · ')}</div>`).join('')}</div>`:''
+ }
  const focus=['the-focus-in-the-monastery-ruins','the-focus-below-the-stone-circle','the-focus-in-the-troll-canyon','the-focus-at-the-mountain-fortress'].map((k,i)=>['quest-'+k,['gorn','diego','milten','lester'][i],'item-focus-from-'+['monastery-ruins','stone-circle','troll-canyon','mountain-fortress'][i]])
+ const planner=goals.size?require('./quest-planner.cjs')({by,t,link,item,routeLink,routeGroups,focus}):null
+ function supplies(p){
+   const w=p.walk,s=p.slug
+   if(!w.take.length)return ''
+   if(s==='quest-whistlers-sword'){
+     return `<p>${t('Whistler gives you 100 ore. Fisk asks for 110. If you’re short, ask Whistler for the extra 10.','Whistler gibt dir 100 Erz. Fisk verlangt 110. Falls dir die 10 Erz fehlen, frag Whistler danach.')}</p>
+       <p>${t('Pay Fisk','An Fisk zahlen')} · ${item(['item-ore-nugget',110])}</p>
+       <p>${t('Give back to Whistler','An Whistler zurückgeben')} · ${item(['item-whistler-s-sword',1])}</p>`
+   }
+   if(s==='quest-test-of-faith')return t('Graham’s map is optional. Pay 20 ore or threaten him to get it for free.','Du brauchst Grahams Karte nicht unbedingt. Zahle 20 Erz oder drohe ihm, um sie kostenlos zu bekommen.')
+   const tips={
+     'quest-bar-the-truth':t('Only if you free Arlin.','Nur wenn du Arlin befreist.'),
+     'quest-by-the-hand-of-a-master':t('Bring one piece of one type of wood.','Bring ein Stück einer einzigen Holzart.'),
+     'quest-the-herb-merchant':t('Offer one drink. Sell the rolls and pay Isidro 200 ore.','Spendier ein Getränk. Verkauf die Stängel und zahl Isidro 200 Erz.'),
+     'quest-admission-to-the-new-camp':t('The ring is one way to earn standing.','Mit dem Ring kannst du Rufpunkte sammeln.'),
+     'quest-canvassing-customers':t('Kagan supplies all ten rolls. Give one to each customer.','Kagan gibt dir alle zehn Stängel. Verteile einen pro Person.'),
+     'quest-the-temple-of-innos':t('Collect both items. Nefarius keeps only the book.','Sammle beides ein. Nefarius behält nur das Buch.'),
+     'quest-a-letter-from-the-fire-mages':t('Deliver either version. The sealed letter earns more XP.','Beide Fassungen zählen. Der versiegelte Brief bringt mehr EP.'),
+     'quest-the-templars-blade':t('For the smithing route, show Darrion either blade as proof.','Wenn du selbst schmiedest, zeig Darrion eine der beiden Klingen als Arbeitsprobe.'),
+     'quest-the-focus-in-the-troll-canyon':t('Only if you want Milten’s shrink spell.','Nur wenn du Miltens Schrumpfzauber möchtest.'),
+     'quest-between-a-rock-and-a-hard-place':t('These are for the armor upgrade after the rescue.','Für die Verbesserung der Rüstung nach der Befreiung.'),
+     'quest-ulberts-storage-shed':t('Offer Ulbert one drink. Pay Aleph 30 ore for the key or 50 for the key and ring.','Gib Ulbert ein Getränk. Bei Aleph kostet der Schlüssel 30 Erz, mit Ring 50 Erz.'),
+     'quest-admission-to-the-swamp-camp':t('Only for Baal Tyon’s vote.','Nur für Baal Tyons Stimme.'),
+     'quest-the-minecrawler-nest':t('Give Gor Na Vid one of these rolls.','Gib Gor Na Vid einen dieser Stängel.'),
+     'quest-herb-delivery':t('Cor Kalom gives you the shipment. Bring him the proceeds.','Cor Kalom gibt dir die Lieferung. Bring ihm den Erlös.'),
+     'quest-forged-rivalries':t('Bring Stone the design and either 5 steel or 1,000 ore. Show the finished hammer to Darrion.','Bring Stone den Bauplan und entweder 5 Stahl oder 1.000 Erz. Zeig Darrion den fertigen Hammer.')
+   }
+   // Some dialogue records list only the first ingredient. Use the complete
+   // checklist for these deliveries and keep the save reader’s item counts.
+   const fromSteps=['quest-baloros-weapon','quest-snafs-recipe','quest-double-double','quest-beak-performance','quest-beasts-of-khorinis-iv'].includes(s)
+   let items=fromSteps?[...new Map(w.rows.flatMap(x=>x.items).map(row=>[row[0],row])).values()]:w.take
+   if(s==='quest-canvassing-customers')items=[['item-green-novice',10]]
+   const alternatives=['quest-by-the-hand-of-a-master','quest-a-letter-from-the-fire-mages','quest-the-templars-blade','quest-the-minecrawler-nest'].includes(s)
+   return (tips[s]?'<p>'+tips[s]+'</p>':'')+items.map(item).join(alternatives?t(' or ',' oder '):' ')
+ }
  function special(p){
-   if(p.slug==='quest-the-focus-in-the-troll-canyon')return '<p>'+t('One skin opens the dialogue. Keep the adult troll alive and bring three skins for the hand-in.','Ein Fell öffnet den Dialog. Lass den ausgewachsenen Troll leben und bring drei Felle mit.')+'</p>'
    if(p.slug==='quest-the-forgotten-recipe')return '<p>'+t('Bring two of each ingredient. Snaf takes one of each.','Bring von jeder Zutat zwei Stück mit. Snaf nimmt jeweils eins.')+'</p>'
    if(p.slug==='quest-ulberts-storage-shed')return '<p>'+t('One drink is enough. Aleph accepts either 30 or 50 ore for the key. Choose one offer.','Ein Getränk reicht. Aleph akzeptiert für den Schlüssel entweder 30 oder 50 Erz. Wähle ein Angebot.')+'</p>'
    if(p.slug.startsWith('quest-admission-to-')){
@@ -48,22 +179,48 @@ function questView(W,de,dict={}){
    }
    return ''
  }
+ // Zero-based journal slots. Use the actual meeting place when a character
+ // has moved since day one. The map shows entrances, not interior positions.
+ const destinations={
+   'quest-the-minecrawler-nest':{2:'old-mine',3:'old-mine',4:'old-mine',5:'old-mine',6:'old-mine'},
+   'quest-the-lost-apprentice':{2:'abandoned-mine',3:'abandoned-mine'},
+   'quest-the-dreamers-nightmare':{0:'sleeper-temple'},
+   'quest-the-sleepers-awakening':{0:'sleeper-temple'},
+   'quest-the-path-chosen':{0:'sleeper-temple'},
+   'quest-joining-the-warders':{1:'exchange-zone'},
+   'quest-the-focus-in-the-monastery-ruins':{2:'monastery-ruins'},
+   'quest-the-focus-at-the-mountain-fortress':{0:'mountain-fortress'},
+   'quest-the-focus-below-the-stone-circle':{0:'stonehenge'},
+   'quest-the-focus-in-the-troll-canyon':{0:'troll-canyon'},
+   'quest-xardas':{0:'xardas-tower'},
+   'quest-the-rogues-camp':{0:'outlaw-camp'},
+   'quest-the-rogues-camp-old-camp':{0:'outlaw-camp'},
+   'quest-a-new-arrangement':{0:'outlaw-camp'},
+   'quest-a-shaman-shunned':{0:'old-citadel'},
+   'quest-recovering-the-free-mine':{0:'free-mine'},
+   'quest-the-orc-enclave':{0:'orc-enclave'}
+ }
+ function locations(p){
+   const w=p.walk, stops=destinations[p.slug]||{}
+   const targets=w.rows.flatMap((row,i)=>stops[i]?[stops[i]]:row.targets)
+   const items=w.rows.flatMap(x=>x.items.map(a=>a[0])).filter(k=>by[k].pins===1)
+   return unique([...Object.values(stops),w.giver,...targets,...items].filter(k=>by[k]?.pins))
+ }
  function page(p){
    const w=p.walk,s=p.slug,r=p.rewards
-   const who=w.giver
-   const group=(a,b,ss)=>ss?.length?`<p><b>${t(a,b)}</b> · ${ss.map(k=>link(k)+state(k)).join(' · ')}</p>`:''
-   const hits=unique([who,...w.rows.flatMap(x=>x.targets),...w.rows.flatMap(x=>x.items.map(a=>a[0])).filter(k=>by[k].pins===1)].filter(k=>by[k]?.pins))
+   const group=(a,b,ss)=>ss?.length?`<p><b>${t(a,b)}</b> · ${ss.map(questLink).join(' · ')}</p>`:''
+   const hits=locations(p)
    const danger=[w.deaths.length?t('Keep alive','Am Leben halten')+' · '+w.deaths.map(x=>e(tr(x))).join(', ')+'.':'',s==='quest-whistlers-sword'?'':bilingual(w.fail)].filter(Boolean)
    const paths={
     'quest-bar-the-truth':[[t('Free Arlin','Arlin befreien'),[]],[t('Leave him in prison','Im Kerker lassen'),[4,5]]],
     'quest-between-a-rock-and-a-hard-place':[[t('Forged key','Geschmiedeter Schlüssel'),[6]],[t('Stolen key','Gestohlener Schlüssel'),[1,2]]],
     'quest-forged-rivalries':[[t('Supply steel','Stahl liefern'),[3]],[t('Pay ore','Erz zahlen'),[1]]],
     'quest-the-templars-blade':[[t('Get the sword','Schwert besorgen'),[4,5,6]],[t('Forge it','Selbst schmieden'),[2]]],
-    'quest-the-focus-in-the-troll-canyon':[[t('Keep the troll alive','Troll am Leben lassen'),[4]],[t('Kill the troll','Troll töten'),[3]]],
+    'quest-the-focus-in-the-troll-canyon':[[t('Shrink the troll','Troll schrumpfen'),[4]],[t('Fight at full size','Ohne Zauber kämpfen'),[3]]],
     'quest-the-path-chosen':[[t('Permission from Ur-Nazkrog','Erlaubnis von Ur-Nazkrog'),[4,5]],[t("Muk's secret path",'Muks geheimer Weg'),[3,6,7,8]]]
    }[s]
    const order=s==='quest-the-path-chosen'?[1,2,5,6,7,4,3,0]:w.order
-   const choice=paths?'<p><label>'+t('Show route','Weg anzeigen')+' <select class="qpath"><option value="">'+t('All objectives','Alle Ziele')+'</option>'+paths.map(([name,skip])=>'<option value="'+skip.join(',')+'">'+name+'</option>').join('')+'</select></label></p>':''
+   const choice=paths?'<label>'+t('Show route','Weg anzeigen')+' <select class="qpath"><option value="">'+t('All objectives','Alle Ziele')+'</option>'+paths.map(([name,skip],i)=>'<option value="'+i+'" data-skip="'+skip.join(',')+'">'+e(name)+'</option>').join('')+'</select></label>':''
    const failNote=(i,x)=>{
      if(!x.fail)return ''
      if(s==='quest-casting-shadows'&&i===6)return t('Fails if the Mordrag job for Thorus fails (such as mentioning Thorus to Mordrag), costing 5 Old Camp standing.','Scheitert, wenn Thorus’ Auftrag gegen Mordrag fehlschlägt (etwa wenn du Thorus gegenüber Mordrag erwähnst), und kostet 5 Rufpunkte im Alten Lager.')
@@ -74,19 +231,18 @@ function questView(W,de,dict={}){
      return ''
    }
    let prevRoute=''
-   const routeTag=stepNum=>{
-     if(!paths)return ''
-     const inA=!paths[1][1].includes(stepNum),inB=!paths[0][1].includes(stepNum)
-     const cur=inA&&!inB?paths[0][0]:!inA&&inB?paths[1][0]:''
-     const show=cur&&cur!==prevRoute?`<span class="qroute-tag">${e(cur)}</span>`:''
-     prevRoute=cur
-     return show
-   }
    const tasks=order.map(i=>{
+     const routes=paths?.filter(([,skip])=>!skip.includes(i+1))
+     const route=routes?.length===1?routes[0][0]:''
+     const tag=route&&route!==prevRoute?`<span class="qroute-tag">${e(route)}</span>`:''
+     prevRoute=route
      const x=w.rows[i], next=x.then.map(n=>`<a href="${base+p.route}#step-${n+1}" data-jump="${n+1}">${e(w.rows[n].text[+de])}</a>`)
-     const extras=x.targets.map(actor).concat(x.items.map(row=>item(row)+(by[row[0]].pins===1?pin([row[0]]):'')))
+     const place=destinations[s]?.[i]
+     const extras=x.targets.map(k=>person(k,!place))
+     if(place)extras.push(link(place)+' '+pin([place]))
+     extras.push(...x.items.map(row=>item(row)+(by[row[0]].pins===1?pin([row[0]]):'')))
      const fNote=failNote(i,x)
-     return `<li id="step-${i+1}">${routeTag(i+1)}${check('step.'+s+'.'+i,x.text[+de])} ${x.xp?`<b>+${x.xp} XP</b>`:''} ${state(s+'/'+i)}
+     return `<li id="step-${i+1}"${route?' class="qbranch"':''}>${tag}${check('step.'+s+'.'+i,x.text[+de])} ${x.xp?`<b>+${x.xp} XP</b>`:''} ${state(s+'/'+i)}
      ${fNote?`<div class="qwarn">${e(fNote)}</div>`:''}
      ${extras.length?`<div class="qextras">${extras.join(' ')}</div>`:''}
      ${next.length>1?disclosure(t('Paths from here','Mögliche nächste Ziele'),next.map(a=>'<p>'+a+'</p>').join('')):''}</li>`
@@ -112,8 +268,11 @@ function questView(W,de,dict={}){
      talkRows.length===1?`<p>${t('Optional dialogue XP','Optionale Dialog-EP')} · ${talkRows[0]}</p>`:
      hasAltTalk?`<p>${t('Dialogue XP varies by choice (opposing outcomes do not stack):','Die Dialog-EP hängen von deiner Wahl ab (gegensätzliche Ausgänge schließen sich aus):')}</p><p>${talkRows.join(' · ')}</p>`:
      `<p>${t('Optional dialogue XP:','Optionale Dialog-EP:')}</p><p>${talkRows.join(' · ')}</p>`
-   const costs=s==='quest-test-of-faith'?t('Optional map from Graham · 20 ore. Threaten him to get it for free.','Karte von Graham · 20 Erz. Wenn du ihm drohst, bekommst du sie umsonst.'):
-     s==='quest-forged-rivalries'?t('Pay Stone 1,000 ore or bring 5 steel.','Zahle Stone 1.000 Erz oder bring ihm 5 Stahl.')+' '+w.take.filter(([k])=>!['item-ore-nugget','item-steel'].includes(k)).map(item).join(' '):w.take.map(item).join(' ')
+   const costs=supplies(p)
+   const note=s==='quest-joining-the-mercenaries'?t('As a bandit, reach level 10 before asking Lee to join.','Als Bandit musst du Stufe 10 erreichen, bevor du Lee um Aufnahme bittest.'):
+     w.note&&!['quest-forged-rivalries','quest-a-letter-from-the-fire-mages','quest-by-the-hand-of-a-master'].includes(s)?`<p>${bilingual(w.note)}</p>`:''
+   const shopping=costs?`<p><a href="${base}crafting/?needs=${s}#shopping">${t('Open shopping list','Einkaufsliste öffnen')}</a></p>`:''
+   const prep=disclosure(costs?t('Items and costs','Gegenstände und Kosten'):t('Quest tips','Tipps zur Quest'),costs+note+shopping)
    const issues={
      'quest-trial-of-fire':[[4,'Lighting the altar candles early could block the trial. Fixed in game version 1.0.3.','Wer die Kerzen am Innosaltar zu früh anzündete, konnte die Prüfung blockieren. Seit Spielversion 1.0.3 behoben.']],
      'quest-forged-rivalries':[
@@ -127,28 +286,29 @@ function questView(W,de,dict={}){
    }[s]||[]
    const intro=`<table class="infobox"><tbody>${[[t('Chapter','Kapitel'),p.info.Chapter],[t('Camp','Lager'),tr(p.info.Camp)],[t('Type','Art'),tr(p.info.Type)],[t('Experience','Erfahrung'),experience(p)]].map(([k,v])=>`<tr><th>${k}</th><td>${e(v)}</td></tr>`).join('')}</tbody></table>
    <h2>${t('Before you start','Vor dem Start')}</h2>
-   ${who?`<p>${t('Speak to','Sprich mit')} ${actor(who)}</p>`:''}
-   ${w.note?'<p class="qspoiler">'+bilingual(w.note)+'</p>':''}${group('Required along the way','Im Verlauf erforderlich',w.require)}`
+   ${quickFacts(p)}${progression(p,true)}`
    return `<section class="quest-page" data-original>${intro}
    <aside class="qpreview" hidden></aside>
    <div class="qbody">
-   ${danger.length||w.locks.length?`<div class="qwarn">${danger.join(' ')}${group('Finish before joining','Vor dem Beitritt abschließen',w.locks)}</div>`:''}
-   ${group('Joining closes these quests','Beim Beitritt scheitern diese Quests',w.risks)}
+   ${danger.length||w.locks.length?`<div class="qwarn">${danger.join(' ')}${group('Joining these camps closes this quest','Mit dem Beitritt zu einem dieser Lager endet die Quest',w.locks)}</div>`:''}
+   ${w.risks.length?disclosure(t('Quests that close when you join','Diese Quests enden beim Beitritt'),w.risks.map(k=>link(k)+state(k)).join(' · ')):''}
+   <div class="qquick"><a href="${base+p.route}#quest-walkthrough" data-go="quest-walkthrough">${t('Walkthrough','Lösung')}</a>
+   <a href="${base+p.route}#quest-checklist" data-go="quest-checklist">${t('Checklist','Checkliste')}<span class="qcount"></span></a>
+   ${pin(hits,t('Map of quest targets','Ziele auf der Karte'))}<span class="qactive"></span>${prep}${planner?.article(p)||''}</div>
    ${typeof module!=='undefined'&&module.exports?require('./tutorial.cjs')(by,de,link,dict).render(s):''}
-   ${w.take.length?disclosure(t('Possible hand-ins and costs by route','Mögliche Abgaben und Kosten je nach Weg'),costs):''}
    ${special(p)}
-   <section class="walk"><h2>${t('Objective checklist','Checkliste der Ziele')}</h2>
-   ${paths?t('Choose your route to hide steps that do not apply.','Wähle deinen Weg, um die anderen Ziele auszublenden.'):''}
-   <p>${pin(hits,t('Map of quest targets','Ziele auf der Karte'))} <span class="qprogress"></span></p>
-   ${choice}<ol>${tasks}</ol></section>
-   <h2>${t('Rewards','Belohnungen')}</h2>
+   <section class="walk" id="quest-checklist"><h2>${t('Objective checklist','Checkliste der Ziele')}</h2>
+   ${paths?'<p>'+t('Choose one route. Shared objectives stay visible.','Wähle einen Weg. Gemeinsame Ziele bleiben sichtbar.')+'</p>':''}
+   <div class="qtools">${choice}<span class="qprogress" aria-live="polite"></span></div>
+   <ol>${tasks}</ol></section>
+   <h2 data-lookup="rewards">${t('Rewards','Belohnungen')}</h2>
    ${xpBlock}
    ${talkBlock}
    ${w.recipe?'<p>'+t('Recipe','Rezept')+' · '+link(w.recipe)+'</p>':''}
    ${w.skill?'<p>'+t('Hunting lesson','Jagdtalent')+' · '+bilingual(w.skill)+'</p>':''}
-   ${w.give.length?`<h3>${t('Possible rewards and supplies during the quest','Mögliche Belohnungen und Hilfsmittel im Verlauf')}</h3>${w.give.map(item).join(' ')}`:''}
-   <h2>${t('Quest links','Verknüpfte Quests')}</h2>
-   ${group('Earlier leads','Vorgeschichte',w.before.filter(k=>!w.require?.includes(k)))}${group('Where to go next','Danach',w.next)}${group('Related','Siehe auch',w.related.filter(k=>![...w.before,...w.next||[],...w.locks,...w.risks,...w.require||[]].includes(k)))}
+   ${s==='quest-whistlers-sword'?'<p>'+t('If you can still join the Shadows, returning the sword earns 3 standing points with the Old Camp.','Wenn du noch Schatten werden kannst, bringt dir die Rückgabe des Schwerts 3 Rufpunkte im Alten Lager.')+'</p>':w.give.length?`<h3>${t('Possible rewards and supplies during the quest','Mögliche Belohnungen und Hilfsmittel im Verlauf')}</h3>${w.give.map(item).join(' ')}`:''}
+   <h2 data-lookup="links">${t('Quest links','Verknüpfte Quests')}</h2>
+   ${progression(p,false)}${group('Related','Siehe auch',w.related.filter(k=>![...w.before,...w.next||[],...w.locks,...w.risks,...w.require||[]].includes(k)))}
    ${link('quests')}
    ${disclosure(t('Original journal and objectives','Tagebuch und Originalziele'),journal.map(x=>'<p>'+e(x)+'</p>').join(''))}
    ${disclosure(t('Technical details','Technische Details'),order.map(i=>`<p>${e(w.rows[i].text[+de])}<br><code>${e(w.classes[i])}</code></p>`).join(''))}
@@ -166,9 +326,57 @@ function questView(W,de,dict={}){
        <div>${risk(p)} · ${t('XP','EP')}: ${e(experience(p))}</div>
        ${give.length?`<small>${e(give.slice(0,2).join(' · '))}${give.length>2?' …':''}</small>`:''}</section>`
    }).join('')
-   return `<section data-original class="quest-page qdir"><div class="qfilters dir-filter"></div><aside class="qpreview" hidden></aside>
+   return `<section data-original class="quest-page qdir">${planner?.chapters()||''}<div class="qfilters dir-filter"></div><aside class="qpreview" hidden></aside>
     <p>${t('Quests at risk come first in each chapter.','Quests, die scheitern können, stehen pro Kapitel zuerst.')}</p>
     <p role="status" class="qcount"></p><div class="qcards">${cards}</div></section>`
+ }
+
+ function planProgress(p,art,root,chapter,read,save){
+   const all=q=>[...root.querySelectorAll(q)]
+   if(chapter){
+     for(const el of all('[data-plan-chapter]'))if(+el.dataset.planChapter>chapter)el.remove()
+     for(const el of all('.qbranch-group,.qbranch-links,#quest-tree').reverse())if(!el.querySelector('li'))el.remove()
+   }
+   const marks=new Map()
+   for(const node of all('[data-check-quest]')){
+     const id=node.dataset.checkQuest
+     if(!marks.has(id))marks.set(id,[])
+     marks.get(id).push(node)
+   }
+   function paint(id,checked){
+     const state=save?.questStates?.[id],info=[]
+     if(checked===true)info.push(t('Checked off','Abgehakt'))
+     if(['Succeeded','Failed','Running'].includes(state))info.push(t('Save','Spielstand')+' · '+labels[state])
+     for(const node of marks.get(id)){
+       const standalone=node.parentElement.hasAttribute('data-current-check')
+       node.textContent=(info.length&&!standalone?' · ':'')+info.join(' · ')
+       if(standalone)node.parentElement.hidden=!info.length
+     }
+   }
+   for(const id of marks.keys())paint(id,read('done.'+id))
+   const books=new Map(all('[data-check-book]').map(el=>[el.dataset.checkBook,el]))
+   function showBook(key,checked){books.get(key).textContent=checked===true?t(' · Read',' · Gelesen'):''}
+   for(const key of books.keys())showBook(key,read(key))
+   art.addEventListener('change',ev=>{
+     const key=ev.target.dataset.save
+     if(key?.startsWith('done.')&&marks.has(key.slice(5)))paint(key.slice(5),ev.target.checked)
+     if(books.has(key))showBook(key,ev.target.checked)
+   })
+   const stats=root.querySelector('[data-check-stats]')
+   if(!stats||!save)return
+   const oc=t('Old Camp standing','Ruf im Alten Lager'),nc=t('New Camp standing','Ruf im Neuen Lager')
+   const lv=t('Level','Stufe'),votes=t('Votes','Stimmen')
+   const level5=[lv,save.stats?.Level,5],old=[oc,save.story?.Points_OC,16],raid=[nc,save.story?.Points_NC,45]
+   const values={
+     'quest-admission-to-the-old-camp':[level5,old],
+     'quest-casting-shadows':[old],
+     'quest-admission-to-the-new-camp':[level5,raid],
+     'quest-the-raid':[level5,raid],
+     'quest-admission-to-the-swamp-camp':[level5,[votes,save.story?.Kalom_Counter,4]],
+     'quest-joining-the-mercenaries':[[t('Level on the bandit route','Stufe als Bandit'),save.stats?.Level,10]]
+   }[p.slug]||[]
+   const known=values.filter(([,n])=>Number.isFinite(n)).map(([label,n,target])=>label+' '+n+'/'+target)
+   if(known.length)stats.textContent=t('Save','Spielstand')+' · '+known.join(' · ')
  }
 
  function mount(p,art,{chapter,read}){
@@ -176,6 +384,7 @@ function questView(W,de,dict={}){
    const root=art.querySelector('.quest-page')
    if(!root)return
    const all=q=>[...root.querySelectorAll(q)],box=root.querySelector('.qpreview'),save=window.ItemPage?.get(),states=save?.questStates||{}
+   planProgress(p,art,root,chapter,read,save)
    const add=(el,v)=>{const a=document.createElement('span');a.textContent=' · '+v;el.append(a)}
    for(const a of all('[data-article]'))if(chapter&&Number(by[a.dataset.article]?.info.Chapter)>chapter)a.replaceWith(t('Later quest','Spätere Quest'))
    for(const b of all('[data-save]'))b.checked=read(b.dataset.save)
@@ -248,7 +457,7 @@ function questView(W,de,dict={}){
      if(chapter){
        const guard=document.createElement('details')
        guard.innerHTML='<summary>'+t('Reveal walkthrough and outcomes','Lösungsweg und Folgen anzeigen')+'</summary>'
-       for(const el of all('.qspoiler'))body.prepend(el)
+       body.prepend(...all('.qspoiler'))
        body.before(guard);guard.append(body)
      }
      const tasks=all('.walk li')
@@ -256,7 +465,7 @@ function questView(W,de,dict={}){
      const votes=root.querySelector('.qvotes')
      function progress(){
        let checked=0,next=null
-       const skip=choice?.value.split(',')||[]
+       const skip=choice?.selectedOptions[0]?.dataset.skip?.split(',')||[]
        if(votes){
          const n=[1,2,3,5,7].filter(i=>root.querySelector('#step-'+i+' input')?.checked).length
          votes.textContent=t('Supporters checked','Markierte Fürsprecher')+' · '+n+' / 4'
@@ -269,9 +478,12 @@ function questView(W,de,dict={}){
          if(done)checked++
          else if(!next&&states[li.querySelector('[data-state]').dataset.state]==='Running')next=li
        }
-       const part=root.querySelector('.qprogress')
-       part.textContent=t('Checked ','Abgehakt ')+checked+'/'+tasks.filter(li=>!li.hidden).length
-       if(next)part.insertAdjacentHTML('beforeend',` · <a href="${base+p.route}#${next.id}" data-jump="${next.id.slice(5)}">${t('Next active objective','Nächstes aktives Ziel')}</a>`)
+       // The full list can contain mutually exclusive objectives.
+       const count=choice?.value===''?checked:checked+'/'+tasks.filter(li=>!li.hidden).length
+       const status=t('Checked ','Abgehakt ')+count
+       root.querySelector('.qcount').textContent=checked?' · '+status:''
+       root.querySelector('.qprogress').textContent=status
+       root.querySelector('.qactive').innerHTML=next?`<a href="${base+p.route}#${next.id}" data-jump="${next.id.slice(5)}">${t('Next active objective','Nächstes aktives Ziel')}</a>`:''
      }
      root.onchange=progress;progress()
      root.onclick=ev=>{
@@ -280,6 +492,6 @@ function questView(W,de,dict={}){
      }
    }
  }
- return {page,directory,mount}
+ return {page,directory,mount,locations,destinations}
 }
 if(typeof module!=='undefined')module.exports=questView

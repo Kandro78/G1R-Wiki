@@ -219,10 +219,10 @@ function mount(p,art){
  const params=new URLSearchParams(location.search)
  const key='g1r.npcCompare'
  let chosen=new Set()
- try{chosen=new Set(JSON.parse(localStorage.getItem(key)||'[]').filter(s=>by[s]?.parent==='characters'))}catch{}
+ try{chosen=new Set(JSON.parse((window.RunStore?.local || localStorage).getItem(key)||'[]').filter(s=>by[s]?.parent==='characters'))}catch{}
  function toggle(s){
    if(chosen.has(s))chosen.delete(s);else chosen.add(s)
-   try{localStorage.setItem(key,JSON.stringify([...chosen]))}catch{alert(t('Storage unavailable','Speicher nicht verfügbar'))}
+   try{(window.RunStore?.local || localStorage).setItem(key,JSON.stringify([...chosen]))}catch{alert(t('Storage unavailable','Speicher nicht verfügbar'))}
  }
  if(p.slug==='characters'){
    const people=W.people

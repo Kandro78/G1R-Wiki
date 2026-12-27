@@ -438,17 +438,16 @@
       clear.type='button';
       clear.onclick=()=>{stopComparison();window.ItemPage.clear();previous.remove()};
     }
-    add(el,'p',t('Choose a Gothic 1 Remake .sav file to preview its chapter. An optional second scan reads your position, stats, skills, inventory, quest and NPC records, and event history. Everything stays on this device.','Wähle einen Spielstand (.sav) aus Gothic 1 Remake. Auf Wunsch liest der Browser auch deine Position, Heldenwerte, Talente, Inventar, Quests, NPC-Daten und frühere Ereignisse. Alles bleibt auf diesem Gerät.'));
-    const where=add(el,'p','');
+    add(el,'p',t('Choose a .sav file to see which chapter you’re in. The wiki reads it on this device and leaves the file unchanged.','Wähle eine .sav-Datei, um dein Kapitel zu sehen. Das Wiki liest die Datei auf diesem Gerät und ändert sie nicht.'));
+    const where=add(el,'div','');
+    where.className='save-location';
     where.setAttribute('data-original','');
-    where.append(t('Save folder (Windows): ','Speicherordner (Windows): '));
+    add(where,'div',t('Save folder (Windows): ','Speicherordner (Windows): '));
     add(where,'code','%LOCALAPPDATA%\\G1R\\Saved\\SaveGames');
-    where.append(t(' (playthrough slots are named ',' (Spielstände heißen '));
-    add(where,'code','G1R-001.sav');
-    where.append(', ');
-    add(where,'code','G1R-002.sav');
-    where.append(t(', and so on; paste the path into the file picker address bar if AppData is hidden). ',', usw.; falls AppData ausgeblendet ist, den Pfad oben in die Adresszeile des Dateidialogs einfügen). '));
     const copyPath=add(where,'button',t('Copy path','Pfad kopieren'));
+    const help=add(where,'p',t('Copy the path, open the file picker below and paste it into the address bar. Press Enter and choose a file such as ','Kopiere den Pfad, öffne unten die Dateiauswahl und füge ihn in die Adresszeile ein. Drücke die Eingabetaste und wähle eine Datei wie '));
+    add(help,'code','G1R-001.sav');
+    help.append('.');
     copyPath.type='button';
     copyPath.className='copy-path';
     copyPath.onclick=async()=>{
@@ -458,14 +457,14 @@
         setTimeout(()=>{copyPath.textContent=t('Copy path','Pfad kopieren')},2000);
       }catch{}
     };
-    const credits=add(el,'a',t('Decoder licenses','Lizenzen des Decoders'));
-    credits.href='save-reader-LICENSE.txt';
     const label=add(el,'label',t('Save file','Spielstand'));
     const field = add(label,'input','');
     field.type='file';
     field.accept='.sav';
     const panel = add(el,'div','');
     panel.setAttribute('aria-live','polite');
+    const credits=add(el,'a',t('Decoder licenses','Lizenzen des Decoders'));
+    credits.href='save-reader-LICENSE.txt';
     let revision=0, stop=()=>{};
     field.onchange=async()=>{
       const current=++revision, file=field.files[0];
@@ -492,6 +491,7 @@
       fact(t('Difficulty preset','Schwierigkeitsprofil'),info.difficulty);
       if(info.minutes!=null) fact(t('Play time','Spielzeit'),Math.floor(info.minutes/60)+' h '+info.minutes%60+' min');
       fact(t('Chapter','Kapitel'),info.chapter??t('Unavailable','Nicht verfügbar'));
+      add(panel,'p',t('Read the character and quest records to see your progress. You can then choose what to copy into the wiki.','Lies die Heldenwerte und Quests aus, um deinen Fortschritt zu sehen. Danach wählst du aus, was du ins Wiki übernimmst.'));
       const scanButton=add(panel,'button',t('Read hero and quest records','Heldenwerte und Quests lesen'));
       scanButton.type='button';
       const results=add(panel,'div','');
@@ -547,16 +547,16 @@
               for(let c=1;c<=6;c++)if(active.has('Mage_Circle_'+c))circle=c;
               const gStr=(data.guilds||[]).join(' ');
               const guildIdx=/OldCamp/i.test(gStr)?1:/NewCamp/i.test(gStr)?2:/SwampCamp/i.test(gStr)?3:0;
-              localStorage.setItem('g1r.base0',JSON.stringify(clamp(data.stats.Strength)));
-              localStorage.setItem('g1r.base1',JSON.stringify(clamp(data.stats.Dexterity)));
-              localStorage.setItem('g1r.base2',JSON.stringify(circle));
-              localStorage.setItem('g1r.base3',JSON.stringify(clamp(data.stats.MaxMana)));
-              localStorage.setItem('g1r.guild',JSON.stringify(guildIdx));
-              localStorage.setItem('g1r.stat0',JSON.stringify(clamp(data.stats.Level)));
-              for(let i=1;i<=3;i++)localStorage.setItem('g1r.stat'+i,'0');
+              (window.RunStore?.local || localStorage).setItem('g1r.base0',JSON.stringify(clamp(data.stats.Strength)));
+              (window.RunStore?.local || localStorage).setItem('g1r.base1',JSON.stringify(clamp(data.stats.Dexterity)));
+              (window.RunStore?.local || localStorage).setItem('g1r.base2',JSON.stringify(circle));
+              (window.RunStore?.local || localStorage).setItem('g1r.base3',JSON.stringify(clamp(data.stats.MaxMana)));
+              (window.RunStore?.local || localStorage).setItem('g1r.guild',JSON.stringify(guildIdx));
+              (window.RunStore?.local || localStorage).setItem('g1r.stat0',JSON.stringify(clamp(data.stats.Level)));
+              for(let i=1;i<=3;i++)(window.RunStore?.local || localStorage).setItem('g1r.stat'+i,'0');
               ['ArmorSlot','RingLeft','RingRight','Amulet'].forEach((slotName,i)=>{
                 const hit=data.inventory?.find(x=>x.slot===slotName&&pages.has(x.slug));
-                localStorage.setItem('g1r.slot'+i,JSON.stringify(hit?hit.slug:''));
+                (window.RunStore?.local || localStorage).setItem('g1r.slot'+i,JSON.stringify(hit?hit.slug:''));
               });
               const learnedNames=new Set();
               for(const {name,skill} of allLessons){
@@ -569,32 +569,37 @@
               const circleNames=['First','Second','Third','Fourth','Fifth','Sixth'];
               for(let c=0;c<circle;c++)learnedNames.add(circleNames[c]+' Circle of Magic');
               for(const name of new Set(allLessons.map(l=>l.name))){
-                if(learnedNames.has(name))localStorage.setItem('g1r.skill.'+name,'true');
-                else localStorage.removeItem('g1r.skill.'+name);
+                if(learnedNames.has(name))(window.RunStore?.local || localStorage).setItem('g1r.skill.'+name,'true');
+                else (window.RunStore?.local || localStorage).removeItem('g1r.skill.'+name);
               }
             }
             if(completed.length||unlockedAch.length||canSyncPlanner){
               const syncBox=add(results,'section','');
               syncBox.className='sync-box';
               syncBox.setAttribute('data-original','');
-              add(syncBox,'p',t('Update My playthrough checkboxes on this device:','Häkchen und Werte auf diesem Gerät in Mein Spielstand übernehmen:'));
+              add(syncBox,'p',t('Choose what to add to My playthrough in this browser. Your game save stays unchanged.','Wähle aus, was du in diesem Browser unter „Mein Spielstand“ übernehmen willst. Dein Spielstand im Spiel bleibt unverändert.'));
+              const offerAll=(unlockedAch.length||canSyncPlanner)&&(completed.length+unlockedAch.length+Number(canSyncPlanner)>1);
+              if(canSyncPlanner){
+                const action=offerAll?t('Both “Sync all” and “Load hero & skills” replace','„Alles aus Spielstand übernehmen“ und „Werte und Talente in Planer laden“ ersetzen'):t('Loading your hero replaces','Das Laden deiner Heldenwerte ersetzt');
+                add(syncBox,'p',action+t(' the active plan, including gear and planned increases. To keep it, save it under a name in the character planner first.',' den aktuellen Plan samt Ausrüstung und geplanten Steigerungen. Wenn du ihn behalten willst, speichere ihn zuerst unter einem Namen im Charakterplaner.'));
+              }
               const row=add(syncBox,'div','');
               row.className='sync-actions';
               const storageErr=()=>add(syncBox,'p',t('Some entries could not be saved.','Einige Einträge konnten nicht gespeichert werden.'));
-              if((unlockedAch.length||canSyncPlanner)&&(completed.length+unlockedAch.length+Number(canSyncPlanner)>1)){
+              if(offerAll){
                 const allBtn=add(row,'button',t('Sync all from save','Alles aus Spielstand übernehmen'));
                 allBtn.type='button';
                 allBtn.onclick=()=>{
                   try{
-                    for(const s of completed)localStorage.setItem('g1r.done.'+s,'true');
+                    for(const s of completed)(window.RunStore?.local || localStorage).setItem('g1r.done.'+s,'true');
                     for(const [k,st] of Object.entries(data.questStates||{})){
                       if(st==='Succeeded'&&k.includes('/')){
                         const [qs,idx]=k.split('/');
-                        if(pages.has(qs))localStorage.setItem('g1r.step.'+qs+'.'+idx,'true');
+                        if(pages.has(qs))(window.RunStore?.local || localStorage).setItem('g1r.step.'+qs+'.'+idx,'true');
                       }
                     }
-                    for(const b of data.extra?.books||[])if(pages.has(b))localStorage.setItem('g1r.read.'+b,'true');
-                    for(const id of unlockedAch)localStorage.setItem('g1r.'+id,'true');
+                    for(const b of data.extra?.books||[])if(pages.has(b))(window.RunStore?.local || localStorage).setItem('g1r.read.'+b,'true');
+                    for(const id of unlockedAch)(window.RunStore?.local || localStorage).setItem('g1r.'+id,'true');
                     if(canSyncPlanner)writePlanner();
                     location.hash='#tools';
                     location.reload();
@@ -606,7 +611,7 @@
                 merge.type='button';
                 merge.onclick=()=>{
                   try{
-                    for(const s of completed)localStorage.setItem('g1r.done.'+s,'true');
+                    for(const s of completed)(window.RunStore?.local || localStorage).setItem('g1r.done.'+s,'true');
                     location.reload();
                   }catch{storageErr()}
                 };
@@ -616,7 +621,7 @@
                 achBtn.type='button';
                 achBtn.onclick=()=>{
                   try{
-                    for(const id of unlockedAch)localStorage.setItem('g1r.'+id,'true');
+                    for(const id of unlockedAch)(window.RunStore?.local || localStorage).setItem('g1r.'+id,'true');
                     location.reload();
                   }catch{storageErr()}
                 };
@@ -701,7 +706,7 @@
       const apply=add(panel,'button',t('Use chapter ','Kapitel ')+info.chapter+t(' for spoiler filter',' für Spoilerfilter übernehmen'));
       apply.type='button';
       apply.onclick=()=>{
-        try { localStorage.setItem('g1r.chapter',JSON.stringify(info.chapter)); }
+        try { (window.RunStore?.local || localStorage).setItem('g1r.chapter',JSON.stringify(info.chapter)); }
         catch { add(panel,'p',t('Browser storage unavailable.','Browserspeicher nicht verfügbar.')); return; }
         location.reload();
       };

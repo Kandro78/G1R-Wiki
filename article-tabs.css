@@ -1,0 +1,58 @@
+/* Keep the game's gold rule, serif labels and stone colors on both reading themes. */
+.article-tabs { clear:both; margin:1.55rem 0 1rem; min-width:0; scroll-margin-top:6.5rem }
+.article-jumps { display:flex; flex-wrap:wrap; gap:.3em 1em; margin:.25em 0; font-size:.94em }
+.article-jumps a { padding-block:.24em }
+@media(min-width:761px) { .npc-jumps.npc-shortcuts { display:none } }
+@media print { .npc-jumps.npc-shortcuts { display:none } }
+.article-tabbar { display:flex; flex-wrap:wrap; gap:.3em .16em; border-bottom:1px solid var(--border); align-items:stretch }
+#art .article-tabbar .article-tab {
+  position:relative; font:600 1.16em/1.2 var(--display); padding:.48em .76em; margin:0;
+  display:inline-flex; align-items:center; justify-content:center; gap:.4em; min-height:42px;
+  max-width:100%; overflow-wrap:anywhere; color:var(--muted); cursor:pointer;
+  background:none; border:0; border-bottom:2px solid transparent; border-radius:0
+}
+#art .article-tabbar .article-tab:hover { background:var(--panel); color:var(--fg) }
+#art .article-tabbar .article-tab[aria-selected=true] {
+  background:linear-gradient(to top,rgba(191,144,49,.15),transparent);
+  color:var(--gold-ink); border-bottom-color:currentColor
+}
+.article-tab[aria-selected=true]::after {
+  content:""; position:absolute; width:6px; height:6px; bottom:-4px; left:calc(50% - 3px);
+  transform:rotate(45deg); background:currentColor; box-shadow:0 0 0 1px var(--bg)
+}
+.article-total { font:400 .72em/1 var(--body,serif); font-variant-numeric:tabular-nums }
+.article-panel,.article-panel :is(h2,.npc-section,#comments) { scroll-margin-top:10rem }
+.article-panel:not([hidden]) { display:flow-root; padding-block:.8rem }
+#art .article-panel>h2:first-child,#art .article-panel>.npc-section:first-child>h2:first-child { margin-top:.4em }
+#art .article-panel>.npc-section:first-child,#art .article-panel>.wiki-comments { margin:0; padding-top:0; border-top:0 }
+.article-panel:focus-visible,#art .article-tab:focus-visible,#art .article-sort:focus-visible {
+  outline:2px solid var(--gold-ink); outline-offset:3px
+}
+@media screen {
+  .article-panel[hidden="until-found"] { content-visibility:hidden; block-size:0; margin:0; padding:0; overflow:hidden }
+  #art .article-panel .tab-heading { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; padding:0; margin:0; border:0 }
+}
+.article-filter { display:flex; align-items:center; flex-wrap:wrap; gap:.55em 1em; margin:1em 0 .6em }
+.article-filter input { min-width:0; width:min(100%,19em); border:1px solid var(--border); font:inherit; font-size:.94em; background:var(--panel); color:var(--fg); padding:.48em .65em }
+.article-filter output { font-size:.9em; color:var(--muted); font-variant-numeric:tabular-nums }
+#art .article-tabs .wikitable th .article-sort { font:inherit; text-transform:inherit; text-align:inherit; color:inherit; cursor:pointer; padding:0; min-height:1.8em; margin:0; border:0; background:none }
+.article-sort::after { content:" ↕"; color:var(--muted); font-size:.78em }
+th[aria-sort=ascending] .article-sort::after { content:" ▲"; color:var(--gold-ink) }
+th[aria-sort=descending] .article-sort::after { content:" ▼"; color:var(--gold-ink) }
+#art .article-panel tr[hidden] { display:none }
+.article-shots { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr)); gap:1.1em }
+#art .article-shots figure,#art #info-screens figure.tip { margin:.6em 0; float:none; width:auto; max-width:100%; text-align:center }
+.article-shots img,#art #info-screens figure.tip img { width:100%; max-height:16rem; object-fit:contain; cursor:zoom-in; border:1px solid var(--border); background:var(--stone) }
+.article-shots figcaption,#art #info-screens figure.tip figcaption { font-size:.92em; margin:.35em 0 }
+#art #info-screens figure.tip { max-width:36rem; margin-inline:auto }
+#art #info-screens figure.tip img { max-height:24rem }
+@media(max-width:700px) {
+  #art .article-tabbar .article-tab { font-size:1.06em; padding-inline:.54em; flex:1 0 auto }
+  .article-tabbar { row-gap:.32em }
+  .article-filter input { flex:1 }
+  .article-tabs,.article-panel { scroll-margin-top:8rem }
+}
+@media print {
+  .article-tabbar,.article-filter,.article-sort::after { display:none }
+  .article-panel[hidden] { display:block !important; content-visibility:visible !important }
+}

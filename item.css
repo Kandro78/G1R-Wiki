@@ -26,6 +26,10 @@
 .quest-help ol{padding-left:1.55rem}
 .quest-help li{padding-left:.2rem;margin:.5rem 0;line-height:1.5}
 .quest-help li::marker{font-weight:bold;color:var(--gold)}
+.quest-help ol>li>strong:first-child{display:block}
+.quest-help ol>li+li{margin-top:.8em}
+.quest-help summary #quest-walkthrough{display:inline;font:inherit;color:inherit;text-transform:none;letter-spacing:normal;border:0;background:none;margin:0;padding:0;scroll-margin-top:7rem}
+.quest-help summary #quest-walkthrough::after{content:none}
 .quest-help p:last-child{margin-bottom:.2rem}
 
 .quest-help .qresources{font-size:.91em;margin:.2rem 0 .45rem}
@@ -34,3 +38,46 @@
 .quest-help .qoptions strong{display:block;color:var(--gold)}
 .quest-help .qanswer{margin:.4rem 0;padding:.4rem .65rem;border-left:2px solid var(--gold)}
 .quest-help .qpart{margin:.55rem 0}
+.item-sheet .sell-check{margin:1rem 0;padding:.6rem 1rem;border-inline-start:3px solid var(--gold);background:var(--panel)}
+.item-sheet .sell-check h3,#shopping h3{margin:0;color:var(--gold-ink);font:600 1.28rem/1.3 var(--display)}
+.item-sheet .sell-check p{margin:.2em 0;max-width:70ch}
+.item-sheet .sell-check a{font-size:.92em}
+#shopping{scroll-margin-block-start:7rem;overflow-wrap:anywhere;clear:both}
+#shopping h2{margin-top:1.55rem}
+#shopping :is(select,input,button),.craft-plan .shop-add{box-sizing:border-box;font:inherit;max-width:100%;min-width:0;color:var(--fg);background:var(--panel);padding:.35rem .55rem;border:1px solid var(--border)}
+#shopping button,.craft-plan .shop-add{color:var(--gold-ink);cursor:pointer}
+#shopping button:hover,.craft-plan .shop-add:hover{border-color:var(--gold)}
+.craft-plan .shop-add{display:inline-block;margin:.35rem 0;background:var(--bg)}
+#shopping input[type=number]{width:5.2rem}
+#shopping input[type=checkbox]{accent-color:var(--gold);vertical-align:middle;width:1.05rem;height:1.05rem}
+#shopping select{cursor:pointer;text-overflow:ellipsis}
+#shopping :focus-visible,.craft-plan .shop-add:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#shopping :is(.shop-head,.shop-controls,.shop-options,.shop-amount){display:flex;align-items:center;gap:.45rem 1rem;flex-wrap:wrap}
+#shopping .shop-controls{gap:.45rem;margin-bottom:.6rem}
+#shopping .shop-controls select:nth-child(2){flex:1 1 14rem}
+#shopping .shop-save{display:block;margin:.5rem 0}
+#shopping .shop-goal{padding:.75rem .85rem;margin:.5rem 0;background:var(--panel);border:1px solid var(--border-soft)}
+#shopping .shop-goal :is(input,select,button){background:var(--bg)}
+#shopping .shop-head>:first-child{margin-inline-end:auto}
+#shopping .shop-options{margin-top:.5rem;font-size:.95em}
+#shopping .shop-options label{display:flex;align-items:center;gap:.4rem;max-width:100%;cursor:pointer}
+#shopping .shop-options input{flex:none}
+#shopping .shop-status:empty{display:none}
+#shopping .shop-results:not(:empty){margin-top:1.2rem}
+#shopping .shop-row{padding:.7rem 0;border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem 1rem;align-items:center}
+#shopping .shop-amount{font-variant-numeric:tabular-nums;justify-content:flex-end}
+#shopping :is(.shop-row small,.shop-note){display:block;font-size:.87em;color:var(--muted)}
+#shopping .shop-note{margin:.45rem 0}
+#shopping .shop-sources{grid-column:1/-1;font-size:.92em}
+#shopping .shop-missing{color:var(--gold-ink)}
+#shopping .shop-covered{color:var(--tested)}
+@media(max-width:980px){
+  #shopping .shop-row{grid-template-columns:1fr}
+  #shopping .shop-amount{justify-content:flex-start}
+}
+@media(max-width:600px){
+  #shopping .shop-controls{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  #shopping .shop-controls select:first-child{grid-column:1/-1}
+  #shopping .shop-options{display:grid;grid-template-columns:minmax(0,1fr)}
+  #shopping :is(button,input[type=number],select),.craft-plan .shop-add{min-height:42px}
+}

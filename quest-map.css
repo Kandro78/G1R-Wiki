@@ -1,0 +1,91 @@
+.quest-page .quest-map {
+  margin: .4rem 0 .85rem;
+  padding: 0;
+  border-block: 1px solid var(--border);
+  font-size: .92em;
+}
+.quest-page .quest-map > summary { color: var(--link); }
+.quest-map .qm-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 27%);
+  gap: 1em;
+  align-items: center;
+  padding-bottom: .7rem;
+}
+.quest-map .qm-view {
+  isolation: isolate;
+  width: 100%;
+  height: 178px;
+  outline: 1px solid var(--border);
+  background: var(--stone);
+  color: var(--stone-fg);
+  font-family: var(--sans);
+  touch-action: pan-y;
+}
+.quest-map .qm-tools { display: grid; gap: .55em; min-width: 0; line-height: 1.4; }
+.quest-map .qm-tools select {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: .3em;
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.quest-map .qm-tools small { color: var(--muted); font-size: .9em; }
+.quest-map .qm-view .leaflet-bar { border: 1px solid #6f614a; border-radius: 2px; }
+.quest-map .qm-view .leaflet-bar a {
+  color: #f0d699;
+  background: #17191c;
+  text-decoration: none;
+  border-color: #6f614a;
+  border-radius: 0;
+  width: 30px;
+  height: 30px;
+  line-height: 30px;
+}
+.quest-map .qm-view .leaflet-bar a:hover { background: #423828; }
+.quest-map .qm-view .leaflet-bar .leaflet-disabled { color: #908978; }
+.quest-map .qm-view .qm-pin {
+  display: grid;
+  place-items: center;
+  color: #fff3d3;
+  font: 600 13px/1 var(--sans);
+}
+.quest-map .qm-pin b {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  background: #39291b;
+  border: 2px solid #ffdb82;
+  box-shadow: 0 0 0 1px #20160a, 0 2px 6px #000b;
+  border-radius: 50%;
+}
+.quest-map .qm-pin b:empty { min-width: 12px; height: 12px; background: #8d311e; }
+.quest-map .qm-pin span {
+  visibility: hidden;
+  position: absolute;
+  bottom: 28px;
+  background: #17191cf2;
+  padding: 4px 7px;
+  border: 1px solid #8a7952;
+  border-radius: 2px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.quest-map .qm-pin.label-below span { bottom: auto; top: 28px; }
+.quest-map .qm-pin:is(.show-name, :hover, :focus-visible) span { visibility: visible; }
+.quest-map .qm-pin:is(.is-current, :hover, :focus-visible) b { background: #f8cc63; color: #251707; border-color: #fff; }
+@media (max-width: 960px) {
+  .quest-map .qm-body { grid-template-columns: minmax(0, 1fr); gap: .55em; }
+  .quest-map .qm-tools { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .quest-map .qm-tools small { grid-column: 1 / -1; }
+  .quest-map .qm-view { height: 158px; }
+}
+@media (max-width: 360px) {
+  .quest-map .qm-tools { grid-template-columns: minmax(0, 1fr); }
+}
+@media print { .quest-map { display: none; } }

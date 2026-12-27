@@ -1,6 +1,6 @@
 
 /* Look: the game's own. Noto Serif body (the game's UI font), Grenze 600 headings (a free stand-in for the game's Boucherie Block),
-   dark stone and journal parchment, ore-gold accents. Dark only (the game’s menus are dark); parchment stays for notes and quest-log scraps.
+   dark stone and journal parchment, ore-gold accents. The default matches the game's dark menus.
    Layout: fixed header with the game hubs; article pages keep a wiki layout (side column, infobox, contents); the main page is full bleed. */
 :root {
   --gold: #bc8b1e; --stone: #131417; --stone-2: #1f2125; --stone-fg: #ebe6df; --stone-muted: #9d9891; --gold-lt: #d6a947;

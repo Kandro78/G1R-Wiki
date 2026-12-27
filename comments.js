@@ -90,7 +90,11 @@ window.WikiComments = (() => {
     const newBtn = el('button', t('Newest', 'Neueste'));
     newBtn.type = 'button';
     newBtn.setAttribute('aria-pressed', 'false');
-    sortBar.append(topBtn, newBtn);
+    const patch = el('select', null, 'comment-patch');
+    patch.setAttribute('aria-label', t('Filter by game version', 'Nach Spielversion filtern'));
+    patch.hidden = true;
+    patch.onchange = render;
+    sortBar.append(topBtn, newBtn, patch);
     head.append(heading, sortBar);
 
     const listHost = el('div', null, 'comment-list');
@@ -153,7 +157,14 @@ window.WikiComments = (() => {
       'comment-note'
     );
 
-    form.append(nameLabel, hpWrap, bodyLabel, row, tsSlot, submitRow, privacy);
+    const versionLabel = el('label',t('Game version (optional)','Spielversion (optional)'));
+    const versionInput = el('input');
+    versionInput.type = 'text';
+    versionInput.maxLength = 15;
+    versionInput.pattern = '[0-9]{1,3}([.][0-9]{1,3}){1,3}';
+    versionInput.title = t('Use numbers and dots, for example 1.1','Verwende Zahlen und Punkte, z. B. 1.1');
+    versionLabel.append(versionInput);
+    form.append(nameLabel, hpWrap, bodyLabel, versionLabel, row, tsSlot, submitRow, privacy);
     compose.append(form);
 
     const innerHost = el('div');
@@ -203,7 +214,7 @@ window.WikiComments = (() => {
     }
 
     function sortedComments() {
-      const arr = [...state.comments];
+      const arr = state.comments.filter(c => !patch.value || c.version === patch.value);
       if (state.sort === 'new') arr.sort((a, b) => b.created_at - a.created_at);
       else arr.sort((a, b) => b.votes - a.votes || b.created_at - a.created_at);
       return arr;
@@ -215,7 +226,13 @@ window.WikiComments = (() => {
         (state.loaded ? ' (' + state.comments.length + ')' : '');
       listHost.replaceChildren();
       if (!state.loaded) return;
+      const versions = [...new Set(state.comments.map(c=>c.version).filter(Boolean))].sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
+      const old = patch.value;
+      patch.replaceChildren(new Option(t('All versions','Alle Versionen'),''), ...versions.map(v=>new Option('v'+v,v)));
+      patch.hidden = versions.length < 2;
+      if (!patch.hidden && versions.includes(old)) patch.value = old;
       const rows = sortedComments();
+      if (patch.value) heading.textContent = t('Comments & tips','Kommentare und Tipps')+' ('+rows.length+' / '+state.comments.length+')';
       if (!rows.length) {
         listHost.append(
           el(
@@ -235,7 +252,13 @@ window.WikiComments = (() => {
         const main = el('div', null, 'comment-main');
         const metaRow = el('div', null, 'comment-meta');
         metaRow.append(el('span', c.author, 'comment-author'));
-        metaRow.append(el('span', 'v' + c.version, 'comment-badge'));
+        if (c.version) {
+          const badge = el('span', 'v' + c.version, 'comment-badge');
+          badge.title = t('Game version supplied by the author or the wiki default when posted.','Spielversion laut Verfasser oder Wiki-Standard zum Zeitpunkt des Kommentars.');
+          metaRow.append(badge);
+          if(state.version && c.version.localeCompare(state.version,'en',{numeric:true}) < 0)
+            metaRow.append(el('span', t('Earlier patch','Älterer Patch'), 'comment-earlier'));
+        }
         metaRow.append(el('span', fmtDate(c.created_at)));
         if (c.spoiler) metaRow.append(el('span', t('Spoiler', 'Spoiler'), 'comment-badge spoiler-tag'));
 
@@ -328,6 +351,8 @@ window.WikiComments = (() => {
         state.comments = Array.isArray(data.comments) ? data.comments : [];
         state.voted = new Set(Array.isArray(data.voted) ? data.voted : []);
         state.siteKey = data.siteKey || '';
+        state.version = data.version || '';
+        versionInput.placeholder = state.version ? t('Wiki default ','Wiki-Standard ') + state.version : '1.1';
         state.loaded = true;
         status.textContent = '';
         render();
@@ -391,6 +416,7 @@ window.WikiComments = (() => {
             lang,
             slug,
             author: nameInput.value.trim(),
+            version: versionInput.value.trim(),
             body,
             spoiler: spoilerInput.checked,
             token: state.token,
@@ -400,6 +426,7 @@ window.WikiComments = (() => {
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok) throw new Error(data.error || t('Could not post comment.', 'Kommentar konnte nicht gespeichert werden.'));
         if (data.comment) state.comments.unshift(data.comment);
+        patch.value='';
         state.loaded = true;
         bodyInput.value = '';
         spoilerInput.checked = false;

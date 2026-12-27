@@ -5,8 +5,8 @@ function playTools(p,art,chapter,de,save){
  const el=(tag,text='')=>{let v=document.createElement(tag);v.textContent=text;return v}
  const url=k=>(de?'de/':'')+by[k].route
  function link(k,title){const a=el('a',title||tr(by[k].title));a.href=url(k);return a}
- const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('g1r.'+k))??d}catch{return d}}
- const write=(k,v)=>{try{localStorage.setItem('g1r.'+k,JSON.stringify(v))}catch{}}
+ const read=(k,d)=>{try{return JSON.parse((window.RunStore?.local || localStorage).getItem('g1r.'+k))??d}catch{return d}}
+ const write=(k,v)=>{try{(window.RunStore?.local || localStorage).setItem('g1r.'+k,JSON.stringify(v))}catch{}}
  const button=(label,fn)=>{const a=el('button',label);a.type='button';a.onclick=fn;return a}
  const section=(title,parent)=>{const d=el('details');d.append(el('summary',title));parent.append(d);return d}
  const s=p.slug,ctrl=$('.control',art),footer=$('#foot')
@@ -14,8 +14,18 @@ function playTools(p,art,chapter,de,save){
  if(ctrl){
    const b=button(t('Spoiler shield','Spoilerschutz'),()=>{write('safe',!safe);location.reload()})
    b.setAttribute('aria-pressed',String(safe));b.title=t('Temporarily use the chapter 1 limit and hide story details. Your saved chapter stays unchanged.','Vorübergehend Kapitel 1 anzeigen und Storydetails verbergen. Dein eingestelltes Kapitel bleibt erhalten.')
+   if(s==='main'){
+     const label=el('label',t('Chapter limit','Kapitelgrenze'))
+     label.htmlFor='chapter'
+     label.className='chapter-label'
+     ctrl.prepend(label)
+   }
    ctrl.append(b)
-   if(safe){$('#chapter').disabled=true;b.textContent+=' ✓'}
+   if(safe){
+     $('#chapter').disabled=true
+     b.textContent=t('Turn off spoiler shield','Spoilerschutz ausschalten')
+     if(s==='main')ctrl.append(el('small',t('The shield sets the limit to chapter 1.','Der Schutz setzt die Grenze auf Kapitel 1.')))
+   }
  }
  if(safe){
    document.documentElement.classList.add('safe-mode')
@@ -49,11 +59,9 @@ function playTools(p,art,chapter,de,save){
    const quests=W.pages.filter(q=>q.walk||q.parent==='quests').filter(q=>!chapter||+q.info.Chapter<=chapter)
    const left=quests.filter(q=>!read('done.'+q.slug,false)&&!['Succeeded','Failed'].includes(save?.questStates?.[q.slug]))
    const now=left.filter(q=>save?.questStates?.[q.slug]==='Running')
-   const checked=quests.filter(q=>read('done.'+q.slug,false)||save?.questStates?.[q.slug]==='Succeeded').length
-   const ch=save?.chapter||chapter
-   home.append(link('chapter-check',(ch?t('Chapter ','Kapitel ')+ch+' · ':'')+(!checked?t('Track quests','Quests verfolgen'):checked+t(' of ',' von ')+quests.length+t(' checked off',' abgehakt'))))
+   home.append(link('chapter-check',t('Before changing chapters','Vor dem Kapitelwechsel')))
    if(!safe&&now.length)home.append(link(now[0].slug,t('Resume quest · ','Quest fortsetzen · ')+tr(now[0].title)))
-   home.append(link('updates',t('24 Dec 2026 · What changed','24.12.2026 · Änderungen')))
+   home.append(link('updates',t('Wiki updates','Wiki-Updates')))
    const resume=!safe&&(now.length||latest.length)
    if(resume){
      const active=now.length?home.querySelector('a[href="'+url(now[0].slug)+'"]'):home.querySelector('a')
@@ -63,10 +71,17 @@ function playTools(p,art,chapter,de,save){
        for(const recentLink of home.querySelectorAll('a'))if(recentLink.href===active.href&&recentLink.parentElement===home)recentLink.remove()
      }
    }
-   ctrl?.after(home)
+   if(ctrl){
+     const strip=el('div')
+     strip.className='home-controls'
+     const toolsLink=ctrl.querySelector('a[href$="#tools"]')
+     if(toolsLink)home.prepend(toolsLink)
+     ctrl.before(strip)
+     strip.append(ctrl,home)
+   }
    const offline=section(t('Offline reading','Offline lesen'),$('#tools'))
    const message=el('output')
-   offline.append(el('p',t('Download article text and tools for this language. Images and large maps are cached as you view them. Keep this tab open during download.','Lade Artikeltexte und Werkzeuge in dieser Sprache. Bilder und große Karten werden beim Aufruf gespeichert. Lass diesen Tab während des Downloads offen.')))
+   offline.append(el('p',t('Download the articles and tools in this language. Keep this tab open until the download finishes. Open any pictures or maps you need while you’re still online.','Lade die Artikel und Werkzeuge in dieser Sprache herunter. Lass diesen Tab offen, bis der Download fertig ist. Öffne Bilder und Karten, die du brauchst, solange du noch online bist.')))
    offline.append(button(t('Download articles','Artikel herunterladen'),async ev=>{
      const action=ev.currentTarget
      if(!navigator.serviceWorker||!window.caches){message.textContent=t('Offline storage unavailable','Offline-Speicher nicht verfügbar');return}
@@ -77,8 +92,12 @@ function playTools(p,art,chapter,de,save){
        const files=new Set(W.pages.map(x=>new URL((de?'de/':'')+(x.route||'./'),document.baseURI).href))
        for(const name of ['map.html','leaflet.js','leaflet.css','fonts.css','boot.js','save-reader-worker.js','save-reader.wasm','save-reader-recipes.json','save-reader-npcs.json','save-reader-items.json','save-reader-quests.json',W.searchFile])files.add(new URL(name,document.baseURI).href)
        let bad=0,done=0
+       // Article scripts and styles are discovered below. The inline quest map
+       // creates its image at runtime, so include it in the initial download.
+       files.add(new URL('img/worldmap.webp',document.baseURI).href)
+       files.add(new URL('img/worldmap-full.webp',document.baseURI).href)
+       for(const a of all('link[rel=stylesheet],script[src]'))files.add(a.src||a.href)
        const queue=[...files]
-       for(const a of all('link[rel=stylesheet],script[src]'))queue.push(a.src||a.href)
        let pending=0
        await Promise.all(Array.from({length:3},async()=>{
          while(queue.length){
@@ -231,7 +250,7 @@ function playTools(p,art,chapter,de,save){
      result.append(el('small',t('Same listed price per trader. Uses cumulative stock, largest supply first. Earlier purchases, access and skills are not checked.','Gleicher Listenpreis je Händler. Kumulierte Bestände, größtes Angebot zuerst. Frühere Käufe, Zugang und Fertigkeiten bleiben unberücksichtigt.')))
      if(missing.length){
        const a=el('a',t('Map missing materials','Fehlende Zutaten auf der Karte'));a.href='map.html?materials=1'+(de?'&lang=de':'')
-       a.onclick=()=>{try{sessionStorage.setItem('g1r.materials',JSON.stringify(missing))}catch{}}
+       a.onclick=()=>{try{(window.RunStore?.session || sessionStorage).setItem('g1r.materials',JSON.stringify(missing))}catch{}}
        result.append(el('br'),a)
      }
      const stationMap=el('a',t('Workstations on map','Werkstätten auf der Karte'))
@@ -251,6 +270,7 @@ function playTools(p,art,chapter,de,save){
      }
    }
    ctrl.after(root);render()
+   window.WikiShopping?.mount({root,choice,runs,preset,era,chapter,de,save})
  }
  window.WikiComments?.mount(p,art,chapter,de)
 }
