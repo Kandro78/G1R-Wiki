@@ -26,6 +26,17 @@ window.QuestMap = (() => {
         }
       }
     }
+    for (const {xy:[x,y],title,step,item,container} of WIKI.questLandmarks || []) {
+      const target = new URL(full.href)
+      target.searchParams.delete('pin')
+      target.searchParams.set('step', step)
+      if (container) target.searchParams.set('container', [x,y].join(','))
+      else {
+        target.searchParams.set('pin', item || 'item-hellcap')
+        target.searchParams.set('near', 'south-gate')
+      }
+      points.push({name:title[Number(de)], ll:L.latLng(-y*height,x*width), target})
+    }
     if (!points.length) return
 
     const heading = t('Quest locations', 'Orte der Quest')
@@ -63,10 +74,13 @@ window.QuestMap = (() => {
     const fit = {paddingTopLeft: [54, 41], paddingBottomRight: [31, 25], maxZoom: 0, animate: false}
     function frame() {
       const chosen = points[select.value]
-      const target = new URL(full.href)
-      if (chosen) target.searchParams.set('pin', chosen.key)
+      const target = chosen?.target || new URL(full.href)
+      if (chosen?.key) {
+        target.searchParams.set('pin', chosen.key)
+        target.searchParams.delete('guide')
+      }
       link.href = target.href
-      if (chosen) map.setView(chosen.ll, -.5, {animate: false})
+      if (chosen) map.setView(chosen.ll, chosen.target ? 2 : -.5, {animate: false})
       else map.fitBounds(all, fit)
     }
 

@@ -24,17 +24,17 @@ function playTools(p,art,chapter,de,save){
    if(safe){
      $('#chapter').disabled=true
      b.textContent=t('Turn off spoiler shield','Spoilerschutz ausschalten')
-     if(s==='main')ctrl.append(el('small',t('The shield sets the limit to chapter 1.','Der Schutz setzt die Grenze auf Kapitel 1.')))
+     if(s==='main')ctrl.append(el('small',t('The shield limits all playthroughs to chapter 1.','Der Schutz begrenzt alle Durchgänge auf Kapitel 1.')))
    }
  }
  if(safe){
    document.documentElement.classList.add('safe-mode')
-   for(const node of all('.reader details,.spoiler,details[open]',art))if(!node.closest('#tools,.place-page,.beast-page'))node.removeAttribute('open')
-   if(['quest-bugs','factions','before-joining','updates','spells','combat','builds','returning'].includes(s)||p.parent==='quests'&&Number(p.info.Chapter)<=1){
+   for(const node of all('.reader details,.spoiler,details[open]',art))if(node.id!=='before-selling'&&!node.closest('#tools,.place-page,.beast-page'))node.removeAttribute('open')
+   if(['quest-bugs','factions','updates','spells','combat','builds','returning'].includes(s)){
      const root=$('.handbook,.quest-page,.magic-page',art)
      if(root){const d=section(t('Reveal article details','Artikeldetails anzeigen'),art);d.append(root)}
    }
-   if(s==='main')for(const box of all('#achievements,#tracker'))box.open=false
+   if(s==='main'&&location.hash==='#tracker')$('#tracker').open=true
  }
  const top=button('↑',()=>window.scrollTo(0,0));top.className='up-link';top.setAttribute('aria-label',t('Back to top','Nach oben'));footer.append(top)
  const toggle=()=>top.hidden=window.scrollY<850;toggle();window.addEventListener('scroll',toggle,{passive:true})

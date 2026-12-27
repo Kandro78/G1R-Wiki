@@ -1,5 +1,14 @@
 .quest-page{clear:both;overflow-wrap:anywhere;display:flow-root}
 .quest-page [hidden]{display:none!important}
+.quest-page .qfocus{margin:.75rem 0 1rem;line-height:1.55}
+.quest-page .qfocus h3{margin:.85rem 0 .45rem}
+.quest-page .qfocus label{display:block;margin:.4rem 0}
+.quest-page .qfocus label+label,.quest-page .qfocus p{color:var(--muted);font-size:.92em}
+.quest-page .qfocus button,.quest-page .qconfirm{margin:.25rem .4rem .25rem 0}
+.quest-page .qfocus input{width:1rem;height:1rem;vertical-align:middle}
+.quest-page .quest-full{clear:both;border-top:1px solid var(--border)}
+.quest-page #quest-help-answers p+p{border-top:1px solid var(--border);padding-top:.6rem;margin-top:.6rem}
+.quest-page [id^="guide-step-"],.quest-page #quest-help-answers,.quest-page #quest-warning,.quest-page #quest-goal,.quest-page #quest-current{scroll-margin-top:9rem}
 .quest-page .infobox{width:min(285px,100%);margin:0 0 1rem 1rem}
 .quest-page>h2:first-of-type{clear:none;margin-top:1rem}
 .quest-page .qbody{padding-top:.25em}

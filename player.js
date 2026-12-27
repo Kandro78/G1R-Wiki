@@ -12,7 +12,7 @@ const chapter=read('safe',false)?1:read('chapter',0), later=p=>chapter && Number
 const select=(id,opts,label)=>`<select id="${id}" aria-label="${label}">${opts.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`
 const extra=(r,html)=>r.insertAdjacentHTML('afterbegin',html)
 const names={schwert:'sword',bogen:'bow',armbrust:'crossbow',erz:'ore',heiltrank:'healing',einhänder:'one handed',zweihänder:'two handed',schlösser:'lockpicking',schlossknacken:'lockpicking','schlösser knacken':'lockpicking','altes lager':'old camp','neues lager':'new camp',sumpflager:'swamp camp',stärke:'strength',geschick:'dexterity',lehrer:'teachers',waffen:'weapons',rüstung:'armor',tränke:'potions',karte:'map'}
-const translate=s=>names[s.toLowerCase()]||s
+const translate=s=>Object.hasOwn(names,s.toLowerCase())?names[s.toLowerCase()]:s
 const skills=(window.WIKI.lessons||by.teachers.md).split('\n').filter(l=>l.startsWith('| ')&&/\d+ LP/.test(l)).map(l=>l.split('|').slice(1,4).map(x=>x.trim()))
 let category='',q
 function init(input){
@@ -30,8 +30,17 @@ function init(input){
 }
 function pick(h,raw){
  if(!h)return
+ $('#qres').hidden=true
  if(raw.trim())store('recent',[raw,...read('recent',[]).filter(s=>s!==raw)].slice(0,6))
  if(h.target){location.assign(h.target);return}
+ if(h.guide&&h.go&&!chapter&&h.slug===$('[name=wiki-page]')?.content){
+   const section=document.getElementById(h.go)
+   if(section){
+     window.ArticleTabs?.reveal(section)
+     for(let group=section.closest('details');group;group=group.parentElement.closest('details'))group.open=true
+     section.scrollIntoView({block:'center'})
+   }
+ }
  location.assign(url(h.slug)+(h.go?'#'+encodeURIComponent(h.go):''))
 }
 function near(a,b){
@@ -42,31 +51,39 @@ function near(a,b){
 }
 function results(raw,hits,r){
  const v=translate(raw).toLowerCase()
+ const de=document.documentElement.lang==='de'
  if(!v){
    category=''
    const recRaw=read('recent',[]),rec=Array.isArray(recRaw)?recRaw.filter(s=>typeof s==='string'):[]
    r.innerHTML=rec.map(s=>`<li><button data-query="${esc(s)}">${esc(s)}</button></li>`).join('')
    r.hidden=!rec.length;return []
  }
- const matchesCategory=p=>p.parent===category||category==='guides'&&['joining-a-camp','teachers','difficulty','crafting','spells'].includes(p.slug)||category==='recipes'&&p.crafted||category==='teachers'&&p.isTeacher||category==='spells'&&['Runes','Scrolls'].includes(p.info.Category)||category==='equipment'&&p.isGear
- const aliases=pages.filter(p=>p.de&&p.de.toLowerCase().includes(v)||near(v,p.title.toLowerCase())).map(p=>({slug:p.slug,label:p.title,sub:p.de||p.parent||'Guide'}))
+ const matchesCategory=p=>p.parent===category||category==='guides'&&(p.nav==='Guides'||['crafting','spells'].includes(p.slug))||category==='recipes'&&p.crafted||category==='teachers'&&p.isTeacher||category==='spells'&&['Runes','Scrolls'].includes(p.info.Category)||category==='equipment'&&p.isGear
+ const aliases=pages.filter(p=>near(v,p.title.toLowerCase())).map(p=>({slug:p.slug,label:p.title,sub:p.de||p.parent||'Guide'}))
+ const extraHits=Field.relevant(raw,chapter)
+ const matchedSteps=new Set(extraHits.filter(h=>h.guide).map(h=>h.slug))
  const seen=new Set()
- hits=[...hits.filter(h=>h.label.toLowerCase()===v),...hits,...aliases].filter(h=>{
+ hits=[...extraHits,...hits,...aliases].filter(h=>{
    const p=by[h.slug],k=h.slug+'#'+(h.go||'')
-   if(later(p)||chapter&&h.go&&/spoiler|vision/i.test(h.label)||chapter&&p.parent==='locations'&&!p.title.toLowerCase().includes(v)&&!p.de.toLowerCase().includes(v)||chapter&&p.parent==='story'&&h.go||chapter&&h.go&&/chapter [1-6]/i.test(h.label)&&+h.label.match(/chapter (\d)/i)[1]>chapter||category&&!matchesCategory(p)||seen.has(k))return false
+   if(matchedSteps.has(h.slug)&&!h.guide&&h.priority===undefined)return false
+   if(later(p)||chapter&&h.go&&/spoiler|vision/i.test(h.label)||chapter&&p.parent==='locations'&&h.priority===undefined&&!p.title.toLowerCase().includes(v)&&!p.de.toLowerCase().includes(v)||chapter&&p.parent==='story'&&h.go||chapter&&h.go&&/chapter [1-6]/i.test(h.label)&&+h.label.match(/chapter (\d)/i)[1]>chapter||category&&!matchesCategory(p)||seen.has(k))return false
    seen.add(k);return true
  })
  hits=Field.rank(raw,hits,category)
  const skill=v.length>=3&&skills.find(row=>v.includes(row[0].split(' (')[0].toLowerCase()))
  const answer=skill&&!category?`<li class="answer">${link('teachers',skill[0]+' · '+skill[1])}${esc(skill[2].replace(/<br>/g,' / ').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1'))}</li>`:''
- const cats=['All results','items','characters','quests','locations','bestiary','guides','recipes','teachers','spells','equipment']
- r.innerHTML='<li>'+select('category',cats,'Search category')+'</li>'+answer+(hits.map((h,i)=>{
+ const cats=['','items','characters','quests','locations','bestiary','guides','recipes','teachers','spells','equipment']
+ const labels=de?['Alle Ergebnisse','Gegenstände','Charaktere','Quests','Orte','Bestiarium','Spielhilfen','Rezepte','Lehrer','Zauber','Ausrüstung']
+   :['All results','Items','Characters','Quests','Locations','Bestiary','Guides','Recipes','Teachers','Spells','Equipment']
+ const picker='<select data-original id="category" aria-label="'+(de?'Suchkategorie':'Search category')+'">'+cats.map((key,i)=>'<option value="'+key+'">'+labels[i]+'</option>').join('')+'</select>'
+ const noHits=de?'Keine Treffer. Versuche es mit weniger Wörtern oder einer anderen Kategorie.':'No matches. Try fewer words or another category.'
+ r.innerHTML='<li>'+picker+'</li>'+answer+(hits.map((h,i)=>{
   const p=by[h.slug]
   return `<li class="hit"><a href="${url(h.slug)}" data-hit="${i}">${p.icon?`<img src="${p.icon}" alt="">`:''}${esc(h.label)}<small>${esc(p?.parent==='items'&&p.dist?.[+(document.documentElement.lang==='de')]||h.sub)}</small></a>${mapLink(p)}</li>`
- }).join('')||'<li>No results in this category.</li>')
+ }).join('')||'<li role="status">'+noHits+'</li>')
  const cat=$('#category',r);cat.value=category||cats[0]
  cat.onchange=()=>{category=cat.selectedIndex?cat.value:'';q.dispatchEvent(new Event('input'));q.focus()}
- Field.results(r,hits,raw);r.hidden=false;return hits
+ r.hidden=false;Field.results(r,hits,raw);return hits
 }
 function counts(){
  $$('[data-count]').forEach(n=>{
@@ -118,6 +135,34 @@ function tools(root){
   group('bonus',t('Stat potions','Attributstränke'),t('These potions permanently raise your stats. Tick each type you’ve used. Drinking the same potion twice still counts as one type.','Diese Tränke erhöhen deine Werte dauerhaft. Hake jede Sorte ab, die du getrunken hast. Jede Sorte zählt nur einmal.'),potions)+
   group('achievements',t('Achievements','Erfolge'),achieveHint,reminders)+
   '<details id="saved"><summary>'+t('Bookmarks','Lesezeichen')+' ('+saved.length+')</summary><p class="tool-hint">'+bookmarkHelp+'</p>'+saved.map(p=>'<div>'+link(p.slug)+'</div>').join('')+'</details>'
+ const partial=document.createElement('div')
+ partial.className='quest-resume'
+ $('.find-quest',root).before(partial)
+ const progressSave=window.ItemPage?.get()?.questStates||{}
+ const resume=()=>{
+   partial.replaceChildren()
+   for(const p of quests){
+     if(later(p)||read('done.'+p.slug)||['Succeeded','Failed'].includes(progressSave[p.slug]))continue
+     const n=window.WIKI.questSteps?.[p.slug]||0
+     let checked=0
+     for(let i=0;i<n;i++)if(read('step.'+p.slug+'.'+i))checked++
+     if(!checked)continue
+     const a=document.createElement('a')
+     a.href=url(p.slug)+(chapter?'#quest-current':'#quest-checklist')
+     a.textContent=title(p)+' · '+checked+'/'+n+t(' checked',' abgehakt')
+     partial.append(a)
+   }
+   partial.hidden=!partial.childElementCount
+   if(!partial.hidden){
+     const h=document.createElement('h3')
+     h.textContent=t('Continue a quest','Quest fortsetzen')
+     partial.prepend(h)
+   }
+ }
+ resume()
+ $('#tracker',root).addEventListener('change',ev=>{
+   if(ev.target.dataset.save?.startsWith('done.'))queueMicrotask(resume)
+ })
  $('#find-tracked',root).oninput=ev=>{
   const term=ev.target.value.trim().toLowerCase()
   let found=false
@@ -181,6 +226,45 @@ function catalog(art){
  <div id="compare"></div><p id="matches" aria-live="polite"></p>
  <div class="table-wrap"><table class="wikitable"><thead><tr><th>Compare</th>${['Name','Damage','Requires','Value','Weight'].map(k=>`<th aria-sort="none"><button data-sort="${k}">${k}</button></th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>`
  const foldFilters=document.querySelector('.more-filters')
+ // Reuse the item sheet's wording, including alternative hand-ins. Do not
+ // sum quantities across quest branches or assume that extras can be sold.
+ const uses=window.WIKI.questUses||[]
+ if(uses.length){
+  const sale=document.createElement('details')
+  sale.id='before-selling'
+  sale.dataset.original=''
+  const t=(en,de)=>german?de:en
+  sale.innerHTML='<summary>'+t('Before you sell','Vor dem Verkauf')+'</summary>'+
+    '<p>'+t('Check which quests use an item. The same item can count for more than one quest. Check crafting uses on the item page.','Sieh nach, wofür du einen Gegenstand brauchst. Ein Stück kann für mehrere Quests zählen. Zutaten für die Herstellung stehen auf der Gegenstandsseite.')+'</p>'+
+    '<label>'+t('Item or quest','Gegenstand oder Quest')+' <input type="search" autocomplete="off"></label> <output aria-live="polite"></output><ul></ul>'
+  const field=$('input',sale),list=$('ul',sale)
+  const saved=window.ItemPage?.get()?.questStates||{}
+  const fold=s=>s.toLocaleLowerCase().replace(/[’']/g,'').replace(/ä|ae/g,'a').replace(/ö|oe/g,'o').replace(/ü|ue/g,'u').replace(/ß/g,'ss')
+  const entries=uses.map(([slug,lines])=>[by[slug],lines]).sort(([a],[b])=>collator.compare(itemName(a),itemName(b)))
+  const refresh=()=>{
+   if(!sale.open)return
+   const term=fold(field.value.trim())
+   const rows=[]
+   for(const [item,lines] of entries){
+    const itemHit=fold(itemName(item)+' '+item.title).includes(term)
+    const shown=lines.filter(([q])=>!later(by[q])&&(itemHit||!chapter&&fold(itemName(by[q])+' '+by[q].title).includes(term)))
+    if(!shown.length)continue
+    const body=shown.map(([q,line])=>{
+     const closed=['Succeeded','Failed'].includes(saved[q])||saved[q]!=='Running'&&read('done.'+q)
+     if(closed)return '<p>'+t('Quest marked as finished','Quest als beendet markiert')+(chapter?'':' · '+link(q,itemName(by[q])))+'</p>'
+     if(!chapter)return line
+     return '<details><summary>'+t('Quest in chapter ','Quest in Kapitel ')+Number(by[q].info.Chapter)+'</summary>'+line+'</details>'
+    }).join('')
+    rows.push('<li>'+display(item)+body+'</li>')
+   }
+   list.innerHTML=rows.join('')
+   $('output',sale).textContent=rows.length?t('Matches · ','Treffer · ')+rows.length:t('No matching entries. Check the item page before selling.','Kein Treffer. Prüfe vor dem Verkauf die Gegenstandsseite.')
+  }
+  if(chapter)$('label',sale).firstChild.textContent=t('Item name','Gegenstandsname')+' '
+  field.addEventListener('input',refresh)
+  sale.addEventListener('toggle',refresh)
+  section.querySelector('.dir-filter').after(sale)
+ }
  if(foldFilters)foldFilters.open=matchMedia('(min-width:761px)').matches
  const accessories=list=>{
    if(list.length<2||list.some(p=>!['Item_Ring','Item_Amulet'].includes(p.slot)))return ''
@@ -268,6 +352,38 @@ function recipe(art){
  box.oninput()
 }
 
+function campOptions(art,s,limit){
+ const de=document.documentElement.lang==='de',t=(en,ger)=>de?ger:en
+ const camps=[
+  ['old',t('Old Camp','Altes Lager'),t('Reach level 5, pass Diego’s test and earn at least 16 standing in the Outer Ring.','Erreiche Stufe 5, bestehe Diegos Prüfung und sammle mindestens 16 Rufpunkte im Außenring.')],
+  ['new',t('New Camp','Neues Lager'),t('Reach level 5, earn 45 standing and complete the raid for Lares.','Erreiche Stufe 5, sammle 45 Rufpunkte und erledige den Überfall für Lares.')],
+  ['swamp',t('Swamp Camp','Sumpflager'),t('Reach level 5 and win the support of four of the five gurus.','Erreiche Stufe 5 und gewinne vier der fünf Gurus für dich.')]
+ ]
+ const box=document.createElement('section')
+ box.className='camp-choices'
+ const joining=s==='joining-a-camp'
+ const lead=t('Finish any jobs you want to keep before accepting membership. Check the camp you plan to join.','Erledige offene Aufgaben vor der Aufnahme. Prüfe, welchem Lager du beitreten möchtest.')
+ box.innerHTML='<p>'+lead+'</p><div class="welcome">'+camps.map(([key,name,entry])=>{
+   const route='quest-admission-to-the-'+key+'-camp'
+   const jobs=(window.WIKI.campLocks||[]).filter(([id,locks])=>locks.includes(route)&&!later(by[id]))
+   const list=jobs.map(([id])=>{
+     const title=de?by[id].de||window.DE?.[by[id].title]||by[id].title:by[id].title
+     const done=read('done.'+id)
+     return '<li>'+link(id,title)+(done?t(' · Checked off',' · Abgehakt'):'')+'</li>'
+   }).join('')
+   return '<section><h3>'+link(route,name)+'</h3>'+(joining?'<p>'+entry+'</p>':'')+
+    '<details><summary>'+t('Quests that close on joining','Quests, die beim Beitritt enden')+' ('+jobs.length+')</summary><ul>'+list+'</ul></details></section>'
+ }).join('')+'</div>'
+ if(limit){
+   const more=document.createElement('details')
+   more.className='camp-full'
+   more.innerHTML='<summary>'+t('Show all chapters and story consequences','Alle Kapitel und Folgen für die Handlung anzeigen')+'</summary>'
+   more.append(...art.childNodes)
+   art.append(box,more)
+   $('#navpage').hidden=true
+ }else extra(art,box.outerHTML)
+}
+
 function mount(p,art){
  const s=p.slug
  if(later(p)){
@@ -300,17 +416,11 @@ function mount(p,art){
  else if(s==='teachers'){
   extra(art,'<div class="player bar"><input id="teacher" type="search" aria-label="Find teacher" placeholder="Skill or teacher"><a href="./#build">Plan learning points</a></div>')
   $('#teacher').oninput=e=>$$('tbody tr',art).forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase()))
- }else if(s==='joining-a-camp'){
-  const german=document.documentElement.lang==='de'
-  const entry=german?{'Old Camp':'Stufe 5 · Mehr als 15 Rufpunkte','New Camp':'Stufe 5 · 45 Rufpunkte und der Überfall','Swamp Camp':'Stufe 5 · Vier der fünf Baals müssen zustimmen'}:{'Old Camp':'Level 5 · More than 15 standing points','New Camp':'Level 5 · 45 standing points and The Raid','Swamp Camp':'Level 5 · Support from four of five baals'}
-  const ranks={'Old Camp':'Schatten, dann Gardist oder Feuermagier.','New Camp':'Bandit, dann Söldner und später Wassermagier.','Swamp Camp':'Novize, dann Templer.'}
-  const paths=p.md.split(/^## /m).slice(1).filter(t=>t.includes('Ranks:'))
-  extra(art,'<div class="welcome">'+paths.map(t=>`<section><h3>${esc(t.split('\n')[0])}</h3><p>${entry[t.split('\n')[0]]||''}</p>${esc(german?ranks[t.split('\n')[0]]:t.match(/Ranks: (.+)/)[1])}</section>`).join('')+'</div>')
- }
+ }else if(s==='joining-a-camp'||s==='missable'||chapter&&s==='before-joining')campOptions(art,s,chapter)
  if(chapter){
   document.documentElement.classList.add('limited')
   if(later(p))$('#navpage').hidden=true
-  if(['missable','joining-a-camp','time-and-weather'].includes(s)){
+  if(s==='time-and-weather'){
     const guard=document.createElement('details')
     guard.innerHTML='<summary>Reveal entries from all chapters</summary>'
     guard.append(...art.childNodes);art.append(guard)
@@ -363,7 +473,18 @@ function mount(p,art){
  const id=location.hash.slice(1)
  if(id){
    const el=document.getElementById(id)
-   if(el){if(el.matches('details'))el.open=true;el.closest('details')?.setAttribute('open','');requestAnimationFrame(()=>el.scrollIntoView())}
+   // A native fragment jump can open a closed details element without a click.
+   // A link copied by an unrestricted reader should respect this reader's limit.
+   if(chapter&&(el?.closest('.quest-full,.camp-full')||p.parent==='quests'&&/^info-/.test(id))){
+     const focus=document.getElementById('quest-current')
+     history.replaceState(null,'',location.pathname+location.search+(focus?'#quest-current':''))
+     return
+   }
+   if(el&&!el.closest('.quest-full,.camp-full')){
+     if(el.matches('details'))el.open=true
+     el.closest('details')?.setAttribute('open','')
+     requestAnimationFrame(()=>el.scrollIntoView())
+   }
  }
 }
 return {mount,init,pick,translate,results}

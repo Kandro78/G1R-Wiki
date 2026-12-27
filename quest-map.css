@@ -5,6 +5,11 @@
   font-size: .92em;
 }
 .quest-page .quest-map > summary { color: var(--link); }
+.quest-page [id^="guide-step-"] { scroll-margin-top: 7rem; }
+.quest-page .quest-help li:has(> [id^="guide-step-"]:target) {
+  box-shadow: inset 3px 0 var(--link);
+  padding-left: .65em;
+}
 .quest-map .qm-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(11rem, 27%);

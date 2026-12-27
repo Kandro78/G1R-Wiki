@@ -48,7 +48,7 @@ function questView(W,de,dict={}){
    const finish=()=>p.slug==='quest-trial-of-fire'?names('corristo')+t(' or, if he dies, ',' oder nach seinem Tod ')+names('milten'):names(end)
    const same=end===start
    const first=same?t('Start and finish','Beginn und Abschluss'):t('Start','Beginn')
-   return `<div class="qspoiler qintro"><p class="qgoal">${e(goal)}</p>
+   return `<div class="qspoiler qintro"><p class="qgoal" id="quest-goal">${e(goal)}</p>
    <div class="qfacts"><span><b>${first}</b> ${names(start)}${place?' · '+link(place):''}</span>
    ${end&&!same?`<span><b>${t('Finish','Abschluss')}</b> ${finish()}</span>`:''}</div></div>`
  }
@@ -204,7 +204,34 @@ function questView(W,de,dict={}){
    const w=p.walk, stops=destinations[p.slug]||{}
    const targets=w.rows.flatMap((row,i)=>stops[i]?[stops[i]]:row.targets)
    const items=w.rows.flatMap(x=>x.items.map(a=>a[0])).filter(k=>by[k].pins===1)
-   return unique([...Object.values(stops),w.giver,...targets,...items].filter(k=>by[k]?.pins))
+   const facts=goals.get(p.slug)
+   const contacts=[facts?.start,facts?.end].flatMap(ids=>(ids||'').split(',')).filter(k=>by[k]?.npc)
+   return unique([...Object.values(stops),w.giver,...targets,...items,...contacts].filter(k=>by[k]?.pins))
+ }
+ // In the protected view keep the next action separate from any consequence
+ // or alternate route written into the full checklist label.
+ function hint(s,i){
+   const copy={
+     'whistlers-sword.0':['Buy the sword for 110 ore at the Old Camp marketplace.','Kauf das Schwert für 110 Erz am Marktplatz im Alten Lager.'],
+     'test-of-faith.1':['Bring the supply list to Diego.','Bring Diego die Bedarfsliste.'],
+     'the-amulet.1':['Speak to Grim again.','Sprich noch einmal mit Grim.'],
+     'the-vanished-warder.1':['Look for Nek south of the Old Camp.','Such südlich des Alten Lagers nach Nek.'],
+     'the-almanac.0':['Ask Milten about the almanac.','Frag Milten nach dem Almanach.'],
+     'the-minecrawler-nest.6':['Ask Ian for permission and speak to Diego.','Frag Ian um Erlaubnis und sprich mit Diego.'],
+     'trial-of-fire.2':['Return to the Fire Mages.','Kehre zu den Feuermagiern zurück.'],
+     'out-of-sight.1':['Get Mordrag to leave the camp.','Bring Mordrag dazu, das Lager zu verlassen.'],
+     'swampweed-monopoly.1':['Talk to Jacko about the swampweed.','Sprich mit Jacko über das Sumpfkraut.'],
+     'the-stranger.0':['Follow the clue in your latest volume of Chromanin.','Folge dem Hinweis in deinem letzten Chromanin-Band.']
+   }[s.slice(6)+'.'+i]
+   return copy?' data-hint="'+e(t(...copy))+'"':''
+ }
+ function answers(p){
+   if(typeof module==='undefined'||!module.exports)return ''
+   const questions=require('./quest-answers.cjs')[p.slug]
+   if(!questions)return ''
+   const entries=questions.map(([en,reply,ger,antwort])=>
+     '<p><b>'+e(t(en,ger))+'</b><br>'+e(t(reply,antwort))+'</p>').join('')
+   return '<details id="quest-help-answers" class="qplan"><summary>'+t('If you’re stuck','Wenn du nicht weiterkommst')+'</summary><div>'+entries+'</div></details>'
  }
  function page(p){
    const w=p.walk,s=p.slug,r=p.rewards
@@ -225,9 +252,9 @@ function questView(W,de,dict={}){
      if(!x.fail)return ''
      if(s==='quest-casting-shadows'&&i===6)return t('Fails if the Mordrag job for Thorus fails (such as mentioning Thorus to Mordrag), costing 5 Old Camp standing.','Scheitert, wenn Thorus’ Auftrag gegen Mordrag fehlschlägt (etwa wenn du Thorus gegenüber Mordrag erwähnst), und kostet 5 Rufpunkte im Alten Lager.')
      if(s==='quest-casting-shadows'&&i===7)return t('Fails if you give Whistler back his ore instead of the sword. Bringing the sword gives +3 standing; keeping the ore for two days gives +2.','Scheitert, wenn du Whistler sein Erz statt des Schwerts zurückgibst. Das Schwert bringt +3 Ruf, das Erz zwei Tage zu behalten +2.')
-     if(s==='quest-whistlers-sword'&&i===0)return t('Fails if you challenge Fisk with "Weren\'t you going to sell it for a hundred?", which raises his price to 500 ore.','Scheitert, wenn du Fisk vorhältst, dass er das Schwert für 100 Erz verkaufen wollte; er erhöht den Preis dann auf 500 Erz.')
+     if(s==='quest-whistlers-sword'&&i===0)return t('Challenging Fisk over the original price closes the sale and fails this objective.','Wenn du Fisk den ursprünglichen Preis vorhältst, bricht er den Verkauf ab und das Kaufziel scheitert.')
      if(s==='quest-between-a-rock-and-a-hard-place'&&i===0)return t('Fails if Darrion is angry from Forged Rivalries or you provoke him. Stealing Gomez\'s dungeon key still completes the rescue.','Scheitert, wenn Darrion wegen Schmiederivalen verärgert ist oder du ihn provozierst. Mit Gomez’ Kerkerschlüssel kannst du Stone trotzdem befreien.')
-     if(s==='quest-the-almanac')return t('If this step fails in Milten\'s talk (exact dialogue trigger unconfirmed), Cor Kalom sends you to buy the book from Cronos instead.','Falls dieser Schritt im Gespräch mit Milten scheitert (genauer Auslöser nicht bestätigt), schickt dich Cor Kalom stattdessen zu Cronos, um das Buch zu kaufen.')
+     if(s==='quest-the-almanac')return t('If this objective fails, the search in the goblin cave starts. Ask Talas to guide you.','Scheitert dieses Ziel, beginnt die Suche in der Goblinhöhle. Bitte Talas, dich hinzuführen.')
      return ''
    }
    let prevRoute=''
@@ -242,7 +269,7 @@ function questView(W,de,dict={}){
      if(place)extras.push(link(place)+' '+pin([place]))
      extras.push(...x.items.map(row=>item(row)+(by[row[0]].pins===1?pin([row[0]]):'')))
      const fNote=failNote(i,x)
-     return `<li id="step-${i+1}"${route?' class="qbranch"':''}>${tag}${check('step.'+s+'.'+i,x.text[+de])} ${x.xp?`<b>+${x.xp} XP</b>`:''} ${state(s+'/'+i)}
+     return `<li id="step-${i+1}"${route?' class="qbranch"':''}${hint(s,i)}${s==='quest-test-of-faith'&&i===2?' data-optional':''}>${tag}${check('step.'+s+'.'+i,x.text[+de])} ${x.xp?`<b>+${x.xp} XP</b>`:''} ${state(s+'/'+i)}
      ${fNote?`<div class="qwarn">${e(fNote)}</div>`:''}
      ${extras.length?`<div class="qextras">${extras.join(' ')}</div>`:''}
      ${next.length>1?disclosure(t('Paths from here','Mögliche nächste Ziele'),next.map(a=>'<p>'+a+'</p>').join('')):''}</li>`
@@ -290,11 +317,11 @@ function questView(W,de,dict={}){
    return `<section class="quest-page" data-original>${intro}
    <aside class="qpreview" hidden></aside>
    <div class="qbody">
-   ${danger.length||w.locks.length?`<div class="qwarn">${danger.join(' ')}${group('Joining these camps closes this quest','Mit dem Beitritt zu einem dieser Lager endet die Quest',w.locks)}</div>`:''}
+   ${danger.length||w.locks.length?`<div class="qwarn" id="quest-warning">${danger.join(' ')}${group('Joining these camps closes this quest','Mit dem Beitritt zu einem dieser Lager endet die Quest',w.locks)}</div>`:''}
    ${w.risks.length?disclosure(t('Quests that close when you join','Diese Quests enden beim Beitritt'),w.risks.map(k=>link(k)+state(k)).join(' · ')):''}
    <div class="qquick"><a href="${base+p.route}#quest-walkthrough" data-go="quest-walkthrough">${t('Walkthrough','Lösung')}</a>
    <a href="${base+p.route}#quest-checklist" data-go="quest-checklist">${t('Checklist','Checkliste')}<span class="qcount"></span></a>
-   ${pin(hits,t('Map of quest targets','Ziele auf der Karte'))}<span class="qactive"></span>${prep}${planner?.article(p)||''}</div>
+   ${pin(hits,t('Quest overview map','Übersichtskarte zur Quest')).replace('">','&amp;guide='+s+'">')}<span class="qactive"></span>${prep}${planner?.article(p)||''}${answers(p)}</div>
    ${typeof module!=='undefined'&&module.exports?require('./tutorial.cjs')(by,de,link,dict).render(s):''}
    ${special(p)}
    <section class="walk" id="quest-checklist"><h2>${t('Objective checklist','Checkliste der Ziele')}</h2>
@@ -454,16 +481,96 @@ function questView(W,de,dict={}){
      root.oninput=filter;filter()
    }else{
      const body=root.querySelector('.qbody')
+     const tasks=all('.walk > ol > li')
+     const choice=root.querySelector('.qpath')
+     let refreshHint=()=>{}
+     const finish=document.createElement('button')
+     finish.type='button'
+     finish.className='qconfirm'
+     finish.textContent=t('Mark quest complete','Quest abschließen')
+     finish.onclick=()=>{
+       const box=art.querySelector('.control input[data-save="done.'+p.slug+'"]')
+       if(box&&!box.checked)box.click()
+     }
+     root.querySelector('.walk').append(finish)
      if(chapter){
        const guard=document.createElement('details')
-       guard.innerHTML='<summary>'+t('Reveal walkthrough and outcomes','Lösungsweg und Folgen anzeigen')+'</summary>'
+       guard.className='quest-full'
+       guard.innerHTML='<summary>'+t('Show full walkthrough and checklist','Ganzen Lösungsweg und Checkliste anzeigen')+'</summary>'
        body.prepend(...all('.qspoiler'))
        body.before(guard);guard.append(body)
+       const focus=document.createElement('section')
+       focus.className='qfocus'
+       focus.id='quest-current'
+       const first=body.querySelector('.qfacts > span')?.cloneNode(true)
+       if(first){
+         first.querySelector('b').textContent=t('Start','Beginn')
+         focus.append(first)
+       }
+       // Keep only chapter, faction and quest type in the infobox.
+       root.querySelector('.infobox tr:last-child')?.remove()
+       const heading=document.createElement('h3')
+       heading.textContent=t('Current objective','Aktuelles Ziel')
+       const list=document.createElement('div')
+       list.setAttribute('aria-live','polite')
+       const notice=document.createElement('p')
+       const back=document.createElement('button')
+       back.type='button'
+       back.textContent=t('Previous objective','Vorheriges Ziel')
+       const more=document.createElement('button')
+       more.type='button'
+       more.textContent=t('Next objective','Nächstes Ziel')
+       focus.append(heading,list,notice,back,more,finish)
+       guard.before(focus)
+       document.querySelector('#navpage').hidden=true
+       let current=null
+       const done=li=>li.querySelector('input').checked
+       const stage=li=>states[li.querySelector('[data-state]').dataset.state]
+       const rows=()=>tasks.filter(li=>!li.hidden&&!li.hasAttribute('data-optional'))
+       const show=li=>{
+         if(!li)return
+         current=li
+         const group=rows(),index=group.indexOf(li)
+         back.hidden=index<=0
+         more.hidden=index===group.length-1
+         const input=li.querySelector('input')
+         const label=document.createElement('label')
+         const box=document.createElement('input')
+         box.type='checkbox'
+         box.checked=input.checked
+         box.onchange=()=>{
+           input.checked=box.checked
+           input.dispatchEvent(new Event('change',{bubbles:true}))
+         }
+         label.append(box,' ',li.dataset.hint||input.closest('label').textContent.trim())
+         list.replaceChildren(label)
+         for(const opt of tasks.filter(x=>x.hasAttribute('data-optional'))){
+           if(index!==0)break
+           const option=opt.querySelector('label').cloneNode(true)
+           const copy=option.querySelector('input'),original=opt.querySelector('input')
+           copy.removeAttribute('data-save')
+           copy.checked=original.checked
+           copy.onchange=()=>{original.checked=copy.checked;original.dispatchEvent(new Event('change',{bubbles:true}))}
+           list.append(option)
+         }
+       }
+       back.onclick=()=>show(rows()[rows().indexOf(current)-1])
+       more.onclick=()=>show(rows()[rows().indexOf(current)+1])
+       refreshHint=(ev,status)=>{
+         const group=rows()
+         const next=group.find(li=>!done(li)&&stage(li)==='Running')||group.find(li=>!done(li)&&!['Failed','Succeeded'].includes(stage(li)))
+         const changed=ev?.target
+         if(!current||current.hidden||changed===choice)show(next||group.at(-1))
+         else if(changed?.dataset.save?.startsWith('step.')){
+           const visible=list.querySelectorAll('input')
+           visible[0].checked=done(current)
+           if(visible[1])visible[1].checked=done(tasks.find(li=>li.hasAttribute('data-optional')))
+         }
+         notice.textContent=status
+       }
      }
-     const tasks=all('.walk li')
-     const choice=root.querySelector('.qpath')
      const votes=root.querySelector('.qvotes')
-     function progress(){
+     function progress(ev){
        let checked=0,next=null
        const skip=choice?.selectedOptions[0]?.dataset.skip?.split(',')||[]
        if(votes){
@@ -483,9 +590,14 @@ function questView(W,de,dict={}){
        const status=t('Checked ','Abgehakt ')+count
        root.querySelector('.qcount').textContent=checked?' · '+status:''
        root.querySelector('.qprogress').textContent=status
+       const complete=art.querySelector('.control input[data-save="done.'+p.slug+'"]')?.checked??read('done.'+p.slug)
+       finish.hidden=complete||!tasks.length||tasks.some(li=>!li.hidden&&!li.hasAttribute('data-optional')&&!li.querySelector('input').checked)
+       refreshHint(ev,status)
        root.querySelector('.qactive').innerHTML=next?`<a href="${base+p.route}#${next.id}" data-jump="${next.id.slice(5)}">${t('Next active objective','Nächstes aktives Ziel')}</a>`:''
      }
-     root.onchange=progress;progress()
+     root.onchange=progress
+     art.addEventListener('change',ev=>{if(ev.target.dataset.save==='done.'+p.slug)progress(ev)})
+     progress()
      root.onclick=ev=>{
        const a=ev.target.closest('[data-jump]')
        if(a){ev.preventDefault();const node=root.querySelector('#step-'+a.dataset.jump);if(node?.hidden&&choice){choice.value='';progress()}node?.scrollIntoView({block:'center'});node?.querySelector('input').focus({preventScroll:true})}

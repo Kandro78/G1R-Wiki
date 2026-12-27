@@ -44,11 +44,67 @@ function init(q){
   document.head.append(script)
  })
 }
+// Match the spelling on the page even when a player types "Pruefung" or "Prufung".
+const fold=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ß/g,'ss')
+ .replace(/([aou])e/g,'$1').replace(/['’]/g,'').replace(/(\d)[., ](?=\d{3}\b)/g,'$1')
+ .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+const localName=p=>p.npcTitleDe||window.DE?.[p.title]||p.de||p.title
+const aliases={
+ quests:['Quest guide','Questhilfe','Quest walkthroughs','Questlösungen'],
+ items:['Item database','Gegenstandsdatenbank'],
+ missable:['Verpassbare Quests'],
+ 'joining-a-camp':['Compare camps','Lager vergleichen'],
+ 'quest-bugs':['Stuck on a quest','Quest hängt']
+}
+const filler=new Set(fold('a an the of to in on at for and or how do does i is it my what where who whom can with you your get find me about which when why are be there asks ask want wants der die das ein eine nach zu im am und oder wie was wer wo von ich mir du den dem des ist es kann man mein warum wieso will verlangt').split(' '))
+let namesIndex,stepsIndex
+function excerpt(text,words){
+ if(text.length<=165)return text
+ const sentences=text.split(/(?<=[.!?])\s+/)
+ const count=s=>words.reduce((n,w)=>n+(fold(s).includes(w)?(/^\d+$/.test(w)?3:1):0),0)
+ const line=sentences.sort((a,b)=>count(b)-count(a))[0].trim()
+ if(line.length<=165)return line
+ const focus=words.find(w=>/^\d+$/.test(w))||words[0]
+ const start=Math.max(0,fold(line).indexOf(focus)-60)
+ return (start?'…':'')+line.slice(start,start+160).trim()+(line.length>start+160?'…':'')
+}
+function relevant(raw,chapter){
+ const needle=fold(raw),matches=[]
+ if(!needle)return matches
+ namesIndex??=W.pages.map(p=>[p,[...new Set([p.title,p.de,localName(p),...(aliases[p.slug]||[])].filter(Boolean).map(fold))]])
+ for(const [p,names] of namesIndex){
+   if(chapter&&+p.info.Chapter>chapter||!names.some(n=>n.includes(needle)))continue
+   const exact=names.includes(needle),prefixMatch=names.some(n=>n.startsWith(needle+' '))
+   const parent=by[p.parent]
+   matches.push({slug:p.slug,label:de?localName(p):p.title,sub:parent?(de?localName(parent):parent.title):de?'Übersicht':'Overview',priority:exact?0:prefixMatch?1:3})
+ }
+ if(!window.questSearch)return matches
+ const words=needle.split(' ').filter(x=>!filler.has(x))
+ if(!words.length||words.length===1&&words[0].length<5)return matches
+ // One match per guide. Prefer a numbered step to an incidental page mention.
+ stepsIndex??=Object.entries(window.questSearch).map(([slug,rows])=>[slug,rows.map(([go,en,ger])=>({
+   go, text:de?ger:en, both:[fold(en),fold(ger)]
+ }))])
+ for(const [slug,rows] of stepsIndex){
+   const p=by[slug]
+   if(!p||chapter&&+p.info.Chapter>chapter)continue
+   const row=rows.find(x=>x.both.some(line=>words.every(w=>/^\d+$/.test(w)?(' '+line+' ').includes(' '+w+' '):line.includes(w))))
+   if(!row)continue
+   const part=row.go.startsWith('guide-step-')?(de?'Schritt ':'Step ')+row.go.slice(11)
+    :row.go.startsWith('step-')?(de?'Hinweis zum Ziel':'Objective warning')
+    :row.go==='quest-warning'?(de?'Warnung':'Warning')
+    :row.go==='quest-goal'?(de?'Aufgabe':'Goal'):(de?'Hilfe zur Quest':'Quest help')
+   const sub=chapter?(de?'Quest · Details ausgeblendet':'Quest · Details hidden'):part+' · '+excerpt(row.text,words)
+   matches.push({slug,label:de?localName(p):p.title,sub,go:chapter?'':row.go,priority:words.length>1?2:5,guide:true})
+ }
+ return matches
+}
 function rank(raw,hits,category){
  const v=raw.toLowerCase(),matches=category?[]:tools.filter(([label,keys])=>v.length>=2&&((' '+label.toLowerCase()+' '+keys).includes(' '+v))).map(([label,_,target])=>({slug:'main',label,sub:'Player tools',target:target.startsWith('map.html')?target+(de?(target.includes('?')?'&':'?')+'lang=de':''):prefix+target}))
  if(/lockpicking|schlösser knacken/.test(v)&&!category)matches.push({slug:'teachers',label:'Lockpicking lessons',sub:'Skills',target:route('teachers')+'?skill=lockpicking'},{slug:'main',label:'Lockpicking teachers on map',sub:'Map',target:'map.html?pin=fingers&pin=wedge'})
  const score=h=>{
    const p=by[h.slug],terms=[p.title,p.de].filter(Boolean).map(x=>x.toLowerCase())
+   if(h.priority!==undefined)return h.priority
    if(h.go)return 8
    if(terms.includes(v))return 0
    if(terms.some(x=>x.startsWith(v+' ')))return 1
@@ -56,8 +112,8 @@ function rank(raw,hits,category){
    if(terms.some(x=>x.startsWith(v)))return 3
    return terms.some(x=>x.includes(v))?4:6
  }
- hits.sort((a,b)=>score(a)-score(b))
- const exact=hits.filter(h=>by[h.slug].title.toLowerCase()===v&&!h.go)
+ hits.sort((a,b)=>score(a)-score(b)||(a.priority===1&&b.priority===1?a.label.length-b.label.length:0))
+ const exact=hits.filter(h=>h.priority===0||by[h.slug].title.toLowerCase()===v&&!h.go)
  grouped=[...exact,...matches,...hits.filter(h=>!exact.includes(h))]
  return grouped.slice(0,15)
 }
@@ -70,16 +126,19 @@ function results(r,hits,raw){
    const label=status(hits[i])
    if(label)a.querySelector('small')?.append(' · '+label)
  })
- r.insertAdjacentHTML('beforeend',`<li><a href="${route('search')}?q=${encodeURIComponent(raw)}">View all results</a></li>`)
+ const allLabel=de?'Alle Ergebnisse':'View all results'
+ r.insertAdjacentHTML('beforeend','<li><a href="'+route('search')+'?q='+encodeURIComponent(raw)+'">'+allLabel+'</a></li>')
  const panel=$('#grouped')
  if(full&&panel){
   const groups=new Map()
   for(const h of grouped){
-   const group=h.target?h.sub:by[by[h.slug].parent]?.title||'Guides and indexes'
+   const parent=by[by[h.slug].parent]
+   const group=h.target?h.sub:parent?(de?localName(parent):parent.title):(de?'Ratgeber und Übersichten':'Guides and indexes')
    if(!groups.has(group))groups.set(group,[])
    groups.get(group).push(h)
   }
-  panel.innerHTML=`<h2>${esc(raw)}</h2>`+($('.answer',r)?.innerHTML||'')+([...groups].map(([label,rows])=>`<h3>${esc(label)}</h3>${rows.map(h=>`<div><a href="${esc(target(h))}">${esc(h.label)}</a> · ${esc([h.sub,status(h)].filter(Boolean).join(' · '))}</div>`).join('')}`).join('')||'No results')
+  const empty=de?'Keine Treffer. Versuche es mit weniger Wörtern oder prüfe die Kapitelauswahl.':'No matches. Try fewer words or check your chapter limit.'
+  panel.innerHTML=`<h2>${esc(raw)}</h2>`+($('.answer',r)?.innerHTML||'')+([...groups].map(([label,rows])=>`<h3>${esc(label)}</h3>${rows.map(h=>`<div><a href="${esc(target(h))}">${esc(h.label)}</a> · ${esc([h.sub,status(h)].filter(Boolean).join(' · '))}</div>`).join('')}`).join('')||empty)
   r.hidden=true
  }
 }
@@ -303,5 +362,5 @@ function translate(root){
  for(const e of all('[placeholder]',root))if(dict[e.placeholder])e.placeholder=dict[e.placeholder]
 }
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register(new URL('offline.js',document.baseURI)).catch(()=>{})
-return {init,rank,results,planner,decorate,preview:(...args)=>preview(...args)}
+return {init,relevant,rank,results,planner,decorate,preview:(...args)=>preview(...args)}
 })()

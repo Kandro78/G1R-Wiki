@@ -311,6 +311,14 @@
   addEventListener('hashchange', () => {
     if(window.Player){
       const id=location.hash.slice(1), el=document.getElementById(id);
+      const protectedGroup=el?.closest('.quest-full,.camp-full')
+      if(protectedGroup&&document.documentElement.classList.contains('limited')){
+        protectedGroup.open=false
+        const focus=document.getElementById('quest-current')
+        history.replaceState(null,'',location.pathname+location.search+(focus?'#quest-current':''))
+        focus?.scrollIntoView()
+        return
+      }
       if(el){ window.ArticleTabs?.reveal(el);if(el.matches('details'))el.open=true;(window.ArticleTabs?.scrollTarget(el)||el).scrollIntoView(); }
       else if(bySlug[id]) location.replace(bySlug[id].route||'./');
       return;

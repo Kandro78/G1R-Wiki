@@ -41,6 +41,16 @@ function enhanceWiki(p,art,chapter,de){
  if(guide){
    if(chapter){
      for(const n of all('[data-era]',guide))if(+n.dataset.era>chapter)n.remove()
+     if(s==='chapter-check'){
+       for(const row of all('[data-era] tbody tr',guide)){
+         const risk=row.cells[4]
+         if(!risk||!risk.textContent.trim()||risk.textContent.trim()==='·')continue
+         const d=node('details','')
+         d.className='chapter-risk'
+         d.append(node('summary',t('Show risk','Risiko anzeigen')),...risk.childNodes)
+         risk.append(d)
+       }
+     }
      if(['secrets','rare','unique','quest-bugs','magic','smithing','alchemy','hunting','permanent','ore','achievements'].includes(s)){
        const wrap=node('details','');wrap.append(node('summary',t('Reveal spoilers in this guide','Spoiler in dieser Spielhilfe anzeigen')),...guide.childNodes);guide.append(wrap)
      }

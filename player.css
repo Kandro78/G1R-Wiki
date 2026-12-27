@@ -50,3 +50,26 @@
 .limited .spoiler:not(.shown)>span{display:none}
 .limited .spoiler:not(.shown)::before{content:'Reveal spoiler';padding:5px 8px}
 .limited .spoiler:not(.shown){display:inline-block}
+.camp-choices .welcome{margin-top:.7rem;align-items:start}
+.camp-choices .welcome section{padding:.75rem 1rem}
+.camp-choices .welcome h3{margin:.15rem 0 .45rem}
+.camp-choices .welcome p{line-height:1.5;margin:0 0 .65rem}
+.camp-choices details{font-size:.94rem}
+.camp-choices summary,.camp-full>summary,.chapter-risk summary{cursor:pointer;color:var(--gold-ink);padding:.25rem 0}
+.camp-choices ul{padding-inline-start:1.1em}
+.camp-choices li{margin:.45em 0;overflow-wrap:anywhere}
+.camp-full{margin-top:.8rem}
+#tracker .quest-resume{margin:.75rem 0 1.2rem}
+#tracker .quest-resume h3{margin:.35rem 0}
+#tracker .quest-resume a{display:block;width:fit-content;padding:.15rem 0}
+#art #before-selling{margin:.65rem 0;padding:.35rem 0;border:0;border-bottom:1px solid var(--border);background:none}
+#before-selling summary{padding:.35rem 0;color:var(--gold-ink);cursor:pointer}
+#before-selling label{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.45rem;max-width:100%}
+#before-selling input{max-width:100%;min-width:0}
+#before-selling output{margin-inline-start:.5rem;font-size:.92em}
+#before-selling ul{margin:.45rem 0;list-style:none;padding:0;max-height:54vh;overflow:auto;overscroll-behavior:contain}
+#before-selling li{padding:.55rem .1rem;border-top:1px solid var(--border)}
+#before-selling li p{margin:0;font-size:.94rem}
+#before-selling li>a:first-child{font-weight:bold}
+@media(max-width:1050px){.camp-choices .welcome{grid-template-columns:1fr}}
+html[lang=de].limited .spoiler:not(.shown)::before{content:'Spoiler anzeigen'}

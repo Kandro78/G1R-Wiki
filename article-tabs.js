@@ -120,7 +120,11 @@ window.ArticleTabs = (() => {
           add('screens',gallery)
         }
       }
-      root.append(tabs)
+      if(chapter){
+        const reveal=make('details','quest-outcome')
+        reveal.append(make('summary','',t('Show rewards and outcomes','Belohnungen und Folgen anzeigen')),tabs)
+        root.append(reveal)
+      }else root.append(tabs)
       primary = 'rewards'
     } else {
       const groups = {'quests-npc':'quests',training:'training',trade:'trade',combat:'combat',equipment:'equipment','story-notes':'story','related-people':'story'}
