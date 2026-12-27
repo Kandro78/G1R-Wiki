@@ -265,7 +265,10 @@
     if (img) openLb(img);
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && e.target.matches?.('#art img[data-cap]')) openLb(e.target);
+    if (e.key === 'Enter' && e.target.matches?.('#art img[data-cap]')) {
+      e.preventDefault();
+      openLb(e.target);
+    }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.spoiler')) { e.preventDefault(); reveal(e.target); }
   });
 
