@@ -1,0 +1,9 @@
+#qres .quick-hit > a[data-hit] { border-inline-start: 3px solid var(--gold); padding-inline-start: .7rem; }
+#qres .quick-hit small { white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+.item-sheet #item-how { margin: 1rem 0; overflow-wrap: anywhere; }
+.item-sheet #item-how h3 { margin: 0 0 .25em; font: 600 1.28rem/1.3 var(--display); }
+.item-sheet #item-how ul { margin: .25em 0; padding-inline-start: 1.2em; }
+.item-sheet #item-how li { margin: .16em 0; }
+.item-sheet #item-how small { display: block; color: var(--muted); line-height: 1.35; }
+.item-sheet #item-how summary { cursor: pointer; color: var(--gold-ink); }
+.item-sheet :is(#item-how, #item-sale), #lesson-matches { scroll-margin-top: 7rem; }

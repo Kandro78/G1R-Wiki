@@ -1,0 +1,45 @@
+/* Keep the existing playthrough disclosure and article typography. */
+#collection { scroll-margin-block-start: 7rem; overflow-wrap: anywhere }
+#collection .collect-mark, .collect-item, .collect-marks {
+  display: inline-flex; gap: .45rem; align-items: center; flex-wrap: wrap;
+}
+.collect-mark { cursor: pointer }
+.collect-item { font-size: .92em; column-gap: .85rem }
+.collect-item input { accent-color: var(--gold); vertical-align: middle }
+#collection > .collect-mark { margin-block-start: .7rem }
+#collection .collect-filters {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr));
+  align-items: end; gap: .6rem;
+}
+#collection .collect-filters label { min-width: 0; color: var(--muted) }
+#collection .collect-filters :is(input,select) {
+  display: block; width: 100%; margin-top: .2rem; text-overflow: ellipsis;
+}
+#collection .collect-filters :is(input,select,button), #collection .collect-pager button {
+  padding: .45rem .55rem; min-height: 2.45rem;
+}
+#collection .collect-counts { margin-block: 0 .6rem; font-variant-numeric: tabular-nums }
+#collection .collect-pager { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .6rem }
+#collection button:disabled { opacity: .6; cursor: default }
+#collection .collect-list { padding: 0; margin: .25rem 0 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,29rem),1fr)); column-gap: 2rem }
+#collection .collect-list li {
+  max-width: none; padding: .5rem 0; border-top: 1px solid var(--border-soft);
+  display: flex; gap: .3rem 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between;
+}
+#collection .collect-list small { display: block; font-size: .9em; color: var(--muted) }
+#collection .collect-marks { column-gap: .9rem }
+#collection p, #shopping .shop-route :is(p,li) { max-width: none }
+#collection .tool-hint { font-size: .9em; color: var(--muted) }
+#collection :focus-visible, .collect-item :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+#shopping .shop-route { border-inline-start: 3px solid var(--gold-ink); padding: .65rem 1rem; margin: .65rem 0 1rem; background: var(--panel); overflow-wrap: anywhere }
+#shopping .shop-route :is(ol,ul) { padding-inline-start: 1.3rem; margin-block: .35rem }
+#shopping .shop-route :is(h3,h4,.shop-cost) { margin-block: .25rem }
+#shopping .shop-route button { padding: .12rem .45rem; font-size: .87em; margin: .1rem 0 .1rem .25rem }
+#shopping .shop-route .shop-note { margin-bottom: 0 }
+@media(max-width: 600px) {
+  #shopping .shop-route { padding-inline: .65rem }
+  #shopping .shop-route button { padding: .24rem .55rem }
+  #collection .collect-filters { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #collection .collect-filters button { grid-column: span 2 }
+  #collection .collect-mark { min-height: 2rem }
+}

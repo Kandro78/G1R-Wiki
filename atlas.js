@@ -125,6 +125,7 @@ function mount(p,art,chapterLimit){
  const save=window.ItemPage?.get?.()
  const locks=new Set((save?.locks||[]).map(x=>x.toUpperCase()))
  const inventory=new Set((save?.inventory||[]).filter(x=>x.count>0).map(x=>x.slug))
+ const heldLabel=t('Matching item held, no unlock recorded','Passender Gegenstand vorhanden, keine Entriegelung vermerkt')
  const clean=x=>String(x).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').trim()
  const rows=[...root.querySelectorAll('.atlas-data tbody tr')].map(r=>{
   const d=r.dataset
@@ -134,12 +135,27 @@ function mount(p,art,chapterLimit){
    const unlocked=locks.has(d.id.toUpperCase())
    if(unlocked||owns){
     d.saved=unlocked?'open':'held'
-    r.cells[2].insertAdjacentHTML('beforeend',`<small>${unlocked?t('Unlocked in save','Im Spielstand entriegelt'):t('Matching item in save','Passender Gegenstand im Spielstand')}</small>`)
+    const note=document.createElement('small')
+    note.textContent=unlocked?t('Unlocked in save','Im Spielstand entriegelt'):Array.isArray(save.locks)?heldLabel:t('Matching item in save','Passender Gegenstand im Spielstand')
+    r.cells[2].append(note)
    }
   }
   return {r,d,qty,words:clean([r.textContent,d.alt||'',d.item||'',d.merchant||'',d.id||'',d.kind||'',d.key||''].join(' '))}
  })
- if(!merchant&&save)controls.status.add(new Option(t('Unlocked or matching item in save','Entriegelt oder Gegenstand im Spielstand'),'saved'))
+ if(!merchant&&save){
+   controls.status.add(new Option(t('Unlocked or matching item in save','Entriegelt oder Gegenstand im Spielstand'),'saved'))
+   if(Array.isArray(save.locks)){
+     controls.status.add(new Option(heldLabel,'held'))
+     controls.status.add(new Option(t('Unlocked in save','Im Spielstand entriegelt'),'open'))
+   }
+ }
+ if(merchant){
+   const route=document.createElement('a')
+   route.href=base+by.crafting.route+'#shopping'
+   route.textContent=t('Plan a shopping route','Einkauf planen')
+   const nav=$('.atlas-quick')
+   if(nav&&!nav.querySelector('[href$="#shopping"]'))nav.append(' · ',route)
+ }
  form.hidden=false
  for(const [k,c] of Object.entries(controls)){
    if(params.has(k))c.value=params.get(k)
@@ -175,7 +191,7 @@ function mount(p,art,chapterLimit){
        }
       }
     }else if(ok){
-      ok=(!v.kind||v.kind===d.kind)&&(!v.area||v.area===d.area)&&(!v.status||(v.status==='key'?d.key:v.status==='saved'?d.saved:d.pos===v.status))
+      ok=(!v.kind||v.kind===d.kind)&&(!v.area||v.area===d.area)&&(!v.status||(v.status==='key'?d.key:v.status==='saved'?d.saved:d.saved===v.status||d.pos===v.status))
     }
     r.hidden=!ok
     if(ok)n++
@@ -189,7 +205,7 @@ function mount(p,art,chapterLimit){
    update();controls.find.focus()
  }
  update()
- if(!chapterLimit&&(params.has('kind')||params.has('item')||params.has('merchant')))requestAnimationFrame(()=>form.scrollIntoView({block:'start'}))
+ if(!chapterLimit&&(params.has('kind')||params.has('status')||params.has('item')||params.has('merchant')))requestAnimationFrame(()=>form.scrollIntoView({block:'start'}))
 }
 return {page,mount}
 }

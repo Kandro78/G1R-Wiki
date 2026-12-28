@@ -222,6 +222,8 @@
       window.QuestMap?.mount(p,art,limit,german);
       window.ArticleTabs?.mount(p,art,limit,german);
       window.RunStore?.mount(p,art);
+      window.WikiCollect?.mount(p,art,limit,german);
+      window.WalkHelp?.mount(p,art,limit,german);
       window.Outfit?.mount(p,art,limit,german);
       if(!document.documentElement.classList.contains('limited'))document.title=document.querySelector('[property="og:title"]').content;
       return;
@@ -261,6 +263,8 @@
     const limit=document.querySelector('#chapter')?.selectedIndex||0;
     enhanceWiki(p,art,limit,german);
     window.RunStore?.mount(p,art);
+    window.WikiCollect?.mount(p,art,limit,german);
+    window.WalkHelp?.mount(p,art,limit,german);
     window.Outfit?.mount(p,art,limit,german);
     if(window.Player && document.title.indexOf("Later quest")!==0)document.title=document.querySelector('[property="og:title"]').content;
 
@@ -298,7 +302,7 @@
   const lb = $('#lb');
   function openLb(img) {
     const scope = img.closest('[data-gallery]') || img.closest('.infobox') || $('#art');
-    lbList = [...scope.querySelectorAll('img[data-cap]')]; lbI = lbList.indexOf(img); showLb(); lb.showModal();
+    lbList = [...scope.querySelectorAll('img[data-cap]')].filter(n=>n===img||(!n.closest('[hidden]')&&n.getClientRects().length)); lbI = lbList.indexOf(img); showLb(); lb.showModal();
   }
   function showLb() { const im = lbList[lbI]; $('#lbimg').src = im.src; $('#lbimg').alt = im.dataset.cap; $('#lbcap').textContent = `${im.dataset.cap} (${lbI + 1} of ${lbList.length})`; $('#lbprev').disabled = lbI === 0; $('#lbnext').disabled = lbI === lbList.length - 1; }
   const step = d => { const j = lbI + d; if (j >= 0 && j < lbList.length) { lbI = j; showLb(); } };

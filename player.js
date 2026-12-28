@@ -66,11 +66,11 @@ function results(raw,hits,r){
  hits=[...extraHits,...hits,...aliases].filter(h=>{
    const p=by[h.slug],k=h.slug+'#'+(h.go||'')
    if(matchedSteps.has(h.slug)&&!h.guide&&h.priority===undefined)return false
-   if(later(p)||chapter&&h.go&&/spoiler|vision/i.test(h.label)||chapter&&p.parent==='locations'&&h.priority===undefined&&!p.title.toLowerCase().includes(v)&&!p.de.toLowerCase().includes(v)||chapter&&p.parent==='story'&&h.go||chapter&&h.go&&/chapter [1-6]/i.test(h.label)&&+h.label.match(/chapter (\d)/i)[1]>chapter||category&&!matchesCategory(p)||seen.has(k))return false
+   if(later(p)||chapter&&h.go&&/spoiler|vision/i.test(h.label)||chapter&&p.parent==='locations'&&h.priority===undefined&&!p.title.toLowerCase().includes(v)&&!p.de.toLowerCase().includes(v)||chapter&&p.parent==='story'&&h.go||chapter&&h.go&&/chapter [1-6]/i.test(h.label)&&+h.label.match(/chapter (\d)/i)[1]>chapter||category&&!matchesCategory(p)&&!(category==='teachers'&&h.lesson)&&!(category==='equipment'&&h.slug==='items'&&h.quick)||seen.has(k))return false
    seen.add(k);return true
  })
  hits=Field.rank(raw,hits,category)
- const skill=v.length>=3&&skills.find(row=>v.includes(row[0].split(' (')[0].toLowerCase()))
+ const skill=!de&&!chapter&&!hits.some(h=>h.quick)&&v.length>=3&&skills.find(row=>v.includes(row[0].split(' (')[0].toLowerCase()))
  const answer=skill&&!category?`<li class="answer">${link('teachers',skill[0]+' · '+skill[1])}${esc(skill[2].replace(/<br>/g,' / ').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1'))}</li>`:''
  const cats=['','items','characters','quests','locations','bestiary','guides','recipes','teachers','spells','equipment']
  const labels=de?['Alle Ergebnisse','Gegenstände','Charaktere','Quests','Orte','Bestiarium','Spielhilfen','Rezepte','Lehrer','Zauber','Ausrüstung']
@@ -79,7 +79,7 @@ function results(raw,hits,r){
  const noHits=de?'Keine Treffer. Versuche es mit weniger Wörtern oder einer anderen Kategorie.':'No matches. Try fewer words or another category.'
  r.innerHTML='<li>'+picker+'</li>'+answer+(hits.map((h,i)=>{
   const p=by[h.slug]
-  return `<li class="hit"><a href="${url(h.slug)}" data-hit="${i}">${p.icon?`<img src="${p.icon}" alt="">`:''}${esc(h.label)}<small>${esc(p?.parent==='items'&&p.dist?.[+(document.documentElement.lang==='de')]||h.sub)}</small></a>${mapLink(p)}</li>`
+  return `<li class="hit${h.quick?' quick-hit':''}"><a href="${url(h.slug)}" data-hit="${i}"${h.quick?' data-original':''}>${p.icon?`<img src="${p.icon}" alt="">`:''}${esc(h.label)}<small>${esc(!h.quick&&p?.parent==='items'&&p.dist?.[+de]||h.sub)}</small></a>${h.quick&&(chapter||h.target.endsWith('#item-sale'))?'':mapLink(p)}</li>`
  }).join('')||'<li role="status">'+noHits+'</li>')
  const cat=$('#category',r);cat.value=category||cats[0]
  cat.onchange=()=>{category=cat.selectedIndex?cat.value:'';q.dispatchEvent(new Event('input'));q.focus()}

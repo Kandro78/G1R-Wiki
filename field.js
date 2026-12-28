@@ -10,16 +10,16 @@ const tools=[
  [de?'Einkaufsliste':'Shopping list','shopping supply list material quest einkaufsliste bedarf','crafting/#shopping'],
  [de?'Vor dem Kapitelwechsel':'Before leaving a chapter','chapter checklist missable before leaving kapitelwechsel verpassbar','quests/#chapter-checks'],
  [de?'Questkarte':'Quest map','quest objectives active incomplete map aktive ziele questkarte','map.html?objectives=1'],
- ['Character build planner','build planner character builds skill points lp charakterplaner skillung','#build'],
- ['Permanent bonuses','permanent bonuses bonus stat potions tränke attributstränke permanente boni','#bonus'],
- ['Quest tracker','quest tracker checklist fortschritt','#tracker'],
- ['Achievements','achievement achievements trophies erfolge errungenschaften','#achievements'],
- ['Interactive map','map karte weltkarte interactive map','map.html'],
- ['Read a save','save savegame spielstand import','#save'],
- ['Bookmarks','bookmark bookmarks lesezeichen','#saved'],
- ['Crafting calculator','craft calculator crafting herstellen rezepte','crafting/'],
- ['Joining a camp','how to join old camp how to join new camp how to join swamp camp lager beitreten','joining-a-camp/'],
- ['Player guides','guides guide tipps ratgeber','guides/']
+ [de?'Charakterplaner':'Character build planner','character build planner character builds skill points lp charakterplaner skillung','#build'],
+ [de?'Permanente Boni':'Permanent bonuses','permanent bonuses bonus stat potions tränke attributstränke permanente boni','#bonus'],
+ [de?'Questfortschritt':'Quest tracker','quest tracker checklist fortschritt','#tracker'],
+ [de?'Erfolge':'Achievements','achievement achievements trophies erfolge errungenschaften','#achievements'],
+ [de?'Interaktive Karte':'Interactive map','map karte weltkarte interactive map','map.html'],
+ [de?'Spielstand einlesen':'Read a save','read a save save savegame spielstand import','#save'],
+ [de?'Lesezeichen':'Bookmarks','bookmark bookmarks lesezeichen','#saved'],
+ [de?'Herstellungsrechner':'Crafting calculator','craft calculator crafting calculator herstellen rezepte','crafting/'],
+ [de?'Lagerbeitritt':'Joining a camp','joining a camp how to join old camp how to join new camp how to join swamp camp lager beitreten','joining-a-camp/'],
+ [de?'Spielhilfen':'Player guides','player guides guide tipps ratgeber','guides/']
 ]
 let preview=()=>{};let cursor=-1,ready,grouped=[],full=false
 function init(q){
@@ -72,6 +72,7 @@ function relevant(raw,chapter){
  const needle=fold(raw),matches=[]
  if(!needle)return matches
  namesIndex??=W.pages.map(p=>[p,[...new Set([p.title,p.de,localName(p),...(aliases[p.slug]||[])].filter(Boolean).map(fold))]])
+ if(window.WikiAnswers)matches.push(...window.WikiAnswers.lookup(needle,chapter,namesIndex,fold))
  for(const [p,names] of namesIndex){
    if(chapter&&+p.info.Chapter>chapter||!names.some(n=>n.includes(needle)))continue
    const exact=names.includes(needle),prefixMatch=names.some(n=>n.startsWith(needle+' '))
@@ -100,8 +101,11 @@ function relevant(raw,chapter){
  return matches
 }
 function rank(raw,hits,category){
- const v=raw.toLowerCase(),matches=category?[]:tools.filter(([label,keys])=>v.length>=2&&((' '+label.toLowerCase()+' '+keys).includes(' '+v))).map(([label,_,target])=>({slug:'main',label,sub:'Player tools',target:target.startsWith('map.html')?target+(de?(target.includes('?')?'&':'?')+'lang=de':''):prefix+target}))
- if(/lockpicking|schlösser knacken/.test(v)&&!category)matches.push({slug:'teachers',label:'Lockpicking lessons',sub:'Skills',target:route('teachers')+'?skill=lockpicking'},{slug:'main',label:'Lockpicking teachers on map',sub:'Map',target:'map.html?pin=fingers&pin=wedge'})
+ const v=raw.toLowerCase(),matches=category?[]:tools.filter(([label,keys])=>v.length>=2&&((' '+label.toLowerCase()+' '+keys).includes(' '+v))).map(([label,_,target])=>({slug:'main',label,sub:de?'Spielhilfen':'Player tools',target:target.startsWith('map.html')?target+(de?(target.includes('?')?'&':'?')+'lang=de':''):prefix+target}))
+ if(/lockpicking|schlösser knacken/.test(v)&&!category){
+   if(!hits.some(h=>h.lesson))matches.push({slug:'teachers',label:de?'Schlösser knacken lernen':'Lockpicking lessons',sub:de?'Talente':'Skills',target:route('teachers')+'?skill='+(de?'Schl%C3%B6sser%20knacken':'lockpicking')})
+   matches.push({slug:'main',label:de?'Lehrer für Schlösser knacken auf der Karte':'Lockpicking teachers on map',sub:de?'Karte':'Map',target:'map.html?pin=fingers&pin=wedge'+(de?'&lang=de':'')})
+ }
  const score=h=>{
    const p=by[h.slug],terms=[p.title,p.de].filter(Boolean).map(x=>x.toLowerCase())
    if(h.priority!==undefined)return h.priority
@@ -113,7 +117,7 @@ function rank(raw,hits,category){
    return terms.some(x=>x.includes(v))?4:6
  }
  hits.sort((a,b)=>score(a)-score(b)||(a.priority===1&&b.priority===1?a.label.length-b.label.length:0))
- const exact=hits.filter(h=>h.priority===0||by[h.slug].title.toLowerCase()===v&&!h.go)
+ const exact=hits.filter(h=>h.quick||h.priority===0||by[h.slug].title.toLowerCase()===v&&!h.go)
  grouped=[...exact,...matches,...hits.filter(h=>!exact.includes(h))]
  return grouped.slice(0,15)
 }
@@ -133,7 +137,7 @@ function results(r,hits,raw){
   const groups=new Map()
   for(const h of grouped){
    const parent=by[by[h.slug].parent]
-   const group=h.target?h.sub:parent?(de?localName(parent):parent.title):(de?'Ratgeber und Übersichten':'Guides and indexes')
+   const group=h.quick?(de?'Direkte Antwort':'Quick answer'):h.target?h.sub:parent?(de?localName(parent):parent.title):(de?'Ratgeber und Übersichten':'Guides and indexes')
    if(!groups.has(group))groups.set(group,[])
    groups.get(group).push(h)
   }
@@ -273,6 +277,8 @@ function decorate(p,art,chapter){
  }
  if(s==='teachers'&&params.get('skill')){
   const q=$('#teacher');q.value=params.get('skill');q.dispatchEvent(new Event('input'))
+  const found=$('tbody tr:not([hidden])',art)?.closest('table')
+  if(found)found.id||='lesson-matches'
  }
  if(s==='items'){
   const label=()=>all('#rows tr',art).forEach(row=>Array.from(row.cells).forEach((el,i)=>el.dataset.label=(de?['Vergleich','Gegenstand','Schaden','Voraussetzung','Wert','Gewicht']:['Compare','Item','Damage','Requires','Value','Weight'])[i]))

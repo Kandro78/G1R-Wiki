@@ -53,6 +53,81 @@
     return rows
   }
 
+  // Cover as many units as all the merchants together can supply, then
+  // minimise the number of people to visit. A merchant can split a stack.
+  function shoppingRoute(workshop, rows, chapter, difficulty, catalog={}, skip=new Set()) {
+    const orders = [], pickups = [], restricted = new Set(catalog.restricted)
+    for (const [id,{missing}] of rows) {
+      if (!missing) continue
+      const {stock,value} = workshop[id]
+      const offers = new Map()
+      if (id!=='item-ore-nugget' && !restricted.has(id)) {
+        for (const [who,ch,...counts] of stock) {
+          if (!ch || ch>chapter || skip.has(who) || !counts[difficulty]) continue
+          offers.set(who,(offers.get(who)||0)+counts[difficulty])
+        }
+      }
+      const n = Math.min(missing,[...offers.values()].reduce((a,b)=>a+b,0))
+      if (n) orders.push({id,n,offers,unit:/^\d+ ore$/.test(value)?parseInt(value,10):null})
+      if (missing>n) pickups.push({id,n:missing-n,restricted:restricted.has(id)})
+    }
+
+    // Branch on the item with fewest sellers. Subsequent branches exclude
+    // earlier candidates for that item, so the same set isn't tried in every order.
+    let best
+    function search(needed, chosen, excluded) {
+      if (best && chosen.length>=best.length) return
+      if (!needed.length) { best=chosen; return }
+      const gains=new Map()
+      let candidates
+      for (const {n,offers} of needed) {
+        const sellers=[...offers].filter(([who])=>!excluded.has(who))
+        let left=n, count=0
+        for (const [who,quantity] of sellers.sort((a,b)=>b[1]-a[1])) {
+          gains.set(who,(gains.get(who)||0)+Math.min(n,quantity))
+          if (left>0) { count++; left-=quantity }
+        }
+        if (left>0 || best && chosen.length+count>=best.length) return
+        if (!candidates || sellers.length<candidates.length) candidates=sellers
+      }
+      const blocked=new Set(excluded)
+      for (const [who] of candidates.sort(([a],[b])=>gains.get(b)-gains.get(a)||a.localeCompare(b))) {
+        blocked.add(who)
+        const rest=needed.map(({n,offers})=>({n:n-(offers.get(who)||0),offers})).filter(v=>v.n>0)
+        search(rest,[...chosen,who],blocked)
+      }
+    }
+    search(orders,[],new Set())
+    const visits=new Map(best.map(id=>[id,[]]))
+    let ore=0, unknown=false
+    for (const {id,n,offers,unit} of orders) {
+      let left=n
+      const sellers=best.filter(who=>offers.has(who)).sort((a,b)=>offers.get(b)-offers.get(a))
+      for (const who of sellers) {
+        const take=Math.min(left,offers.get(who))
+        visits.get(who).push({id,n:take})
+        left-=take
+        if (!left) break
+      }
+      if (unit===null) unknown=true
+      else ore+=n*unit
+    }
+    // The marker is the usual noon position. Use proximity only to group
+    // stops visually, never as a promise about walkable paths or travel time.
+    const stops=[]
+    while (visits.size) {
+      const last=catalog.traders?.[stops.at(-1)?.who]
+      const distance=who=>{
+        const xy=catalog.traders?.[who]
+        return last&&xy?Math.hypot(last[0]-xy[0],last[1]-xy[1]):0
+      }
+      const who=[...visits.keys()].sort((a,b)=>distance(a)-distance(b))[0]
+      stops.push({who,items:visits.get(who)})
+      visits.delete(who)
+    }
+    return {stops,pickups,ore,unknown}
+  }
+
   function mount({root,choice,runs,preset,era,chapter,de,save}) {
     const {pages, workshop, shopping} = window.WIKI
     if (!shopping || document.getElementById('shopping')) return
@@ -87,6 +162,8 @@
       try { return JSON.parse((window.RunStore?.local || localStorage).getItem('g1r.'+key)) } catch { return null }
     }
     const previous = read('shopping') || {}
+    const catalog=window.WikiCollectData || {}
+    const skipped=new Set()
     const clean = (obj,valid) => Object.fromEntries(Object.entries(obj || {}).filter(([id,n]) => valid(id) && quantity(n)))
     const known = id => Object.hasOwn(workshop,id)
     const recipes = clean(previous.recipes, id => known(id) && workshop[id].chain.length)
@@ -286,24 +363,77 @@
         }
       }
     }
-    function sources(id, count) {
+    function markers(ids,label) {
+      const a=ui('a',label)
+      a.href='map.html?'+ids.map(s=>'pin='+encodeURIComponent(s)).join('&')+(de?'&lang=de':'')
+      return a
+    }
+    function renderRoute(rows) {
+      const {stops,pickups,ore,unknown}=shoppingRoute(workshop,rows,Number(era.value),preset.selectedIndex,catalog,skipped)
+      const box=ui('section','','shop-route')
+      const heading=ui('div','','shop-head')
+      heading.append(ui('h3',t('Merchant stops','Händlerstopps')+' · '+stops.length))
+      const pins=stops.map(s=>s.who).filter(who=>by.get(who)?.pins)
+      if (pins.length) heading.append(markers(pins,t('Map the stops','Stopps auf der Karte')))
+      box.append(heading)
+      if (stops.length) {
+        const total=t('Estimated cost','Geschätzter Preis')+' · '+(unknown?t('at least ','mindestens '):'')+ore+t(' ore',' Erz')
+        box.append(ui('p',total+' · '+era.selectedOptions[0].text+' · '+preset.selectedOptions[0].text,'shop-cost'))
+        const list=ui('ol')
+        for (const {who,items} of stops) {
+          const li=ui('li')
+          li.append(link(who),' · ')
+          for (const [i,{id,n}] of items.entries()) {
+            if (i) li.append(', ')
+            li.append(n+' × ',link(id))
+          }
+          const omit=button(t('Skip','Auslassen'),()=>{skipped.add(who);renderRows()})
+          omit.setAttribute('aria-label',omit.textContent+' · '+title(who))
+          li.append(' ',omit)
+          list.append(li)
+        }
+        box.append(list)
+      }
+      if (skipped.size) {
+        const line=ui('div',t('Skipped here','Hier ausgelassen')+' · '+[...skipped].map(title).join(', ')+' ')
+        line.append(button(t('Restore merchants','Alle berücksichtigen'),()=>{skipped.clear();renderRows()}))
+        box.append(line)
+      }
+      if (pickups.length) {
+        box.append(ui('h4',t('Still needed elsewhere','Anderswo besorgen')))
+        const list=ui('ul')
+        for (const {id,n,restricted} of pickups) {
+          const li=ui('li',n+' × ')
+          li.append(link(id),' · ')
+          const sites=(catalog.sources?.[id]||[]).filter(([,qty])=>qty>0)
+          // Prefer an area that covers the need in few pin visits, and
+          // never suggest taking owned or event-gated stacks as free loot.
+          const best=sites.sort((a,b)=>Math.min(n,b[1])-Math.min(n,a[1]) || a[2].length-b[2].length)[0]
+          if (best && !chapter) {
+            const [region,qty,indices]=best
+            const name=tr(catalog.areas[region])
+            const map=markers([id],t('Map','Karte')+' ('+name+(qty<n?', '+qty:'')+')')
+            map.href+='&indices='+indices.join(',')+'&label='+encodeURIComponent(name)
+            li.append(map)
+            if (qty<n) li.append(' · ',link(id,t('More sources','Weitere Fundorte')))
+          } else if (by.get(id).pins) li.append(markers([id],t('Pickup map','Fundorte auf der Karte')))
+          else li.append(link(id,t('Check sources','Fundorte prüfen')))
+          if (restricted) li.append(t(' · Trade restricted',' · Handel eingeschränkt'))
+          list.append(li)
+        }
+        box.append(list)
+      }
+      if (stops.length) box.append(ui('p',t('Fewest stops based on scheduled stock and base prices. Earlier purchases and access can change the list. Pins show usual noon locations.','Minimale Zahl an Stopps nach Lieferplan und Grundwerten. Frühere Käufe und Zugang können die Liste ändern. Die Karte zeigt die üblichen Mittagsstandorte.'),'shop-note'))
+      results.append(box)
+    }
+    function sources(id) {
       const row = ui('div','','shop-sources')
       const data = workshop[id]
-      const stock = new Map()
-      if (id!=='item-ore-nugget') {
-        for (const [who,ch,...qty] of data.stock) {
-          if (ch && ch<=+era.value && qty[preset.selectedIndex] && by.has(who)) {
-            stock.set(who,(stock.get(who)||0)+qty[preset.selectedIndex])
-          }
-        }
-      }
       const add=(...parts)=>{if(row.childNodes.length)row.append(' · ');row.append(...parts)}
-      let left = count
-      for (const [who,n] of [...stock].sort((a,b)=>b[1]-a[1]).slice(0,3)) {
-        const take = Math.min(left,n)
-        add(link(who),' × '+take)
-        left-=take
-        if (!left) break
+      if (id!=='item-ore-nugget' && data.stock.some(([,ch])=>ch && ch<=+era.value)) {
+        const sellers=link('merchants',t('Compare stock','Bestände vergleichen'))
+        sellers.href+='?item='+encodeURIComponent(id)+'&period=sum&chapter='+era.value+'&difficulty='+preset.selectedIndex
+        add(sellers)
       }
       const beast=shopping.hunts[id]?.find(k=>by.has(k))
       if (beast) add(link(beast))
@@ -317,7 +447,7 @@
         craft.href+='?make='+id
         add(craft)
       }
-      if (!row.childNodes.length || left && stock.size) add(link(id,t('Check sources','Fundorte prüfen')))
+      if (!row.childNodes.length) add(link(id,t('Check sources','Fundorte prüfen')))
       return row
     }
     function renderRows() {
@@ -350,9 +480,7 @@
       }
       results.append(summary)
       if (!rows.size) return
-      const details=ui('p','','shop-note')
-      details.textContent=t('Vendor estimates use the stock settings above. Purchases, access and skills are not checked. Only items with known map pins appear on the map.','Die Händlermengen richten sich nach den Einstellungen oben. Einkäufe, Zugang und Fertigkeiten bleiben unberücksichtigt. Auf der Karte erscheinen nur Gegenstände mit bekannten Fundorten.')
-      results.append(details)
+      if (missing.length) renderRoute(rows)
       for(const [id,row] of [...rows].sort(([a],[b])=>sort(a,b))){
         const box=ui('div','','shop-row')
         box.dataset.material=id
@@ -380,7 +508,7 @@
         }
         amount.append(ui('strong',row.missing?t('Missing ','Fehlen ')+row.missing:t('Covered','Gedeckt'),row.missing?'shop-missing':'shop-covered'))
         box.append(titleBox,amount)
-        if(row.missing)box.append(sources(id,row.missing))
+        if(row.missing)box.append(sources(id))
         results.append(box)
       }
     }
@@ -389,6 +517,6 @@
     renderRows()
     if (location.hash==='#shopping')requestAnimationFrame(()=>wrap.scrollIntoView({block:'start'}))
   }
-  if (typeof module!=='undefined' && module.exports) module.exports={plan}
+  if (typeof module!=='undefined' && module.exports) module.exports={plan,shoppingRoute}
   else window.WikiShopping={mount}
 })()

@@ -43,7 +43,7 @@ const notes={
  t('Search Caine’s hut in the Swamp Camp first. Find someone who recognizes the drawing, then get access to the mine and look for Caine.','Durchsuche zuerst Caines Hütte im Sumpflager. Finde jemanden, der die Zeichnung erkennt. Verschaff dir dann Zugang zur Mine und suche Caine.'),
  'caine cor-kalom item-abandoned-mine-key swamp-camp'],
 'old-mine':[
- t('The Old Camp’s mine lies northwest of the camp. The world marker shows the entrance area. Use the mine map for the galleries below.','Die Mine des Alten Lagers liegt nordwestlich vom Lager. Die Weltkarte zeigt den Eingangsbereich. Für die Stollen darunter gibt es eine eigene Karte.'),
+ t('The Old Camp’s mine lies northwest of the camp. The world marker shows the entrance area. The red cross on the map marks the way in. Descend the main shaft to find Ian.','Die Mine des Alten Lagers liegt nordwestlich vom Lager. Die Weltkarte zeigt den Eingangsbereich. Das rote Kreuz auf der Karte markiert den Eingang. Steig im Hauptschacht zu Ian hinunter.'),
  t('Get the list from Ian. Check with Snipes about Aaron’s chest and ask Aleph about the key to Ulbert’s shed in chapter 2. A later flood cuts off access.','Hol die Liste bei Ian. Sprich in Kapitel 2 mit Snipes über Aarons Truhe und frag Aleph nach dem Schlüssel zu Ulberts Lager. Später versperrt eine Flut den Zugang.'),
  'ian snipes aleph item-map-to-the-old-mine item-map-to-the-old-mine-itwr-map-oldminesc'],
 'free-mine':[

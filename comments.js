@@ -40,6 +40,10 @@ window.WikiComments = (() => {
 
   function recordHit(api, lang, slug) {
     if (!api || !slug) return;
+    // One device setting across playthroughs and languages. Never send a staff identifier.
+    try {
+      if (localStorage.getItem('g1r.wiki.excludeViews.v1') === '1') return;
+    } catch {}
     const isLocalDevApi = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(api);
     const isLiveProd = location.origin === 'https://kandro78.github.io' && !navigator.webdriver;
     if (!isLocalDevApi && !isLiveProd) return;

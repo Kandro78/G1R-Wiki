@@ -59,6 +59,7 @@ window.ItemPage=(()=>{
    }
    const sale=art.querySelector('.sell-check')
    if(sale){
+     window.WikiAnswers?.acquisition(p,art,sale,limit,shield,data)
      const add=text=>{const line=document.createElement('p');line.textContent=text;sale.querySelector('.item-plans').before(line)}
      const involved=sale.dataset.check.split(' ').filter(Boolean)
      const stateLabel={
