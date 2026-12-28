@@ -11,6 +11,95 @@ window.ArticleTabs = (() => {
     const panel = target?.closest('.article-panel')
     if (panel) handlers.get(panel)?.()
   }
+  function itemImages(p,root,panels,add,t) {
+    const book=panels.get('book')
+    const pages=book?.querySelector(':scope > ul.gallery[data-gallery]')
+    const notes=book?.querySelectorAll('details.book img[src^="img/read-"]') || []
+    const inventory=root.querySelector('.item-art details')
+    const original=inventory?.querySelector('figure.tip')
+    const title=document.getElementById('ptitle')?.textContent || p.title
+    // Keep spoiler images out of the item icon and inventory lightboxes, even while closed.
+    root.querySelector('.item-art')?.setAttribute('data-gallery','')
+    const shots=p.itemShots || []
+    const gallery=make('ul','gallery item-shots')
+    gallery.dataset.gallery=''
+    const privateLists=new Map()
+    function guarded(kind) {
+      if (!privateLists.has(kind)) {
+        const label={
+          note:t('Show the document (spoilers)','Schriftstück anzeigen (Spoiler)'),
+          source:t('Show the quest source (spoilers)','Questquelle anzeigen (Spoiler)'),
+          map:t('Show the map (spoilers)','Karte anzeigen (Spoiler)'),
+          lock:t('Show what this key opens (spoilers)','Passende Schlösser anzeigen (Spoiler)'),
+          world:t('Show the location (spoilers)','Fundort anzeigen (Spoiler)'),
+          spell:t('Show the spell effect (spoilers)','Zauberwirkung anzeigen (Spoiler)')
+        }[kind]
+        const guard=make('details','shot-reveal'), list=gallery.cloneNode(false)
+        guard.append(make('summary','',label),list)
+        add('screens',guard)
+        privateLists.set(kind,list)
+      }
+      return privateLists.get(kind)
+    }
+    function photo(src,caption,kind,link) {
+      const li=make('li','shot-'+kind), figure=make('figure','thumb'), img=make('img')
+      img.loading='lazy'
+      img.tabIndex=0
+      img.alt=img.dataset.cap=kind==='inventory'?title+t(' in the inventory',' im Inventar'):caption===title?title:title+', '+caption
+      img.src=src
+      const cap=make('figcaption')
+      if (link) {
+        const map=link.startsWith('map.html?')?t('Show on map','Auf der Karte zeigen')
+          :link.endsWith('/sketch-of-the-temple/#info-screens')?t('Temple map','Tempelkarte'):''
+        const a=make('a','',map||caption)
+        a.href=link
+        if (map) cap.append(caption+' · ')
+        cap.append(a)
+      } else cap.textContent=caption
+      figure.append(img,cap)
+      li.append(figure)
+      const protectedMode=document.documentElement.matches('.limited,.safe-mode')
+      const secret=kind==='note'||protectedMode&&['lock','map','world','spell','source'].includes(kind)
+      const target=secret?guarded(kind):gallery
+      target.append(li)
+    }
+    if (pages) {
+      for (const img of pages.querySelectorAll('img[data-cap]')) {
+        const caption=img.parentElement.querySelector('figcaption')
+        caption.textContent=t(caption.textContent,caption.textContent.replace(/^Cover$/,'Einband').replace(/^Double page /,'Doppelseite '))
+        img.alt=img.dataset.cap=title+', '+caption.textContent
+        photo(img.getAttribute('src'),caption.textContent,'book')
+      }
+    }
+    for (const img of notes) photo(img.getAttribute('src'),t('Document','Schriftstück'),'note')
+    for (const {src,caption,kind,link} of shots) photo(src,caption,kind,kind==='armor'?null:link)
+    const armor=shots.find(s=>s.kind==='armor' && s.link)
+    if (armor) {
+      const viewer=make('a','armor-angles',t('See all angles and compare armor','Alle Ansichten öffnen und Rüstungen vergleichen'))
+      viewer.href=armor.link
+      add('screens',viewer)
+    }
+    const existing=panels.get('screens')?.querySelectorAll(':scope > ul.gallery.card') || []
+    for (const card of existing) {
+      for (const img of card.querySelectorAll('img[data-cap]')) {
+        photo(img.getAttribute('src'),t('Crafting window','Herstellungsfenster'),'recipe')
+      }
+      card.remove()
+    }
+    if (original) {
+      const img=original.querySelector('img')
+      const caption=t('Inventory view','Inventaransicht')
+      if (root.querySelector('.item-art .item-icon')) inventory.remove()
+      if (gallery.childElementCount || privateLists.size) photo(img.getAttribute('src'),caption,'inventory')
+      else {
+        const image=inventory.isConnected?original.cloneNode(true):original
+        image.dataset.gallery=''
+        if (!image.querySelector('figcaption')) image.append(make('figcaption','',caption))
+        add('screens',image)
+      }
+    }
+    if (gallery.childElementCount) add('screens',gallery)
+  }
   function mount(p, art, chapter, de) {
     if (art.querySelector('.article-tabs')) return
     const t = (en, ger) => de ? ger : en
@@ -47,8 +136,6 @@ window.ArticleTabs = (() => {
       // Only move the authored sections. Keep stats, restrictions and comparison tools up front.
       const last = root.lastElementChild
       const next = last?.matches('p') && last.querySelector('a[href$="items/"]') ? last : null
-      const inventory = root.querySelector('.item-art details')
-      const img = inventory?.querySelector('figure.tip')
       let key
       for (const n of [...root.children]) {
         if (n === next) break
@@ -60,13 +147,7 @@ window.ArticleTabs = (() => {
         }
         if (key) add(key,n)
       }
-      if (img) {
-        const inventoryImg = img.querySelector('img')
-        const image = root.querySelector('.item-art .item-icon') ? img : img.cloneNode(true)
-        if (image === img) inventory.remove()
-        if (!image.querySelector('figcaption')) image.append(make('figcaption','',t('Inventory view','Inventaransicht')))
-        if (inventoryImg) add('screens',image)
-      }
+      itemImages(p,root,panels,add,t)
       root.insertBefore(tabs,next)
       const quests = panels.get('quests')
       const priority = [...panels.keys()].find(k=>panels.get(k).querySelector('h2[data-primary]'))

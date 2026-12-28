@@ -45,7 +45,28 @@ th[aria-sort=descending] .article-sort::after { content:" ▼"; color:var(--gold
 .article-shots img,#art #info-screens figure.tip img { width:100%; max-height:16rem; object-fit:contain; cursor:zoom-in; border:1px solid var(--border); background:var(--stone) }
 .article-shots figcaption,#art #info-screens figure.tip figcaption { font-size:.92em; margin:.35em 0 }
 #art #info-screens figure.tip { max-width:36rem; margin-inline:auto }
-#art #info-screens figure.tip img { max-height:24rem }
+#art #info-screens figure.tip img { max-height:24rem; box-sizing:border-box }
+ul.gallery.item-shots { grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:1rem }
+ul.gallery.item-shots:has(> li:nth-child(4):last-child) { grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)) }
+.item-shots .thumb { height:100%; box-sizing:border-box }
+.item-shots .thumb img { aspect-ratio:1.55; object-fit:contain; height:auto; max-height:24rem; margin-block:auto }
+.item-shots :is(.shot-recipe,.shot-armor,.shot-weapon,.shot-note) img { aspect-ratio:3/4; max-height:28rem }
+.item-shots :is(.shot-lock,.shot-world,.shot-spell) img { aspect-ratio:16/9 }
+.item-shots .shot-map img { aspect-ratio:4/3 }
+.item-shots :is(.shot-lock,.shot-world,.shot-spell) { grid-column:1/-1 }
+.item-shots :is(.shot-lock,.shot-world,.shot-spell) img { max-height:32rem }
+.item-shots li:only-child:not(:is(.shot-lock,.shot-world,.shot-spell)) { width:100%; max-width:32rem; justify-self:center }
+#info-screens:has(.item-shots) { container-type:inline-size }
+@container (min-width:40rem) {
+  ul.item-shots:has(> :is(.shot-lock,.shot-world,.shot-spell):first-child + .shot-inventory:last-child) {
+    grid-template-columns:minmax(0,2.4fr) minmax(13rem,1fr)
+  }
+  .item-shots > :is(.shot-lock,.shot-world,.shot-spell):first-child:has(+ .shot-inventory:last-child) { grid-column:auto }
+}
+.item-shots figcaption { text-align:center; font-size:.94em; padding-block:.2em }
+.shot-reveal { border-bottom:1px solid var(--border-soft); margin-block:0 .9rem }
+.shot-reveal summary { padding:.65em 0; cursor:pointer; font-weight:700; color:var(--gold-ink) }
+.armor-angles { display:inline-block; margin-block:0 .6rem }
 @media(max-width:700px) {
   #art .article-tabbar .article-tab { font-size:1.06em; padding-inline:.54em; flex:1 0 auto }
   .article-tabbar { row-gap:.32em }
@@ -54,5 +75,6 @@ th[aria-sort=descending] .article-sort::after { content:" ▼"; color:var(--gold
 }
 @media print {
   .article-tabbar,.article-filter,.article-sort::after { display:none }
+  .item-shots .shot-book,.shot-reveal { display:none }
   .article-panel[hidden] { display:block !important; content-visibility:visible !important }
 }
