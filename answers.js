@@ -10,7 +10,7 @@ window.WikiAnswers=(()=>{
   ['Pickpocketing','Taschendiebstahl'],['Bow','Bogen'],['Crossbow','Armbrust'],['Fists','Faustkampf'],
   ['One Handed','Einhand','Einhänder'],['Two Handed','Zweihand','Zweihänder'],['Orc Weapons','Orkwaffen'],
   ['Novice Magician','Magie für Anfänger'],...['First','Second','Third','Fourth','Fifth','Sixth'].map((n,i)=>[n+' Circle of Magic',(i+1)+'. Kreis der Magie']),
-  ['One-Hand Smithing','Einhandwaffen schmieden'],['Two-Hand Smithing','Zweihandwaffen schmieden'],
+  ['One-Hand Smithing','Einhandwaffen schmieden','Einhand-Schmieden'],['Two-Hand Smithing','Zweihandwaffen schmieden','Zweihand-Schmieden'],
   ['Inscription','Schriftrollen schreiben'],['Alchemy','Alchemie'],['Take Shark Skin','Sumpfhaie häuten'],
   ['Extract Spine','Stacheln ziehen'],['Take Skull Armor','Schädelpanzer nehmen'],['Take Scutes','Schuppen nehmen'],
   ['Extract Organ','Organe entnehmen'],['Take Plates','Panzerplatten nehmen'],['Extract Claw','Krallen ziehen'],
@@ -234,7 +234,7 @@ window.WikiAnswers=(()=>{
      const steps=[...new Set(stations)].join(' → ')
      const calc=art.querySelector('a[href*="?make="]')
      add(jump(recipe,t('Craft','Herstellen')),steps?' · '+steps:'',calc?' · ':'',calc&&link(read(calc),calc.getAttribute('href')),
-       p.slug.endsWith('-crafted-master')?t(' (masterwork trigger unconfirmed)',' (Auslöser für Meisterarbeit unbestätigt)'):'')
+       p.slug.endsWith('-crafted-master')?t(' · Requires Two-Hand Smithing at a regular Whetstone.',' · Erfordert Zweihand-Schmieden am normalen Schleifstein.'):'')
    }else{
      const partial=section('Forging step','Zwischenprodukt')
      const output=body(partial,'p')

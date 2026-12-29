@@ -32,14 +32,14 @@
    beasts:t('Creature loot','Jagdbeute'),reward:t('Dialogue reward','Gesprächsbelohnung'),grants:t('Quest item','Questgegenstand'),
    story:t('Story reward','Storybelohnung'),carry:t('NPC inventory, access unconfirmed','NPC-Inventar, Erhalt unbestätigt'),
    marvin:t('Only known source is cheats','Nur per Cheat bekannt'),unknown:t('Source unconfirmed','Herkunft unbestätigt'),
-   master:t('Masterwork, trigger unconfirmed','Meisterarbeit, Auslöser unbestätigt'),missing:t('Recipe source unconfirmed','Rezeptquelle unbestätigt'),
+   master:t('Masterwork · Two-Hand Smithing at a regular Whetstone','Meisterarbeit · Zweihand-Schmieden am normalen Schleifstein'),missing:t('Recipe source unconfirmed','Rezeptquelle unbestätigt'),
    craft:t('Crafting','Herstellung')
  }
  const areas={'near Stonehenge':'bei Stonehenge','Stonehenge':'Stonehenge','exchange place':'Austauschplatz',
     'near New Camp':'beim Neuen Lager','tundra':'Tundra','Old Mine':'Alte Mine','eastern forest':'östlicher Wald',
     'monastery ruins':'Klosterruine','Free Mine':'Freie Mine'}
  const area=v=>de?areas[v]||window.DE?.[v]||v:v
- const smith=n=>n===1?t('One-Hand Smithing','Einhandwaffen schmieden'):t('Two-Hand Smithing','Zweihandwaffen schmieden')
+ const smith=n=>n===1?t('One-Hand Smithing','Einhand-Schmieden'):t('Two-Hand Smithing','Zweihand-Schmieden')
  const normal=k=>k.replace(/-crafted-master$/,'-crafted')
  const matching=(plan,era=6,level=1)=>plan?.stock.filter(([,ch,...v])=>ch>0&&ch<=era&&v[level]>0)||[]
  function gearLabel(k){
@@ -86,7 +86,7 @@
         t('Skip trades with Shadows, Guards and Fire Mages. You can also pressure him when discussing Thorus.','Skip handelt mit Schatten, Gardisten und Feuermagiern. Im Gespräch über Thorus kannst du ihn auch unter Druck setzen.')))
    }
    const lessons=db.lessons[base]||[]
-   if(weapon&&book)line(t('Smithing skill · ','Schmiedetalent · '),link('smithing',weapon===1?smith(1)+t(' or ',' oder ')+smith(2):smith(2)))
+   if(weapon&&book)line(t('Schematic · ','Bauplan · '),link('smithing',weapon===1?smith(1)+t(' or higher',' oder höher'):smith(2)))
    if(lessons.length&&!hidden()){
      const tag=lessons[0][1]
      if(tag==='dialogue'){
@@ -98,7 +98,12 @@
      }
    }else if(lessons.length&&!book)line(t('Taught in dialogue. Check your chapter and story progress.','Im Gespräch erlernbar. Prüfe Kapitel und Storyfortschritt.'))
    if(weapon&&!book&&!lessons.length&&!learned)line(t('The recipe exists, but how to learn it is unconfirmed.','Das Rezept ist bekannt. Wie du es lernst, ist unbestätigt.'))
-   if(weapon&&slug!==base)line(t('The grindstone lists this and the ','Der Schleifstein nennt diese und die '),link(base,t('regular version','normale Version')),t('. The recipe alone does not guarantee a masterwork.','. Das Rezept garantiert keine Meisterarbeit.'))
+   if(weapon){
+     const other=slug===base?link(base+'-master',t('masterwork','Meisterarbeit')):link(base,t('regular version','normale Variante'))
+     if(slug===base)line(t('For the ','Für die '),other,t(', learn ',' musst du '),link('smithing',smith(2)),t(' before using a regular Whetstone.',' vor dem Schleifen am normalen Schleifstein lernen.'))
+     else line(t('For a masterwork, learn ','Lerne für eine Meisterarbeit '),link('smithing',smith(2)),t(' before using a regular Whetstone. Use the same recipe as for the ', ', bevor du den normalen Schleifstein benutzt. Das Rezept ist dasselbe wie für die '),other,'.')
+     line(t('The Orc Whetstone always gives the regular version.','Am Ork Schleifstein entsteht immer die normale Variante.'))
+   }
    how.append(box)
  }
  function catalog(){

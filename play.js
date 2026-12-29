@@ -220,9 +220,15 @@ function playTools(p,art,chapter,de,save){
        const line=el('li',batches+' × '+tr(station)+' · ')
        ingredients.forEach(([id,m],i)=>{if(i)line.append(' + ');line.append(m*batches+' × ',link(id))})
        line.append(' → ',link(key))
-       if(master.some(r=>r[0]===key))line.append(t(' (master result)',' (Meisterergebnis)'))
+       if(master.length){
+         const wantMaster=master.some(r=>r[0]===key)
+         line.append(' · ',link('smithing',t('Two-Hand Smithing','Zweihand-Schmieden')),
+           wantMaster?t(' must be learned before using a regular Whetstone. Avoid the Orc Whetstone.',' vor dem Schleifen lernen. Benutze den normalen Schleifstein, nicht den Ork Schleifstein.'):
+             t(' gives the masterwork at a regular Whetstone. The Orc Whetstone gives the regular version.',' ergibt am normalen Schleifstein die Meisterarbeit. Am Ork Schleifstein entsteht die normale Variante.'))
+       }
        for(const id of books)if(by[id])line.append(' · ',link(id))
-       if(skills.includes('One-Hand Smithing')&&skills.includes('Two-Hand Smithing'))line.append(' · '+t('Recommended: One-Hand Smithing (plan also lists Two-Hand Smithing)','Empfohlen: Einhandwaffen schmieden (Plan nennt auch Zweihandwaffen schmieden)'))
+       if(skills.includes('One-Hand Smithing')&&skills.includes('Two-Hand Smithing'))line.append(' · '+t('Schematic · One-Hand Smithing or higher','Bauplan · Einhand-Schmieden oder höher'))
+       else if(skills.length===1&&skills[0]==='Two-Hand Smithing')line.append(' · '+t('Schematic · Two-Hand Smithing','Bauplan · Zweihand-Schmieden'))
        else if(skills.length)line.append(' · '+skills.map(tr).join(' / '))
        list.append(line)
      }
