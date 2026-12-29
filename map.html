@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><!--wiki-sec--><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NQPNIiW7qXzdwQn2g5Tk+N13WnurVzC5QWl7oGERR/Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://g1r-wiki-comments.g1r-wiki-comments.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="wiki-comments" content="https://g1r-wiki-comments.g1r-wiki-comments.workers.dev"><!--end-sec--><script src="profiles.js?v=027f0ba4e460"></script><!--wiki-icons--><link rel="icon" sizes="16x16 32x32 48x48" href="favicon.ico?v=b5475e6c7a62"><link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=6dc94f32694f"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=989ade7017fc"><!--end-icons-->
+<head><!--wiki-sec--><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PAByXLEhWBO6jFMTSCroTvtS1bhKzUpbdOiPKbOocyo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://g1r-wiki-comments.g1r-wiki-comments.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="wiki-comments" content="https://g1r-wiki-comments.g1r-wiki-comments.workers.dev"><!--end-sec--><script src="profiles.js?v=027f0ba4e460"></script><!--wiki-icons--><link rel="icon" sizes="16x16 32x32 48x48" href="favicon.ico?v=b5475e6c7a62"><link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=6dc94f32694f"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=989ade7017fc"><!--end-icons-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Interactive map – Gothic 1 Remake wiki</title>
@@ -105,7 +105,7 @@ dialog::backdrop {background:#0f1013}
 .quest-point ul {margin:6px 0 0;padding:0;list-style:none}
 .quest-point li {padding-bottom:2px}
 #roles,#personal select{max-width:100%;font:inherit;background:#211e1a;color:inherit;padding:5px}#personal{margin:8px 0}#focus{max-height:22vh;overflow:auto}#focus button{background:#251f18;color:#f5d490;border:1px solid #665537;margin:3px;padding:4px}</style>
-<link rel="stylesheet" href="daylight.css?v=7947313c4415"><link rel="stylesheet" href="map-reader.css?v=dde33928eb40"><!--walk-style--><link rel="stylesheet" href="map-directions.css?v=cef1b4acb32e"><!--/walk--></head>
+<link rel="stylesheet" href="daylight.css?v=7947313c4415"><link rel="stylesheet" href="map-reader.css?v=dde33928eb40"><!--walk-style--><link rel="stylesheet" href="map-directions.css?v=cef1b4acb32e"><!--/walk--><!--reader-extra--><link rel="stylesheet" href="quest-travel.css?v=7cfdf6aa67c9"><!--/reader-extra--></head>
 <body>
 <aside id="side">
   <header>
@@ -169,7 +169,15 @@ if(chosen.length===1 && (location.hash.startsWith('#spot=')||location.hash==='#s
 let chapter=0;
 try{chapter=(window.RunStore?.local || localStorage).getItem('g1r.safe')==='true'?1:Number((window.RunStore?.local || localStorage).getItem('g1r.chapter'))}catch{}
 const globalPins=MAP.layers.flatMap(layer=>layer.groups.filter(g=>!chapter||!(g.chapter>chapter)).flatMap(g=>g.pts))
-const guide=progressData.quests?.find(g=>g.key===params.get('guide')&&(!chapter||g.chapter<=chapter))
+const guide=progressData.quests?.find(g=>g.key===params.get('guide')&&(!chapter||g.chapter<=chapter))/*quest-stops*/
+if(guide&&!location.hash&&(chosen.length||params.has("walkTo"))){
+ const spots={"quest-the-raid":{"diego":[0.5057710975675509,0.4531618729834358],"wedge":[0.4129340709364581,0.3271002077026506]},"quest-admission-to-the-new-camp":{"diego":[0.5057710975675509,0.4531618729834358]},"quest-something-the-matter":{"diego":[0.5057710975675509,0.4531618729834358]},"quest-the-focus-stones":{"diego":[0.6992696821360519,0.34159656765453]},"quest-the-focus-in-the-monastery-ruins":{"gorn":[0.620220095117107,0.2853202752445894]},"quest-test-of-faith":{"diego":[0.5057710975675509,0.4531618729834358]},"quest-casting-shadows":{"diego":[0.5057710975675509,0.4531618729834358]},"quest-admission-to-the-old-camp":{"diego":[0.5057710975675509,0.4531618729834358]},"quest-the-focus-below-the-stone-circle":{"diego":[0.36201787879899955,0.6114435978283257]},"quest-the-focus-in-the-troll-canyon":{"milten":[0.45005373923009323,0.19078701748032198]},"quest-escape-plan":{"velaya":[0.5159873342374345,0.5035087357118443]},"quest-the-almanac":{"talas":[0.5088242739377008,0.457597201631488]},"quest-the-great-awakening":{"yberion":[0.8166687672367807,0.552122743103883],"cor-angar":[0.7990716876366628,0.5138716956405558]},"quest-the-focus-at-the-mountain-fortress":{"lester":[0.6206844928214921,0.7823908025153478]},"quest-point-of-no-return":{"balor":[0.7340103259247003,0.7036332661123382],"joru":[0.7399768634366233,0.7122571896656299],"viran":[0.7337394666440017,0.7129316764302868]},"quest-orc-cemetery":{"cor-angar":[0.7990716876366628,0.5138716956405558]},"quest-a-new-arrangement":{"baal-orun":[0.8356846263345612,0.5998053456731083]},"quest-flames-to-the-flood":{"corristo":[0.5283758076047756,0.4809854971151367],"milten":[0.529343773285232,0.4783336210233118]}}[guide.key]
+ if(spots)for(const pt of MAP.layers.find(l=>l.name==="People").groups.flatMap(g=>g.pts)){
+   if(!Object.hasOwn(spots,pt[3]))continue
+   ;[pt[0],pt[1]]=spots[pt[3]]
+   pt[4]=params.get("lang")==="de"?"Treffpunkt der Quest":"Quest meeting point"
+ }
+}/*end-quest-stops*/
 const step=/^[1-9]\d{0,2}$/.test(params.get('step'))?Number(params.get('step')):0
 const southGate=chosen.length===1&&chosen[0]==='item-hellcap'&&params.get('near')==='south-gate'
 const walkthrough=guide&&!step&&chosen.length
@@ -927,5 +935,5 @@ function installProgressMap({quests,routines}){
 
 
 </script>
-<!--wiki-comments--><script defer src="comments.js?v=7121a87bd14e"></script><!--end-comments--><!--walk-scripts--><script defer src="map-routing.js?v=d02c5cfa8565"></script><script defer src="map-directions.js?v=b9c484fff2d3" data-network="map-network.bin?v=759f50528d54" data-heights="map-heights.json?v=10a652533e90"></script><!--/walk--><script defer src="map-reader.js?v=2a2159ec544d"></script></body>
+<!--wiki-comments--><script defer src="comments.js?v=7121a87bd14e"></script><!--end-comments--><!--reader-extra--><script defer src="usage.js?v=4ef5ea44e63a"></script><script defer src="quest-travel-data.js?v=504b4dfc7f62"></script><!--/reader-extra--><!--walk-scripts--><script defer src="map-routing.js?v=d02c5cfa8565"></script><script defer src="map-directions.js?v=b15e0f424b4f" data-network="map-network.bin?v=759f50528d54" data-heights="map-heights.json?v=10a652533e90"></script><!--/walk--><script defer src="map-reader.js?v=2a2159ec544d"></script></body>
 </html>

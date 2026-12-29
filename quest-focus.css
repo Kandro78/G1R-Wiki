@@ -1,0 +1,96 @@
+#quest-next-step {
+  margin: .7rem 0 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#quest-next-step p { max-width:76ch; margin:.3em 0; }
+#quest-next-step b { margin-inline-end:.3em; color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.04em; }
+#quest-next-step nav {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:.2rem 1.15rem;
+}
+#quest-next-step nav a {
+  display:inline-block;
+  padding:.25em 0;
+  font-weight:600;
+  text-underline-offset:.2em;
+}
+#quest-next-step nav .qf-risk {
+  font-size:.94em;
+  font-weight:400;
+  color:inherit;
+  text-decoration:underline dotted;
+  text-decoration-color:var(--gold-ink);
+}
+#art .qdir > .qfilters {
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:.4rem 1rem;
+  padding:.7rem;
+  margin-block:.45rem;
+}
+#art .qdir > .qfilters > .dir-search {flex:1 1 11rem; display:block}
+#art .qdir > .qfilters > .dir-search > span {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+}
+#art .qdir > .qfilters > .qmore[open] {flex-basis:100%}
+.quest-shortcuts {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.15em 1em;
+  flex:1 1 auto;
+  min-width:0;
+}
+#art .qdir .quest-shortcuts button {
+  font-size:.96em;
+  line-height:1.35;
+  color:var(--gold-ink);
+  border:0;
+  border-block-end:2px solid transparent;
+  background:none;
+  min-height:2.1rem;
+  padding:.25rem .04rem;
+  max-width:100%;
+}
+#art .qdir .quest-shortcuts button:hover,
+#art .qdir .quest-shortcuts button[aria-pressed=true] {
+  border-color:currentColor;
+  color:inherit;
+}
+#art .qdir .quest-shortcuts button[aria-pressed=true] {font-weight:700}
+#art .qdir .quest-shortcuts button:focus-visible,
+#quest-next-step a:focus-visible {outline:2px solid var(--gold-ink);outline-offset:2px}
+#art .qdir .qf-empty {color:var(--muted)}
+#art .qdir > .qfilters ~ p {margin-block:.45rem}
+#art .qdir > .qcount {margin-block-end:.8rem}
+#quest-checklist .qf-label {
+  display:block;
+  font-weight:600;
+  color:var(--gold-ink);
+  font-size:.91em;
+  margin-block-end:.25em;
+}
+#quest-checklist [data-objective=core] .qf-label {color:var(--muted)}
+#quest-checklist :is([data-objective=choice],[data-objective=optional]) {
+  border-inline-start:.2em solid var(--gold-ink);
+}
+#quest-checklist .qf-guidance {max-width:70ch}
+@media (max-width:700px){
+  #quest-next-step {margin:.3rem 0 .45rem}
+  #quest-next-step nav {gap:.1rem 1rem}
+  #art .qdir>.qfilters {gap:.25rem .8rem;padding:.5rem}
+  #art .qdir>.qfilters>.dir-search {flex:1 1 8rem}
+  #art .qdir .quest-shortcuts {flex-basis:100%}
+  #art .qdir .quest-shortcuts button {min-height:2.4rem}
+}
+@media print{
+  #quest-next-step,.quest-shortcuts {display:none}
+}

@@ -263,6 +263,7 @@
      hideMenu()
      putPicker(-1)
      route=null
+     panel.querySelector('.leg-nav')?.remove()
      graphLayer.clearLayers().remove()
      mapBox.classList.remove('walking')
      aside.classList.remove('routing')
@@ -336,6 +337,7 @@
    }
    function loadFailure(token,retry=()=>update()){
      if(!route||token!==revision)return
+     window.WikiCountOutcome?.('route_failed')
      details.replaceChildren(el('p','walk-warning',t('Could not load the paths. Check your connection and try again.','Wege konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.')),
        button(t('Retry','Erneut versuchen'),retry))
    }
@@ -431,7 +433,11 @@
          route.line=result
          paint(result)
          summary(result,allowRestricted)
-       }else showError(result)
+         window.WikiCountOutcome?.(result.restricted?.length?'route_special':'route_found')
+       }else{
+         showError(result)
+         window.WikiCountOutcome?.(result.reason==='restricted'?'route_blocked':'route_missing')
+       }
        requestAnimationFrame(()=>{if(route&&token===revision)fitRoute()})
      }catch(e){console.error(e);loadFailure(token)}
    }
@@ -527,8 +533,38 @@
      }
    },true)
 
-   // Only the two public landmarks in each example can be opened by URL.
-   // Custom pins, map notes and save coordinates stay in memory.
+   // Quest links can only select a public stop belonging to this chapter's guide.
+   // Player coordinates and map notes never come from the URL.
+   function questRoute(){
+     if(!guide||!params.has('walkTo')||location.hash||chosen.length)return false
+     const data=window.WikiQuestStops?.[guide.key]
+     if(!data)return false
+     const resolve=key=>{
+       if(!Object.hasOwn(data.points,key))return null
+       const [xy,en,de,kind,minChapter]=data.points[key]
+       if(!valid(xy)||chapter&&minChapter>chapter)return null
+       return {xy:[...xy],name:t(en,de),pin:true,kind}
+     }
+     const to=resolve(params.get('walkTo')), from=params.has('startAt')?resolve(params.get('startAt')):null
+     if(!to||params.has('startAt')&&!from)return false
+     start()
+     const nav=el('div','leg-nav')
+     const back=el('a','',step?t('Back to step ','Zurück zu Schritt ')+step:t('Back to quest','Zurück zur Quest'))
+     back.href=(germanMap?'de/':'')+guide.route+(step?'#guide-step-'+step:'#leg-options')
+     nav.append(back)
+     const ends=[from,to].filter(Boolean)
+     const kinds=ends.map(x=>x.kind)
+     const meeting=ends.filter(x=>['story','stage'].includes(x.kind)).map(x=>x.name)
+     if(meeting.length)nav.append(el('small','',t('Quest meeting points','Treffpunkte der Quest')+' · '+meeting.join(', ')))
+     if(kinds.includes('npc'))nav.append(el('small','',ends.filter(x=>x.kind==='npc').map(x=>x.name).join(', ')+t(' · Noon on day one',' · Tag 1 um 12 Uhr')))
+     if(kinds.includes('area'))nav.append(el('small','',t('Area pins can mark the entrance.','Ortsmarken können am Eingang liegen.')))
+     bar.after(nav)
+     route.ends=[from||savedStart||null,to]
+     update()
+     if(!route.ends[0])map.setView(ll(to.xy),-1,{animate:false})
+     return true
+   }
+   if(questRoute())return
    const example=presets.get(params.get('walk'))
    if(example&&!chapter&&!scoped&&!nearby()&&!questLayer&&!location.hash){
      start()

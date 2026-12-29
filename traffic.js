@@ -6,8 +6,13 @@
   document.querySelector('#back').href=de?'de/':'./'
   document.querySelector('h1').textContent=t('Visit counting','Besucherstatistik')
   document.querySelector('#info').textContent=t(
-    'Exclude this browser if you edit or test the wiki. This covers the English and German articles and map, across all playthroughs. Other browsers need their own setting. Clearing site data resets it. Past counts stay the same.',
-    'Wenn du am Wiki arbeitest, kannst du diesen Browser von der Zählung ausnehmen. Das gilt für alle Spielprofile, beide Sprachen und die Karte. Richte jeden Browser einzeln ein. Beim Löschen der Websitedaten geht die Einstellung verloren. Bisherige Aufrufe bleiben erhalten.')
+    'You can exclude this browser from page views, searches and route counts. This applies to every playthrough in both languages. Set it separately in other browsers. Clearing site data resets your choice. Past counts stay the same.',
+    'Du kannst diesen Browser von der Zählung der Seitenaufrufe, Suchen und Routen ausnehmen. Das gilt für alle Spielprofile in beiden Sprachen. Die Einstellung gilt pro Browser und geht beim Löschen der Websitedaten verloren. Bisherige Zahlen bleiben erhalten.')
+  const detail=document.createElement('p')
+  detail.textContent=t(
+    'For searches and directions, the wiki counts outcomes by day and language. For example, it counts how often a search returns no results. These counters never receive your search terms, map positions or save data.',
+    'Bei Suchen und Routen zählt das Wiki die Ergebnisse pro Tag und Sprache. So sehen wir zum Beispiel, wie oft eine Suche keine Treffer liefert. Die Zähler erhalten keine Suchbegriffe, Kartenpositionen oder Spielstandsdaten.')
+  document.querySelector('#info').after(detail)
   const toggle=document.querySelector('button'),status=document.querySelector('output')
   const key='g1r.wiki.excludeViews.v1'
   function render(change=false){

@@ -13,8 +13,28 @@ window.QuestMap = (() => {
     const t = (en, ger) => de ? ger : en
     const pages = new Map(WIKI.pages.map(page => [page.slug, page]))
     const points = []
+    const stops = window.WikiQuestStops?.[p.slug]?.points
+    const story = Object.entries(stops || {}).filter(([,v])=>v[3]==='story'&&(!chapter||v[4]<=chapter))
+    const overview = new URL(full.href)
+    if(story.length){
+      for (const [k] of story) {
+        if(!overview.searchParams.getAll('pin').includes(k))overview.searchParams.append('pin',k)
+      }
+      if(p.slug==='quest-point-of-no-return')overview.searchParams.delete('pin','cor-kalom')
+      full.href=overview.href
+    }
     // Use the public quest selection only, never the player's save or map history.
     for (const key of new URL(full.href).searchParams.getAll('pin')) {
+      const meeting = story.find(([id])=>id===key)?.[1]
+      if(meeting){
+        const [[x,y],en,ger]=meeting
+        const target=new URL(full.href)
+        target.searchParams.set('pin',key)
+        target.searchParams.delete('guide')
+        target.hash='spot='+[x,y].join(',')
+        points.push({name:t(en,ger),ll:L.latLng(-y*height,x*width),target,story:true})
+        continue
+      }
       const page = pages.get(key)
       if (!page || (chapter && +page.info?.Chapter > chapter)) continue
       const name = de ? page.npcTitleDe || page.de || window.DE?.[page.title] || page.title : page.title
@@ -56,11 +76,12 @@ window.QuestMap = (() => {
     if (points.length === 1) select.hidden = true
     const link = box.querySelector('a')
     link.textContent = t('Open full map', 'Große Karte öffnen')
-    if (points.some(v => v.person || v.place)) {
+    if (points.some(v => v.person || v.place || v.story)) {
       const note = document.createElement('small')
       const hints = []
       if (points.some(v => v.place)) hints.push(t('Place markers show the area or entrance.', 'Ortsmarken zeigen das Gebiet oder den Eingang.'))
-      if (points.some(v => v.person)) hints.push(t('People are shown at midday on day one. Later meetings can differ.',
+      if (story.length) hints.push(t('Quest meeting points','Treffpunkte der Quest')+' · '+points.filter(v=>v.story).map(v=>v.name).join(', ')+'.')
+      if (points.some(v => v.person)) hints.push(story.length?t('Other people are shown at noon on day one.','Andere Personen sind mittags am ersten Tag eingezeichnet.'):t('People are shown at midday on day one. Later meetings can differ.',
         'Personen sind mittags am ersten Tag eingezeichnet. Spätere Treffpunkte können abweichen.'))
       note.textContent = hints.join(' ')
       link.after(note)

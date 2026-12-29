@@ -1,0 +1,30 @@
+#art #camp-planner{clear:both;scroll-margin-top:8.5rem;margin:1rem 0;border-block:1px solid #47433d;line-height:1.55;overflow-wrap:anywhere;max-width:100%}
+#art #camp-planner>summary{padding:.68rem 0;color:var(--gold,#ebba58);cursor:pointer;font-weight:600}
+#camp-planner .cp-body{padding:.25rem 0 .75rem;max-width:54rem}
+#camp-planner .cp-body p{margin:.5rem 0}
+#camp-planner .cp-controls{display:flex;flex-wrap:wrap;gap:.45rem .9rem;align-items:end}
+#camp-planner .cp-controls label,#camp-planner .cp-edit>label{display:grid;min-width:0;gap:.2rem;font-size:.95em}
+#camp-planner .cp-controls label:first-child{flex:1 1 11rem}
+#camp-planner .cp-controls label:nth-child(2){flex:1 1 4.5rem}
+#camp-planner .cp-controls label:nth-child(3){flex:1 1 9rem}
+#camp-planner :is(select,input[type=number],button){box-sizing:border-box;font:inherit;min-width:0;max-width:100%;height:2.55rem;padding:.28rem .5rem;background:#1a1b1e;border:1px solid #57534f;border-radius:0;color:#f0e6d7}
+#camp-planner :is(select,input[type=number]){width:100%}
+#camp-planner button{cursor:pointer;color:var(--gold,#ebba58);height:auto;min-height:2.55rem}
+#camp-planner :is(button,input,select,summary):focus-visible{outline:2px solid #f6be4e;outline-offset:2px}
+#camp-planner .cp-hint{display:block;color:#bfb5a6;font-size:.91em;margin:.55rem 0}
+#camp-planner .cp-result{display:flex;flex-wrap:wrap;gap:.1rem 1rem;padding:.48rem 0;align-items:center;font-variant-numeric:tabular-nums}
+#camp-planner .cp-result strong,#camp-planner .cp-total{color:#f5d992}
+#art #camp-planner .cp-body details{border:0;border-top:1px solid #47433d;padding:.42rem 0;margin:0}
+#camp-planner .cp-body details>summary{cursor:pointer;padding:.2rem 0}
+#camp-planner .cp-body :is(ul,ol){padding-left:1.5rem;margin:.5rem 0}
+#camp-planner .cp-body li{margin:.42rem 0}
+#camp-planner .cp-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.15rem .8rem;margin:.4rem 0}
+#camp-planner .cp-options label{display:flex;align-items:baseline;gap:.45rem;padding:.36rem 0;cursor:pointer}
+#camp-planner .cp-options input{flex:none;accent-color:var(--gold,#ebba58)}
+@media(max-width:550px){
+ #art #camp-planner{scroll-margin-top:10rem}
+ #camp-planner .cp-controls{display:grid;grid-template-columns:1fr 1.5fr;gap:.45rem}
+ #camp-planner .cp-controls label:first-child{grid-column:1/-1}
+ #camp-planner .cp-controls button{grid-column:1/-1;justify-self:start}
+ #camp-planner .cp-options label{padding:.55rem 0}
+}
