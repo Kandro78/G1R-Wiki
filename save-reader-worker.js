@@ -284,7 +284,12 @@ async function scan(file, decoder, quests, items, ids={}, recipes={}) {
           if(p>=0&&first+24<=inv&&str.startsWith('\x0b\0\0\0m_Rotation\0',first+24)){
             const fx=(227583-floats.getFloat64(first,true))/138.39/1600;
             const fy=(-45351-floats.getFloat64(first+8,true))/131.92/900;
-            if(fx>=0&&fx<=1&&fy>=0&&fy<=1)extra.point=[fx,fy];
+            if(fx>=0&&fx<=1&&fy>=0&&fy<=1){
+              extra.point=[fx,fy];
+              // Keep map fractions as a pair. Elevation is in world centimetres.
+              const z=floats.getFloat64(first+16,true);
+              if(Number.isFinite(z))extra.pointZ=z;
+            }
           }
         }
         if(sizeAt+5>length)continue;

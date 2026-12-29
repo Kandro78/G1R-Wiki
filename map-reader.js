@@ -70,7 +70,9 @@
  }
  const hidden=()=>compactMap.matches&&aside.classList.contains('shut')
  function sync(){
-   toggle.textContent=hidden()?(aside.classList.contains('browsing')?t('Results','Treffer'):t('Filters','Filter')):t('Close','Schließen')
+   const routing=aside.classList.contains('routing')
+   toggle.textContent=routing?(hidden()?t('Route','Route'):t('Hide','Zuklappen')):hidden()?(aside.classList.contains('browsing')?t('Results','Treffer'):t('Filters','Filter')):t('Close','Schließen')
+   toggle.setAttribute('aria-controls',routing?'walk-panel':'map-scroll')
    toggle.setAttribute('aria-expanded',String(!hidden()))
    if(!compactMap.matches&&aside.classList.contains('shut'))aside.classList.remove('shut')
    q.placeholder=compactMap.matches?t('Find on map','Karte durchsuchen'):t('Find a person, place or item','Person, Ort oder Gegenstand')
@@ -89,7 +91,7 @@
  toggle.setAttribute('aria-controls','map-scroll')
  toggle.onclick=()=>{
    closeHits()
-   if(near&&hidden())return reopenList()
+   if(near&&hidden()&&!aside.classList.contains('routing'))return reopenList()
    aside.classList.toggle('shut')
    sync();map.invalidateSize()
  }
@@ -834,5 +836,7 @@
      if(pick&&all.some(a=>a.item&&a.p===pick))openNear(pick,titleOf(pick))
    }
  }
+ window.WikiDirections?.({mapBox,toolbar,openButton,el,button,titleOf,label,norm,searchWords,valid,coords,
+   metres,describe,closeHits,setWide,setPick,sync,savedXY,available,nearby:()=>near,scoped})
 })()
 
