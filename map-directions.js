@@ -80,7 +80,7 @@
    }
    function pointOf(p,layer){
      const name=(layer==='Beds'?t('Bed · ','Bett · '):'')+placeTitle(p)
-     return {xy:p.slice(0,2),name,pin:true}
+     return {xy:p.placement?p.placement.slice(2):p.slice(0,2),name,pin:true}
    }
    function firstOrigin(){
      const n=nearby()
@@ -326,7 +326,7 @@
      ]).then(([graph,levels])=>{
        function endpoint(v){
          if(Number.isInteger(v.node))return {node:v.node}
-         if(!levels||!v.pin)return v.xy
+         if(!levels||!v.pin||Number.isFinite(v.xy[2]))return v.xy
          const [x,y]=v.xy
          const z=levels[x.toFixed(6)+','+y.toFixed(6)]
          return Number.isFinite(z)?[x,y,z]:v.xy

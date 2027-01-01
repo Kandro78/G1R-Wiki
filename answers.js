@@ -180,7 +180,29 @@ window.WikiAnswers=(()=>{
    const hidden=limit||shield
    const fromQuest=section('Quest sources','Erhalt durch Quests')
    const narrative=body(fromQuest,'[data-source-quest]')
-   if(narrative&&!hidden){
+   const clue=art.querySelector('.item-location-hint')
+   const hint=hidden?'':read(clue)
+   clue?.remove()
+   const world=section('World pickups','Fundorte')
+   const loot=section('Containers and bodies','Behälter und Leichen')
+   const single=h=>rows(h).length===1?rows(h)[0]:null
+   const mapLink=a=>a&&link(t('Map','Karte'),a.getAttribute('href'))
+   const positive='.item-position:not([data-count="0"])'
+   const available=rows(world).filter(r=>!r.querySelector('.item-position')||r.querySelector(positive))
+   const only=single(world)
+   const firstChest={'item-potion-of-supremacy':'IO_XT_CHEST_06','item-potion-of-power':'IO_FT_CHEST_02'}[p.slug]
+   const chestHint=hint&&!available.length&&(single(loot)||firstChest&&rows(loot).find(r=>r.querySelector('[data-lock]')?.dataset.lock===firstChest))
+   const lockNote=chest=>chest&&Array.isArray(save?.locks)&&save.locks.includes(chest.dataset.lock)?
+     t(' (unlocked in save, contents unknown)',' (im Spielstand geöffnet, Inhalt unbekannt)'):''
+   const preferred=hint&&clue.dataset.index&&Array.from(art.querySelectorAll('a.item-area,a.item-spot')).find(a=>a.dataset.index===clue.dataset.index)
+   if(hint){
+     const map=chestHint?chestHint.querySelector('a[href*="map.html?container="]'):
+       preferred||only&&!only.querySelector('.item-spots,[data-count="0"]')&&only.querySelector('.item-area')
+     const more=preferred?jump(world,t('All pickup spots','Alle Fundorte')):
+       chestHint&&rows(loot).length>1&&jump(loot,t('All chests','Alle Truhen'))
+     add(hint,map?' ':'',mapLink(map),chestHint&&lockNote(chestHint.querySelector('[data-lock]')),more?' · ':'',more)
+   }
+   if(narrative&&!hidden&&!hint){
      const n=narrative.cloneNode(true)
      for(const a of n.querySelectorAll('a'))a.removeAttribute('data-quest')
      add(...Array.from(n.childNodes))
@@ -201,31 +223,38 @@ window.WikiAnswers=(()=>{
        trade=true
      }
    }
-   const world=section('World pickups','Fundorte')
-   if(world){
-     const safe=rows(world).filter(r=>!r.querySelector('.item-event')&&!/\b(Owned|Fremdes Eigentum)\b/.test(read(r.cells[0])))
-     const pick=safe.find(r=>r.querySelector('.item-area'))||safe[0]
+   if(world&&!(hint&&only)&&!preferred){
+     const safe=available.filter(r=>!r.querySelector('.item-event')&&!/\b(Owned|Fremdes Eigentum)\b/.test(read(r.cells[0])))
+     const choices=safe.flatMap(r=>Array.from(r.querySelectorAll(positive),spot=>({r,spot})))
+     const score=({r,spot})=>(spot.querySelector('.item-spot')||r.querySelector('.item-area')?0:1000)+Number(spot.dataset.radius)
+     choices.sort((a,b)=>score(a)-score(b))
+     const pick=choices[0]?.r||safe.find(r=>r.querySelector('.item-area'))||safe[0]
+     const spot=choices[0]?.spot
      const area=pick?.querySelector('.item-area')
+     const target=spot?.closest('.item-spots')?spot.querySelector('.item-spot'):area
      const lead=body(world,'.item-note')
      const label=t('World pickups','Fundorte')
      if(hidden)add(jump(world,label),t(' · Check story conditions and ownership.',' · Achte auf Storybedingungen und Eigentum.'))
      else if(lead&&p.slug==='item-hellcap')add(jump(world,label),' · ',...Array.from(lead.cloneNode(true).childNodes))
+     else if(spot){
+       const place=read(area)||pick.cells[0].firstChild.textContent.trim()
+       add(jump(world,label),' · '+place+' · '+read(spot),target?' · ':'',mapLink(target))
+     }
+     else if(!available.length)add(jump(world,label),t(' · Pickup unconfirmed.',' · Fund nicht bestätigt.'))
      else if(area)add(jump(world,label),' · ',link(read(area),area.getAttribute('href')),' ('+t('map','Karte')+')')
      else if(pick)add(jump(world,label),' · '+read(pick.cells[0]))
      else add(jump(world,label),t(' · Requires a story event or taking owned items.',' · Achte auf Storybedingungen oder fremdes Eigentum.'))
    }
-   const loot=section('Containers and bodies','Behälter und Leichen')
-   if(loot){
+   if(loot&&!chestHint){
      const sources=rows(loot),r=sources.find(x=>x.querySelector('[data-lock] + a'))||sources[0]
      const chest=r?.querySelector('[data-lock]')
      const map=r?.querySelector('a[href*="map.html?container="]')
      const target=jump(loot,t('Containers and bodies','Behälter und Leichen'))
      if(hidden)add(target,t(' · Check access in your chapter.',' · Prüfe, ob du schon Zugang hast.'))
      else if(chest){
-       const unlocked=Array.isArray(save?.locks)&&save.locks.includes(chest.dataset.lock)
        const place=de?read(chest).replace(/\bChest Winch Room\b/g,'Truhe im Windenraum').replace(/\bChest\b/g,'Truhe').replace(/\bCorpse\b/g,'Leiche').replace(/\bMummy\b/g,'Mumie'):read(chest)
-       add(target,' · '+place,map?' · ':'',map&&link(t('Map','Karte'),map.getAttribute('href')),
-         unlocked?t(' (unlocked in save, contents unknown)',' (im Spielstand geöffnet, Inhalt unbekannt)'):'')
+       const near=read(r.querySelector('.item-where'))
+       add(target,' · '+place,near?' · '+near:'',map?' · ':'',mapLink(map),lockNote(chest))
      }
    }
    const recipe=section('How to make it','Herstellung')
@@ -254,7 +283,7 @@ window.WikiAnswers=(()=>{
      const reward=rows(rewards).find(r=>!limit||+(r.querySelector('[data-ch]')?.dataset.ch||0)<=limit)
      const grant=body(story,'a[data-ch]')
      const known=grant&&(!limit||+grant.dataset.ch<=limit)
-     const actor=read(reward?.cells[0]),quest=read(reward?.cells[2])||read(grant)
+     const actor=read(reward?.cells[0].querySelector('a'))||read(reward?.cells[0]),quest=read(reward?.cells[2])||read(grant)
      if(!reward&&!known&&limit)limited=true
      else if(hidden)add(jump(reward?rewards:story,t('Quest or dialogue','Quest oder Gespräch')),t(' · Conditions apply.',' · Voraussetzungen beachten.'))
      else if(reward){
@@ -264,8 +293,11 @@ window.WikiAnswers=(()=>{
    }
    const carrier=section('Carried by','Im Besitz von')
    if(carrier&&!lines.length){
-     const person=read(rows(carrier)[0]?.cells[0])
+     const cell=rows(carrier)[0]?.cells[0]
+     const person=read(cell?.querySelector('a'))||read(cell)
+     const noon=cell?.querySelector('.item-noon a')
      add(jump(carrier,t('Carried by','Im Besitz von')),hidden?'':' · '+person,
+       !hidden&&noon?' · ':'',!hidden&&noon&&link(read(noon)+t(' (12:00, starting routine)',' (12 Uhr, Anfangsroutine)'),noon.getAttribute('href')),
        t(' · Listed in an inventory. Getting it is unconfirmed.',' · Im Inventar verzeichnet. Ob du es erhalten kannst, ist offen.'))
    }
    const storyReward=art.querySelector('.item-sheet > details > summary')

@@ -320,7 +320,8 @@ window.ArticleTabs = (() => {
   function enhanceTable(wrap,t) {
     const table=wrap.querySelector('table'), body=table?.tBodies[0]
     if (!body || body.rows.length<8 || !table.tHead) return
-    const entries=[...body.rows].map(row=>[row,row.textContent.toLowerCase()])
+    const entries=[...body.rows].map(row=>[row,row.textContent.toLowerCase(),row.querySelector('details.item-spots')])
+    const opened=new Set()
     const tools=make('div','article-filter'), field=make('input'), count=make('output')
     field.type='search'
     field.placeholder=t('Filter this table','Tabelle filtern')
@@ -328,8 +329,13 @@ window.ArticleTabs = (() => {
     function filter() {
       const q=field.value.trim().toLowerCase()
       let visible=0
-      for (const [row,label] of entries) {
+      for (const [row,label,spots] of entries) {
         row.hidden=!!q&&!label.includes(q)
+        if(spots){
+          const hit=q&&spots.querySelector('ol').textContent.toLowerCase().includes(q)
+          if(hit&&!spots.open){spots.open=true;opened.add(spots)}
+          if(!hit&&opened.delete(spots))spots.open=false
+        }
         if (!row.hidden) visible++
       }
       count.textContent=visible+' / '+entries.length
