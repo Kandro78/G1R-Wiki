@@ -177,7 +177,9 @@ function profile(p){
  '<h3>'+t('Resistances','Widerstände')+'</h3>'+stats(c.res)+(Object.keys(c.skills).length?'<h3>'+t('Skills','Talente')+'</h3>'+stats(c.skills):'')+
  (c.personality?note(t('AI profile','KI-Profil')+' · '+e(c.personality)):''))
  const gear=c.gear.map(([slot,...a])=>e(tr(slot))+' · '+item(a))
- if(c.outfit)gear.push(t('Appearance','Aussehen')+' · '+e(c.outfit))
+ const look=npcView.outfitFor(p.combat.outfit)
+ if(c.outfit)gear.push(t('Appearance','Aussehen')+' · '+(look?.exact?link(look.slug):e(c.outfit)))
+ if(look&&!look.exact)gear.push(t('Similar armor','Ähnliche Rüstung')+' · '+link(look.slug))
  if(gear.length||c.inventory.length||c.pouch.length){
    const questItems=[...c.inventory,...c.pouch].filter(([s])=>by[s]?.info.Category==='Quest items')
    content+=section('equipment',t('Equipment and inventory','Ausrüstung und Inventar'),
@@ -389,6 +391,24 @@ function mount(p,art){
  }
 }
 return {profile,directory,compact,mount,rules,skill}
+}
+// English keys from npc_combat.py. Only matching Clothes definitions in
+// NpcVisualLibrary.as and ItemsArmorsVisualsLibrary.as identify the same style.
+// The other factions use separate NPC models, not a specific upgrade combination.
+npcView.outfitFor=function(name){
+ const style={
+  'Fire robe':'fire-robe','Heavy fire robe':'high-robe-of-fire',
+  'Water robe':'water-robe','Heavy water robe':'high-robe-of-water',
+  'Dark robe':'robe-of-the-dark-arts','Guru':'guru-s-robe',
+  "Cor Kalom's robe":'high-robe-of-the-gurus',"Gomez's armor":'gomez-armor',
+  "Bartholo's outfit":'robe-of-state','Ore baron':'heavy-ore-baron-armor'
+ }[name]
+ if(style)return {slug:'item-'+style,exact:true}
+ const family={
+  Mercenary:'mercenary-s-armor',Rogue:'bandit-s-dress',Guard:'warder-s-armor',
+  Templar:'templar-s-armor',Novice:'novice-s-armor',Shadow:'shadow-s-dress'
+ }[name?.replace(/^(?:Light|Medium|Heavy) (.)/,(_,c)=>c.toUpperCase()).replace("Shadow's dress",'Shadow')]
+ if(family)return {slug:'item-'+family,exact:false}
 }
 if(typeof module!=='undefined')module.exports=npcView
 

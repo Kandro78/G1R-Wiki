@@ -9,6 +9,33 @@
 .facts dt,.item-sheet .item-note{font-size:.92em;color:var(--muted)}
 .item-sheet .facts dd{font-weight:600;margin:2px 0;line-height:1.55}
 .item-sheet .item-actions{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;margin:15px 0}
+.item-outfit{display:flex;align-items:center;gap:1rem;border-top:1px solid var(--border-soft);padding-top:.85rem;margin-top:.85rem}
+.item-outfit img{display:block;object-fit:contain}
+.item-outfit .outfit-link{display:block;width:fit-content;margin-top:.3rem}
+.item-set{border-top:1px solid var(--border-soft);padding-top:.65rem;margin-top:.75rem;font-size:.95em}
+.item-set .set-title,.item-set.set-books>span,.item-set summary{font-weight:600}
+.item-set small,.item-set p{display:block;color:var(--muted);font-size:.91em;line-height:1.45}
+.item-set p{margin:.5rem 0}
+.item-set [aria-current=page]{font-weight:600}
+.item-set :is(ul,ol){padding:0;list-style:none;margin:.5rem 0 0}
+.item-set li{margin:0;padding:0}
+.item-set .set-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem 1rem}
+.item-set .set-members li,.set-characters li{display:flex;align-items:center;gap:.65rem;min-height:2.25rem;line-height:1.4}
+.item-set .set-members small{color:var(--muted)}
+.item-set img{flex:none;object-fit:contain}
+.item-set .set-view{display:inline-block;font-size:.92em}
+.set-armor .set-view{display:block;width:fit-content;margin-top:.25rem}
+.set-achievement .set-members li:not(:has(img)){padding-left:calc(32px + .65rem)}
+.set-books ol{display:flex;gap:.25rem;flex-wrap:wrap}
+.set-books li>*{display:block;min-width:2.4rem;line-height:2.4rem;text-align:center;padding:0 .45rem;border:1px solid var(--border-soft);box-sizing:border-box}
+.set-books [aria-current=page]{border-color:var(--gold)}
+.set-characters li{padding:.5rem 0}
+.set-characters li+li{border-top:1px solid var(--border-soft)}
+.set-characters li>div>span{display:block}
+.set-characters li>div>a:first-child{font-weight:600}
+@media(max-width:600px){
+ .item-set summary{padding:.3rem 0}
+}
 .item-sheet button{padding:7px 12px;color:var(--gold);background:var(--stone);border:1px solid var(--border-soft);cursor:pointer;font:inherit}
 .item-sheet button:hover,.item-sheet button[aria-pressed=true]{border-color:var(--gold)}
 .item-sheet .item-warning,#item-profile:not(:empty){border-left:3px solid var(--gold);padding:10px 16px;background:var(--panel);margin:15px 0}

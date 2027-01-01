@@ -361,9 +361,9 @@ function translate(root){
  for(const a of all('a[href]',root)){
   if(a.origin!==location.origin||!a.href.startsWith(document.baseURI)||a.dataset.go)continue
   const tail=a.href.slice(document.baseURI.length)
-  if(tail.startsWith('map.html')){const u=new URL(a.href);u.searchParams.set('lang','de');a.href=u.href;continue}
+  if(tail.startsWith('map.html')||tail.startsWith('viewer/')){const u=new URL(a.href);u.searchParams.set('lang','de');a.href=u.href;continue}
   if(tail.startsWith('save-reader-'))continue
-  if(!tail.startsWith('de/')&&!tail.startsWith('en/')&&!tail.startsWith('map.html')&&!a.classList.contains('language'))a.href='de/'+tail
+  if(!tail.startsWith('de/')&&!tail.startsWith('en/')&&!a.classList.contains('language'))a.href='de/'+tail
  }
  for(const e of all('[placeholder]',root))if(dict[e.placeholder])e.placeholder=dict[e.placeholder]
 }
