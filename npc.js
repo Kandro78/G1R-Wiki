@@ -1,5 +1,5 @@
 // Shared by the static route generator and the browser. Save previews run only in mount().
-function npcView(W,de,dict){
+function npcView(W,de,dict,photos){
 const by=Object.fromEntries(W.pages.map(p=>[p.slug,p])),base=de?'de/':'',t=(en,ger)=>de?ger:en
 const words={Dialogue:'Gespräch','Quest giver':'Auftraggeber',Merchant:'Händler',Teacher:'Lehrer',Guard:'Wache',Blacksmith:'Schmied',Companion:'Begleiter',Arena:'Arena',Leader:'Anführer',Alchemist:'Alchemist',Hunter:'Jäger',Outsiders:'Außenseiter',Level:'Stufe',Health:'Lebensenergie','Defeat XP':'EP für Sieg','Execution XP':'EP für Hinrichtung',Melee:'Nahkampf',Ranged:'Fernkampf',Torch:'Fackel',Giver:'Auftraggeber',Participant:'Beteiligt',Reward:'Belohnung',Failure:'Scheitert beim Tod dieser Person',Friend:'Freund',Friendly:'Freundlich',Angry:'Verärgert',Enemy:'Feind',Neutral:'Neutral',Hostile:'Feindselig',Diving:'Tauchen',Fists:'Faustkampf',Acrobatics:'Akrobatik',Climbing:'Klettern',Pickpocketing:'Taschendiebstahl',Lockpicking:'Schlösser knacken','One Handed':'Einhand','Two Handed':'Zweihand','Orc Weapons':'Orkwaffen',Bow:'Bogen',Crossbow:'Armbrust',Orcish:'Orkisch','Novice Magician':'Magie für Anfänger','Extract Claw':'Krallen ziehen','Take Skin':'Häuten','Extract Teeth':'Zähne ziehen','Take Fur':'Felle abziehen','Take Plates':'Panzerplatten nehmen','Extract Secretion':'Sekret entnehmen','Take Ulu-Mulu':'Ulu-Mulu nehmen','Take Shark Skin':'Sumpfhaie häuten','Extract Spine':'Stacheln ziehen','Take Skull Armor':'Schädelpanzer nehmen','Take Scutes':'Schuppen nehmen','Extract Organ':'Organe entnehmen','Scavenger Riding':'Scavenger reiten'}
 ;['First','Second','Third','Fourth','Fifth','Sixth'].forEach((v,i)=>words[v+' Circle of Magic']=(i+1)+'. Kreis der Magie')
@@ -145,6 +145,65 @@ function describeRoutines(p){
  }
  return {options:kept.map(x=>[x.i,x.label]),alias}
 }
+// Build from the same armor and weapon records as the item galleries. The
+// browser receives the rendered equipment, not the full combat record.
+function outfitPreview(c,look){
+ const shots=q=>q&&photos?.(q,de)||[]
+ const armor=by[look?.slug]
+ const front=shots(armor).find(s=>s.kind==='armor'&&s.link)
+ const query=front&&new URLSearchParams(front.link.split('?')[1])
+ const row=(slot,s,text,pictures='')=>{
+   const icon=by[s]?.icon
+   return '<div class="npc-piece">'+(icon?'<img loading="lazy" src="'+e(icon)+'" alt="" width="42" height="42">':'')+
+    '<div><span>'+e(slot)+'</span>'+text+'</div>'+pictures+'</div>'
+ }
+ let gear='',pictured=0
+ if(c.outfit&&!look?.exact)gear+=row(t('Appearance','Aussehen'),null,e(c.outfit))
+ if(look)gear+=row(look.exact?t('Appearance','Aussehen'):t('Similar armor','Ähnliche Rüstung'),look.slug,link(look.slug))
+ for(const [slot,s,n,label] of c.gear){
+   let pictures=''
+   if(s&&(slot==='Melee'||slot==='Ranged')){
+     query?.set(slot.toLowerCase(),s)
+     const views=shots(by[s]).filter(s=>s.kind==='weapon')
+     if(views.length){
+       pictured++
+       pictures='<div class="npc-weapon-views">'+views.map(v=>{
+         const caption=e(tr(by[s].title)+' · '+v.caption)
+         return '<img loading="lazy" tabindex="0" role="button" src="'+e(v.src)+'" data-cap="'+caption+'" alt="'+caption+'" title="'+caption+'" width="56" height="80">'
+       }).join('')+'</div>'
+     }
+   }
+   const missing=front&&!s&&(slot==='Melee'||slot==='Ranged')?'<span>'+t('Not shown in the preview','Nicht in der Vorschau')+'</span>':''
+   gear+=row(tr(slot),s,(n===1?'':n+' × ')+link(s,s?'':label)+missing,pictures)
+ }
+ if(!front&&!pictured)return
+ const weapons=['melee','ranged'].map(s=>query?.get(s)).filter(Boolean)
+ let src=front?.src
+ if(front&&weapons.length){
+   const prefix='img/outfits/'+[query.get('armor'),...weapons.map(s=>s.replace(/^item-/,''))].join('_')
+   photos.outfit?.(prefix)
+   src=prefix+'-0.webp'
+ }
+ const intro=look?.exact?t('On the Nameless Hero','Am namenlosen Helden'):t('Similar armor on the Nameless Hero','Ähnliche Rüstung am namenlosen Helden')
+ const caption=front&&e([armor,...weapons.map(s=>by[s])].map(q=>tr(q.title)).join(', '))
+ const turntable=front?`<div class="npc-turntable">
+   <div class="npc-model-label">${intro}</div>
+   <img loading="lazy" draggable="false" tabindex="0" width="270" height="510" src="${e(src)}" alt="${caption}" aria-describedby="npc-turn-hint">
+   <div class="npc-turn-controls" hidden>
+    <button type="button" data-step="-1" aria-label="${t('Rotate left','Nach links drehen')}">↶</button>
+    <button type="button" data-step="0">${t('Back','Hinten')}</button>
+    <button type="button" data-step="1" aria-label="${t('Rotate right','Nach rechts drehen')}">↷</button>
+   </div>
+ </div>`:''
+ const viewer=front?`<a class="npc-show-set" href="viewer/?${e(query)}">${t('Open 3D viewer','3D-Ansicht öffnen')}</a>`:''
+ const help=t('Select a weapon photo to see it up close.','Wähle ein Waffenbild zum Vergrößern.')
+ const files=t('Interactive 3D requires your game files.','Für die interaktive 3D-Ansicht brauchst du deine Spieldateien.')
+ return {label:front?t('Preview outfit','Ausrüstung ansehen'):t('Preview weapons','Waffen ansehen'),
+   html:`<div class="npc-loadout">${turntable}<div class="npc-pieces">
+   <h3>${t('Starting equipment','Startausrüstung')}</h3>${gear}
+   ${front?`<p id="npc-turn-hint" class="npc-note">${t('Drag or use the arrow keys to rotate.','Zum Drehen ziehen oder Pfeiltasten nutzen.')} ${pictured?help:''}</p>
+   ${viewer}${note(files)}`:note(help)}</div></div>`}
+}
 function profile(p){
  const g=p.npc,c=de?{...p.combat,...p.combat.de}:p.combat
  const jumps=[]
@@ -178,13 +237,14 @@ function profile(p){
  (c.personality?note(t('AI profile','KI-Profil')+' · '+e(c.personality)):''))
  const gear=c.gear.map(([slot,...a])=>e(tr(slot))+' · '+item(a))
  const look=npcView.outfitFor(p.combat.outfit)
+ const preview=outfitPreview(c,look)
  if(c.outfit)gear.push(t('Appearance','Aussehen')+' · '+(look?.exact?link(look.slug):e(c.outfit)))
  if(look&&!look.exact)gear.push(t('Similar armor','Ähnliche Rüstung')+' · '+link(look.slug))
  if(gear.length||c.inventory.length||c.pouch.length){
    const questItems=[...c.inventory,...c.pouch].filter(([s])=>by[s]?.info.Category==='Quest items')
    content+=section('equipment',t('Equipment and inventory','Ausrüstung und Inventar'),
-    (gear.length?'<h3>'+t('Starting equipment','Startausrüstung')+'</h3>':'')+
-    (gear.length?list(gear):'')+note(t('Some items cannot be looted.','Du kannst nicht alle Gegenstände erbeuten.'))+(c.inventory.length?'<h3>'+t('Inventory','Inventar')+'</h3>'+list(c.inventory.map(item)):'')+
+    (preview?.html||(gear.length?'<h3>'+t('Starting equipment','Startausrüstung')+'</h3>'+list(gear):''))+
+    note(t('Some items cannot be looted.','Du kannst nicht alle Gegenstände erbeuten.'))+(c.inventory.length?'<h3>'+t('Inventory','Inventar')+'</h3>'+list(c.inventory.map(item)):'')+
     (questItems.length?'<h3>'+t('Quest items','Questgegenstände')+'</h3>'+list(questItems.map(item)):'')+
     (c.pouch.length?'<h3>'+t('Pouch','Beutel')+'</h3>'+list(c.pouch.map(item))+
     note(t('Possible pickpocket loot','Mögliche Beute beim Taschendiebstahl')+' · '+link('theft',t('Detection and training','Entdeckung und Unterricht'))):''))
@@ -193,7 +253,7 @@ function profile(p){
  content+=section('story-notes',t('Story and glossary','Geschichte und Glossar'),'<details><summary>'+t('Reveal journal entries and the complete glossary card','Tagebucheinträge und vollständige Glossarkarte anzeigen')+'</summary>'+g.notes.map(x=>'<p>'+e(de&&Object.hasOwn(dict,x)?dict[x]:x)+'</p>').join('')+card+'</details>')
  if(g.related.length)content+=section('related-people',t('Related characters','Weitere Personen'),g.related.map(s=>link(s)).join(' · '))
  return `<div class="npc-page" data-original><div class="npc-intro"><img src="${e(p.icon)}" tabindex="0" data-cap="${e(title(p))}" alt="${e(title(p))}"><div><div class="crest">${e(rank(c))}</div>${badges(p)}<p>${e(val(g,'bio'))}</p>
- <div class="npc-quick npc-actions"><button id="npc-compare">${t('Compare','Vergleichen')}</button>${link('characters',t('View comparison','Vergleich öffnen'),'#npc-comparison')}</div></div></div><div id="npc-preview"></div>
+ <div class="npc-quick npc-actions">${preview?`<a class="npc-show-set" href="${base+p.route}#equipment" data-go="equipment">${preview.label}</a>`:''}<button id="npc-compare">${t('Compare','Vergleichen')}</button>${link('characters',t('View comparison','Vergleich öffnen'),'#npc-comparison')}</div></div></div><div id="npc-preview"></div>
  <nav class="npc-jumps">${jumps.map(([id,n])=>`<a href="${base+p.route}#${id}">${n}</a>`).join('')}</nav>${content}</div>`
 }
 const compact=p=>({noon:current(p.routines[0].rows,"12:00").place,noonDe:current(p.routines[0].rows,"12:00").placeDe,slug:p.slug,guild:p.combat.guild,guildDe:p.combat.de.guild,stats:p.combat.stats,res:p.combat.res,roles:p.npc.roles,lessons:p.npc.lessons.map(l=>l.name),stock:p.npc.stock.map(([s,ch,...n])=>[s,ch,...n.slice(0,3)]),quests:Object.keys(p.npc.quests),places:[...new Set(p.routines[0].rows.map(r=>r.place))],placesDe:[...new Set(p.routines[0].rows.map(r=>r.placeDe))]})
@@ -215,6 +275,72 @@ function directory(people){
  <section id="npc-comparison"></section><div id="merchant-match"></div><div class="npc-grid">${cards}</div></div>`
 }
 
+function mountOutfit(art,p){
+ for(const photo of art.querySelectorAll('.npc-weapon-views img'))photo.onkeydown=event=>{
+   if(event.key===' '){event.preventDefault();photo.click()}
+ }
+ const table=art.querySelector('.npc-turntable')
+ if(!table)return
+ const image=table.querySelector('img'),controls=table.querySelector('.npc-turn-controls')
+ const viewer=art.querySelector('.npc-pieces .npc-show-set')
+ const front=image.getAttribute('src'),label=image.alt,link=viewer.getAttribute('href')
+ let angle=0,drag
+ function rotate(n){
+   angle=(n%8+8)%8
+   image.src=front.replace(/-0\.webp$/,'-'+angle+'.webp')
+   image.alt=label+', '+angle*45+'°'
+   controls.querySelector('[data-step="0"]').textContent=angle?t('Front','Vorne'):t('Back','Hinten')
+   viewer.setAttribute('href',link+(angle?'&turn='+angle:''))
+ }
+ controls.hidden=false
+ controls.onclick=event=>{
+   const step=Number(event.target.dataset.step)
+   if(Number.isFinite(step))rotate(step?angle+step:angle?0:4)
+ }
+ table.onkeydown=event=>{
+   if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return
+   event.preventDefault()
+   rotate(angle+(event.key==='ArrowRight'?1:-1))
+ }
+ image.onpointerdown=event=>{
+   if(!event.isPrimary||event.button!==0)return
+   image.setPointerCapture(event.pointerId)
+   drag={x:event.clientX,angle}
+ }
+ image.onpointermove=event=>{
+   if(!drag||!image.hasPointerCapture(event.pointerId))return
+   const next=drag.angle+Math.round((event.clientX-drag.x)/40)
+   if((next%8+8)%8!==angle)rotate(next)
+ }
+ image.onlostpointercapture=()=>{drag=null}
+ if(!window.HTMLDialogElement?.prototype.showModal)return
+ viewer.setAttribute('aria-haspopup','dialog')
+ viewer.onclick=event=>{
+   if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+   event.preventDefault()
+   const dialog=document.createElement('dialog'),heading=title(p)+' · '+t('Equipment','Ausrüstung')
+   dialog.className='npc-viewer'
+   dialog.setAttribute('aria-label',heading)
+   dialog.innerHTML=`<div><strong>${e(heading)}</strong><a target="_blank" rel="noopener">${t('Open separately','Separat öffnen')}</a><button type="button" autofocus>${t('Close','Schließen')}</button></div>`
+   const frame=document.createElement('iframe')
+   frame.title=heading
+   frame.allowFullscreen=true
+   frame.src=dialog.querySelector('a').href=viewer.href
+   frame.onload=()=>{
+     const doc=frame.contentDocument
+     if(!doc)return
+     // Keep the wiki navigation outside this embedded viewer.
+     const header=doc.querySelector('main > header')
+     if(header)header.hidden=true
+     for(const a of doc.querySelectorAll('a[href^="../"]'))a.target='_blank'
+   }
+   dialog.querySelector('button').onclick=()=>dialog.close()
+   dialog.onclose=()=>dialog.remove()
+   dialog.append(frame)
+   document.body.append(dialog)
+   dialog.showModal()
+ }
+}
 function mount(p,art){
  const $=s=>art.querySelector(s),all=s=>[...art.querySelectorAll(s)]
  const save=window.ItemPage.get(),limit=document.querySelector('#chapter')?.selectedIndex||0
@@ -300,6 +426,7 @@ function mount(p,art){
    return
  }
  const g=p.npc,saved=save?.npcs?.[p.slug],comparison=$('#npc-compare')
+ mountOutfit(art,p)
  function sync(){
    comparison.textContent=chosen.has(p.slug)?t('Remove from comparison','Aus Vergleich entfernen'):t('Add to comparison','Zum Vergleich hinzufügen')
    comparison.setAttribute('aria-pressed',String(chosen.has(p.slug)))
