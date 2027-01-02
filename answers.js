@@ -51,7 +51,44 @@ window.WikiAnswers=(()=>{
    ['quest-bugs',t('Check common quest problems and possible fixes.','Prüfe bekannte Questprobleme und mögliche Lösungen.'),
      'stuck','quest stuck','quest failed','stuck on a quest','Quest hängt','Quest gescheitert','ich komme nicht weiter']
  ]
- let index,skillIndex,shortcutIndex,mageIndex,campMaps
+ // Match help words only around a complete title. Removing them from every query
+ // would also change searches for quest items, teachers and individual objectives.
+ const bareTitle=v=>v.replace(/^(the|a|an|der|die|das|ein|eine) /,'')
+ function questIndex(names,fold){
+   const titles=new Map(),variants=new Map()
+   function remember(map,key,p){
+     if(!map.has(key))map.set(key,new Set())
+     map.get(key).add(p)
+   }
+   for(const [p,aliases] of names){
+     if(p.parent!=='quests')continue
+     for(const alias of aliases){
+       const key=bareTitle(alias)
+       remember(titles,key,p)
+       // Some quests have separate Old Camp and New Camp walkthroughs.
+       if(!p.dist)continue
+       for(const label of p.dist){
+         const name=label.split(' · ').at(-1)
+         remember(variants,key+' '+fold(name),p)
+         remember(variants,fold(name)+' '+key,p)
+         remember(variants,fold(name)+' '+alias,p)
+       }
+     }
+   }
+   return {titles,variants}
+ }
+ let index,skillIndex,shortcutIndex,mageIndex,campMaps,quests
+ function questQuery(v,names,fold){
+   quests??=questIndex(names,fold)
+   const start=/^(?:(?:how|where|when) (?:do i|can i|to) (?:start|begin|trigger|unlock)|(?:wie|wo|wann) (?:starte|beginne|bekomme|erhalte) ich|(?:wie|wo|wann) (?:beginnt|startet)) | (?:start|starten|beginnen|anfangen|questgeber|quest giver)$/
+   const walk=/^(?:(?:how|where) (?:do i|can i|to) (?:complete|finish|solve|beat)|wie (?:lose|schaffe|beende) ich|(?:walkthrough|guide|solution|losung|komplettlosung)(?: for| fur| zur)?) | (?:walkthrough|guide|solution|losung|komplettlosung|losen|abschliessen)$/
+   const stripQuest=x=>x.replace(/^(?:(?:the|die) )?quest | quest$/g,'')
+   const plain=stripQuest(v)
+   const section=start.test(plain)?'start':walk.test(plain)?'walkthrough':''
+   const key=bareTitle(stripQuest(plain.replace(section==='start'?start:walk,'').replace(/^(wie|wo|wann) kann ich /,'')))
+   const matches=quests.variants.get(key)||(key!==bareTitle(v)&&quests.titles.get(key))
+   return {matches,section}
+ }
  function lookup(v,limit,names,fold,raw=v){
    const hits=[]
    const add=(slug,label,sub,suffix='',extra={})=>{
@@ -67,6 +104,15 @@ window.WikiAnswers=(()=>{
    const shortcut=shortcutIndex.get(v)
    if(shortcut){
      guide(...shortcut)
+     return hits
+   }
+   const {matches,section}=questQuery(v,names,fold)
+   if(matches){
+     for(const p of matches){
+       const label=p.dist?.[+de]||'Quest'
+       const note=limit||!section?'':section==='start'?t(' · Where to start',' · Questbeginn'):t(' · Walkthrough',' · Lösung')
+       add(p.slug,de?window.DE?.[p.title]||p.de||p.title:p.title,label+note,limit||!section?'':'#quest-'+section)
+     }
      return hits
    }
    if(has(/\b(remake|gothic)\b/)&&has(/\b(changed|changes|different|differences|unterschiede|geandert|anders|original|classic|vs|versus|vergleich)\b/)){

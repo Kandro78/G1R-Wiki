@@ -70,7 +70,7 @@ function results(raw,hits,r){
    seen.add(k);return true
  })
  hits=Field.rank(raw,hits,category)
- const skill=!de&&!chapter&&!hits.some(h=>h.quick)&&v.length>=3&&skills.find(row=>v.includes(row[0].split(' (')[0].toLowerCase()))
+ const skill=!de&&!chapter&&!hits.some(h=>h.quick||h.priority===0)&&v.length>=3&&skills.find(row=>v.includes(row[0].split(' (')[0].toLowerCase()))
  const answer=skill&&!category?`<li class="answer">${link('teachers',skill[0]+' · '+skill[1])}${esc(skill[2].replace(/<br>/g,' / ').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1'))}</li>`:''
  const cats=['','items','characters','quests','locations','bestiary','guides','recipes','teachers','spells','equipment']
  const labels=de?['Alle Ergebnisse','Gegenstände','Charaktere','Quests','Orte','Bestiarium','Spielhilfen','Rezepte','Lehrer','Zauber','Ausrüstung']

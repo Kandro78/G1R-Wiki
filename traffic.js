@@ -10,9 +10,14 @@
     'Du kannst diesen Browser von der Zählung der Seitenaufrufe, Suchen und Routen ausnehmen. Das gilt für alle Spielprofile in beiden Sprachen. Die Einstellung gilt pro Browser und geht beim Löschen der Websitedaten verloren. Bisherige Zahlen bleiben erhalten.')
   const detail=document.createElement('p')
   detail.textContent=t(
-    'For searches and directions, the wiki counts outcomes by day and language. For example, it counts how often a search returns no results. These counters never receive your search terms, map positions or save data.',
-    'Bei Suchen und Routen zählt das Wiki die Ergebnisse pro Tag und Sprache. So sehen wir zum Beispiel, wie oft eine Suche keine Treffer liefert. Die Zähler erhalten keine Suchbegriffe, Kartenpositionen oder Spielstandsdaten.')
+    'The wiki counts searches and directions by day, language and outcome. For opened search results it also counts the destination and its position in the results. These counters never receive your search terms, map positions or save data.',
+    'Das Wiki zählt Suchen und Routen nach Tag, Sprache und Ergebnis. Bei geöffneten Treffern zählt es auch die Zielseite und ihre Position in der Liste. Diese Zähler erhalten keine Suchbegriffe, Kartenpositionen oder Spielstandsdaten.')
   document.querySelector('#info').after(detail)
+  const consent=document.createElement('p')
+  consent.textContent=t(
+    'You can separately choose to share an unsuccessful search, even if counting is off. Only when you confirm will the wiki team receive your edited phrase, language and whether any results appeared. These reports are private and expire within 30 days.',
+    'Unabhängig von der Zählung kannst du eine erfolglose Suche freiwillig teilen. Erst nach deiner Bestätigung erhält das Wiki-Team den bearbeiteten Suchtext, die Sprache und die Angabe, ob es Treffer gab. Die Meldungen bleiben privat und werden spätestens nach 30 Tagen gelöscht.')
+  detail.after(consent)
   const toggle=document.querySelector('button'),status=document.querySelector('output')
   const key='g1r.wiki.excludeViews.v1'
   function render(change=false){

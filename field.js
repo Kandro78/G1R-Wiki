@@ -39,14 +39,14 @@ function init(q){
   const script=document.createElement('script')
   ready=true
   script.src=W.searchFile
-  script.onload=()=>{if(q.value&&(!r.hidden||full))q.dispatchEvent(new Event('input'))}
+  script.onload=()=>{if(q.value&&(!r.hidden||full))q.dispatchEvent(new CustomEvent('input',{detail:'index-ready'}))}
   script.onerror=()=>{ready=false}
   document.head.append(script)
  })
 }
 // Match the spelling on the page even when a player types "Pruefung" or "Prufung".
 const fold=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ß/g,'ss')
- .replace(/([aou])e/g,'$1').replace(/['’]/g,'').replace(/(\d)[., ](?=\d{3}\b)/g,'$1')
+ .replace(/([ao]|(?<!q)u)e/g,'$1').replace(/\bjudgement\b/g,'judgment').replace(/['’]/g,'').replace(/(\d)[., ](?=\d{3}\b)/g,'$1')
  .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const localName=p=>p.npcTitleDe||window.DE?.[p.title]||p.de||p.title
 const aliases={
@@ -60,6 +60,7 @@ const aliases={
  'item-apple':['Apples','Äpfel','Äpfeln'],
  'item-pickaxe':['Pickaxes','Spitzhacken'],
  'item-ore-nugget':['Ore nuggets'],
+ 'quest-the-templars-blade':['Templer Klinge'],
  missable:['Verpassbare Quests'],
  'joining-a-camp':['Compare camps','Lager vergleichen'],
  'quest-bugs':['Stuck on a quest','Quest hängt']
@@ -79,13 +80,18 @@ function excerpt(text,words){
 function relevant(raw,chapter){
  const needle=fold(raw),matches=[]
  if(!needle)return matches
- namesIndex??=W.pages.map(p=>[p,[...new Set([p.title,p.de,localName(p),...(aliases[p.slug]||[])].filter(Boolean).map(fold))]])
+ namesIndex??=W.pages.map(p=>{
+   const names=[p.title,p.de,localName(p),...(aliases[p.slug]||[])]
+   if(p.parent==='quests')names.push(p.title.replace(/['’]s\b/g,''))
+   return [p,[...new Set(names.filter(Boolean).map(fold))]]
+ })
  if(window.WikiAnswers)matches.push(...window.WikiAnswers.lookup(needle,chapter,namesIndex,fold,raw))
  for(const [p,names] of namesIndex){
    if(chapter&&+p.info.Chapter>chapter||!names.some(n=>n.includes(needle)))continue
    const exact=names.includes(needle),prefixMatch=names.some(n=>n.startsWith(needle+' '))
    const parent=by[p.parent]
-   matches.push({slug:p.slug,label:de?localName(p):p.title,sub:parent?(de?localName(parent):parent.title):de?'Übersicht':'Overview',priority:exact?0:prefixMatch?1:3})
+   const sub=p.parent==='quests'&&p.dist?p.dist[+de]:parent?(de?localName(parent):parent.title):de?'Übersicht':'Overview'
+   matches.push({slug:p.slug,label:de?localName(p):p.title,sub,priority:exact?0:prefixMatch?1:3})
  }
  if(!window.questSearch)return matches
  const words=needle.split(' ').filter(x=>!filler.has(x))
@@ -139,7 +145,8 @@ function results(r,hits,raw){
    if(label)a.querySelector('small')?.append(' · '+label)
  })
  const allLabel=de?'Alle Ergebnisse':'View all results'
- r.insertAdjacentHTML('beforeend','<li><a href="'+route('search')+'?q='+encodeURIComponent(raw)+'">'+allLabel+'</a></li>')
+ // A fragment stays in the browser when the search page loads.
+ r.insertAdjacentHTML('beforeend','<li><a data-all-results href="'+route('search')+'#q='+encodeURIComponent(raw)+'">'+allLabel+'</a></li>')
  const panel=$('#grouped')
  if(full&&panel){
   const groups=new Map()
@@ -277,11 +284,21 @@ function decorate(p,art,chapter){
  }
  if(s==='search'){
   art.insertAdjacentHTML('beforeend','<section id="grouped"></section>')
-  const query=params.get('q')
-  if(query){
-   const q=$('#q');q.value=query;full=true;q.dispatchEvent(new Event('input'))
-   q.addEventListener('focus',()=>full=false,{once:true})
+  const q=$('#q')
+  function showQuery(){
+   const query=new URLSearchParams(location.hash.slice(1)).get('q')||params.get('q')
+   if(!query){full=false;$('#grouped').replaceChildren();return}
+   q.value=query
+   full=true
+   q.dispatchEvent(new CustomEvent('input',{detail:'full-results'}))
   }
+  q.addEventListener('focus',()=>full=false)
+  window.addEventListener('hashchange',showQuery)
+  $('#qres').addEventListener('click',ev=>{
+   const a=ev.target.closest('a[data-all-results]')
+   if(a&&a.href===location.href){ev.preventDefault();showQuery()}
+  })
+  showQuery()
  }
  if(s==='teachers'&&params.get('skill')){
   const q=$('#teacher');q.value=params.get('skill');q.dispatchEvent(new Event('input'))
