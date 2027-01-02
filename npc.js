@@ -54,12 +54,12 @@ function nearby(p,r){
  if(Math.abs(w.height)>=3)tip+=' '+(w.height>0?t('Check the level above.','Schau eine Ebene höher nach.'):t('Check the level below.','Schau eine Ebene tiefer nach.'))
  return tip
 }
-function closeMap(p,r,href){
- const [x,y]=r.xy,w=way(p,r),a=w?.anchor||r.xy
+function closeMap(p,r,href,time){
+ const [x,y]=r.xy,w={...way(p,r),...r.local},a=w.anchor||r.xy
  const pin=w?.plan||w?.sleepPlan
- const index=base+'locations/'+(w?.region==='locations'?'':w?.region+'/')+'?'+(w?.district?'area='+w.district+'&amp;':'')+'person='+encodeURIComponent(p.slug)+'#camp-map'
+ const index=base+'locations/'+(w?.region==='locations'?'':w?.region+'/')+'?'+(w?.district?'area='+w.district+'&amp;':'')+'person='+encodeURIComponent(p.slug)+(time==='12:00'?'':'&amp;time='+encodeURIComponent(time))+'#camp-map'
+ const caption=t('Local map at ','Ortskarte um ')+time
  if(pin){
-   const caption=t('Local map at noon','Ortskarte am Mittag')
    const image=w.layer?w.layer+'.svg':({'new-camp':'nc','old-camp':'oc','swamp-camp':'sc','orc-enclave':'orc'})[w.region]+'-plan.webp'
    const hint=t('Approximate spot','Ungefährer Ort')
    const entrance=['to-churnagg','ur-nazkrog'].includes(p.slug)
@@ -68,7 +68,7 @@ function closeMap(p,r,href){
    <span class="npc-vicinity"><img src="img/${image}" alt="${hint} · ${key}">
    ${w.region==='swamp-camp'?'<span class="npc-north" aria-hidden="true">N →</span>':''}
    <i class="npc-target" style="left:${pin[0]/14}%;top:${pin[1]/8.6}%" title="${key}"></i></span>
-   <span class="npc-key"><span>${key}</span><u>${t('Local map at noon','Ortskarte um 12 Uhr')}</u></span></a>`
+   <span class="npc-key"><span>${key}</span><u>${caption}</u></span></a>`
  }
  const dx=(a[0]-x)*2214.24,dy=(a[1]-y)*1187.28
  const other=w&&Math.hypot(dx,dy)>=9
@@ -81,14 +81,15 @@ function closeMap(p,r,href){
  <span class="npc-vicinity"><img src="img/worldmap-full.webp" alt="" style="width:${100/sx}%;height:${100/sy}%;left:${-l*100/sx}%;top:${-top*100/sy}%">
  <span class="npc-north" aria-hidden="true">↑ N</span>
  ${other?'<i class="npc-ref" style="'+coords(a)+'" title="'+landmark+'"></i>':''}<i class="npc-target" style="${coords(r.xy)}" title="${e(title(p))}"></i></span>
- <span class="npc-key"><span>${e(title(p))}</span>${other?'<span>'+landmark+'</span>':''}${w?.region?'<u>'+t('Local map at noon','Ortskarte um 12 Uhr')+'</u>':''}</span></a>`
+ <span class="npc-key"><span>${e(title(p))}</span>${other?'<span>'+landmark+'</span>':''}${w?.region?'<u>'+caption+'</u>':''}</span></a>`
 }
 function locationBlock(p,sched,time='12:00',rain=false){
  const rows=rain&&sched.rainRows||sched.rows,r=current(rows,time)
- const when=spanAt(rows,r),href=map(p.slug,r.xy),tip=nearby(p,r)
+ const when=spanAt(rows,r),href=map(p.slug,r.xy),tip=r.local?.warning||r.local?.tip?e((r.local.warning||r.local.tip)[+de]):nearby(p,r)
+ const mapTime=sched===p.routines[0]&&rows===sched.rows?time:'12:00'
  const bed=rows.find(x=>x.activity==='Sleeps'&&x.xy)
  const next=rows.find(x=>x.time>time&&x.xy&&x.activity!=='Sleeps')||rows.find(x=>x.xy&&x.activity!=='Sleeps')
- const name=r.xy?(way(p,r)?.label?localName(p,r):r.place==='Bed'?t('Sleeping place','Schlafplatz'):way(p,r)?action(r):loc(r)):loc(r)
+ const name=r.local?.label?.[+de]||(r.xy?(way(p,r)?.label?localName(p,r):r.place==='Bed'?t('Sleeping place','Schlafplatz'):way(p,r)?action(r):loc(r)):loc(r))
  const fallback=next?t('Try again at ','Versuche es um ')+`<button type="button" class="npc-next" data-time="${next.time}">${next.time}</button>`+t(' at ',' bei ')+position(p,next)+'.':''
  const activity=action(r)
  const trigger=sched.trigger?`<details class="npc-trigger"><summary>${t('When does this change?','Wann ändert sich der Ablauf?')}</summary>${e(val(sched,'trigger'))}</details>`:''
@@ -99,7 +100,7 @@ function locationBlock(p,sched,time='12:00',rain=false){
  ${r.xy?'<a class="npc-map-link" href="'+href+'">'+t('Valley map','Talkarte')+'</a>':''}
  ${bed&&r.activity!=='Sleeps'?`<button type="button" class="npc-next npc-bed" data-time="${bed.time}">${t('Sleeping spot','Schlafplatz')}</button>`:''}
  ${r.activity==='Sleeps'&&next&&r.xy?'<p class="npc-wake">'+t('Asleep. Return at ','Schläft. Komm um ')+`<button type="button" class="npc-next" data-time="${next.time}">${next.time}</button>`+t('.',' wieder.')+'</p>':''}
- ${trigger}</div>${r.xy?closeMap(p,r,href):''}</div>`
+ ${trigger}</div>${r.xy?closeMap(p,r,href,mapTime):''}</div>`
 }
 function timetable(p,sched,time='12:00',rain=false){
  const rows=rain&&sched.rainRows||sched.rows,r=current(rows,time)
@@ -524,6 +525,12 @@ function mount(p,art){
  const routineInfo=describeRoutines(p)
  const matched=saved&&!saved.dead?(routineInfo.alias.has(saved.routine)?routineInfo.alias.get(saved.routine):p.routines.findIndex(r=>r.id===saved.routine)):-1
  if(matched>=0)index.value=String(matched)
+ const fromClock=params.get('time')
+ if(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(fromClock)){
+   const [h,m]=fromClock.split(':').map(Number)
+   index.value='0'
+   hour.value=h*60+m
+ }
  if(routineInfo.options.length<=1)index.parentElement.hidden=true
  if(limit&&routineInfo.options.length>1){
    const reveal=document.createElement('button')
@@ -539,6 +546,12 @@ function mount(p,art){
    const time=[Math.floor(hour.value/60),hour.value%60].map(n=>String(n).padStart(2,'0')).join(':')
    $('#npc-time').textContent=time
    $('#npc-day').innerHTML=locationBlock(p,sched,time,rain.checked)
+   if(shortcut&&camp){
+     const active=$('#npc-day .npc-camp,#npc-day .npc-region')
+     const target=new URL((active||camp).href)
+     if(!active&&sched===p.routines[0]&&!(rain.checked&&sched.rainRows)&&time!=='12:00')target.searchParams.set('time',time)
+     shortcut.href=target.href
+   }
    $('#npc-schedule').innerHTML=timetable(p,sched,time,rain.checked)
    all('[data-hour]').forEach(btn=>btn.setAttribute('aria-pressed',String(+hour.value===Number(btn.dataset.hour)*60)))
  }

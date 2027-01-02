@@ -7,7 +7,48 @@
  const all=JSON.parse($('#camp-people').textContent)
  const params=new URL(location.href).searchParams
  const district=root.dataset.mode==='atlas'&&all.find(p=>p.district===params.get('area'))?.district
- const people=district?all.filter(p=>p.district===district):all
+ const roster=district?all.filter(p=>p.district===district):all.concat(JSON.parse($('#camp-visitors')?.textContent||'[]'))
+ const clock=$('#camp-hour'),field=$('#camp-time')
+ const valid=s=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s)
+ const minutes=s=>Number(s.slice(0,2))*60+Number(s.slice(3))
+ const fmt=m=>[Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0')).join(':')
+ let time=valid(params.get('time'))?params.get('time'):'12:00'
+ let people=[],currentRows=[]
+ function at(p,index){
+   const [start,activity,id]=p.schedule[index]
+   const next=p.schedule.length>1?p.schedule[(index+1)%p.schedule.length][0]:null
+   const spot=id===null?{unknown:true,label:t('Location unconfirmed','Ort unbestätigt')}:id===-1?p:p.spots[id]
+   return {id:p.id,name:p.name,icon:p.icon,url:p.url,...spot,start,activity,next}
+ }
+ function refreshRoster(){
+   const indices=roster.map(p=>{
+     const i=p.schedule.findLastIndex(r=>r[0]<=time)
+     return i<0?p.schedule.length-1:i
+   })
+   if(indices.every((i,n)=>i===currentRows[n]))return false
+   currentRows=indices
+   people=roster.map((p,n)=>at(p,indices[n])).filter(p=>!p.away)
+   people.sort((a,b)=>a.name.localeCompare(b.name,de?'de':'en'))
+   const ids=people.map(p=>p.id).join(',')
+   if(pick.dataset.ids!==ids){
+     pick.dataset.ids=ids
+     pick.replaceChildren(new Option(t('Everyone','Alle')+' ('+people.length+')',''),
+       ...people.map(p=>new Option(p.name,p.id)))
+   }
+   for(const button of root.querySelectorAll('button[data-layer]')){
+     button.hidden=!people.some(p=>p.layer===button.dataset.layer)
+   }
+   if(floor&&!people.some(p=>p.layer===floor))floor=floors[0]
+   return true
+ }
+ function stamp(url){
+   if(time==='12:00')url.searchParams.delete('time')
+   else url.searchParams.set('time',time)
+   return url
+ }
+ function timedLink(href){
+   return stamp(new URL(href,document.baseURI)).href
+ }
  const pick=$('#camp-picker'),view=$('.camp-view'),output=$('.camp-output')
  const artwork=$('.camp-base')
  const width=+artwork.getAttribute('width'),height=+artwork.getAttribute('height')
@@ -19,8 +60,6 @@
  if(district){
    const index=Array.from(switcher.options).findIndex(o=>o.dataset.district===district)
    switcher.selectedIndex=index
-   for(const option of Array.from(pick.options))if(option.value&&!people.some(p=>p.id===option.value))option.remove()
-   pick.options[0].textContent=t('Everyone','Alle')+' ('+people.length+')'
    const link=el('a',t('All characters','Alle Personen'))
    link.href=switcher.options[0].value
    $('.camp-note').append(' ',link)
@@ -28,11 +67,15 @@
  const startIndex=switcher.selectedIndex
  switcher.onchange=()=>{
    const route=new URL(switcher.value,document.baseURI)
-   if(chosen&&switcher.selectedIndex===0)route.searchParams.set('person',chosen.id)
+   if(chosen){
+     const target=chosen.local&&new URL(chosen.local,document.baseURI)
+     if(switcher.selectedIndex===0||(target&&route.pathname===target.pathname&&route.searchParams.get('area')===target.searchParams.get('area')))route.searchParams.set('person',chosen.id)
+   }
    switcher.selectedIndex=startIndex
-   location.assign(route)
+   location.assign(stamp(route))
  }
  let floor=floors[0]
+ refreshRoster()
  const map=L.map(view,{crs:L.CRS.Simple,attributionControl:false,zoomControl:false,zoomSnap:0,zoomDelta:.75,
     scrollWheelZoom:false,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false,
     minZoom:-5,maxZoom:2.5,maxBounds:bounds.pad(.08),maxBoundsViscosity:1})
@@ -42,12 +85,17 @@
  const li=L.layerGroup().addTo(map)
  const guides=L.layerGroup().addTo(map)
  const lat=p=>L.latLng(-p.y,p.x)
- const found=id=>people.find(p=>p.id===id)
+ function found(id){
+   const i=roster.findIndex(p=>p.id===id)
+   return i<0?undefined:people.find(p=>p.id===id)||at(roster[i],currentRows[i])
+ }
+ const located=p=>p&&!p.away&&!p.unknown
  const delta=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
- let chosen=found(params.get('person'))
- const localBounds=L.latLngBounds(people.map(lat)).pad(.24)
+ let chosen=found(params.get('person')),renderedFloor
+ const localBounds=L.latLngBounds(roster.flatMap(p=>[p,...p.spots]).filter(located).map(lat)).pad(.24)
  function renderLevel(id){
-   if(!layers[id])return
+   if(!layers[id]||id===renderedFloor)return
+   renderedFloor=id
    floor=id
    guides.clearLayers()
    baseImage.setUrl('img/'+id+'.svg')
@@ -67,7 +115,7 @@
    if(regional)map.fitBounds(localBounds,{animate:false,maxZoom:Math.min(.4,z+3.1)})
    else map.setView(bounds.getCenter(),z,{animate:false})
  }
- const visible=()=>floor?people.filter(p=>p.layer===floor):people
+ const visible=()=>people.filter(p=>located(p)&&(!floor||p.layer===floor))
  // Fit the name around the pin without covering other targets. The portrait
  // and picker still identify the person when there is no space on the map.
  function placeName(){
@@ -94,7 +142,7 @@
    const spacing=(view.clientWidth<500?34:30)/map.getZoomScale(map.getZoom(),0)
    const pins=[]
    const current=visible()
-   for(const p of chosen?[chosen,...current.filter(q=>q!==chosen)]:current){
+   for(const p of located(chosen)?[chosen,...current.filter(q=>q!==chosen)]:current){
      const close=pins.find(v=>delta(v.person,p)<spacing)
      if(close)close.group.push(p)
      else pins.push({person:p,group:[p]})
@@ -102,11 +150,11 @@
    for(const {person,group} of pins){
      const active=person===chosen
      const names=group.length<=6?group.map(x=>x.name).join(', '):group.length+t(' characters',' Personen')
-     const icon=L.divIcon({className:'camp-pin'+(active?' camp-selected':group.length>1?' camp-group':''),
+     const icon=L.divIcon({className:'camp-pin'+(active?' camp-selected':group.length>1?' camp-group':'')+(person.warning?' camp-uncertain':''),
         iconSize:[30,30],html:'<span>'+(active||group.length===1?'':group.length)+'</span>'})
      const marker=L.marker(lat(person),{icon,zIndexOffset:active?2000:0,autoPanOnFocus:false}).addTo(li)
      const node=marker.getElement()
-     node.setAttribute('aria-label',names)
+     node.setAttribute('aria-label',names+(person.warning?t(', uncertain location',', unsicherer Ort'):''))
      node.setAttribute('aria-pressed',String(active))
      node.dataset.person=person.id
      if(active){
@@ -170,15 +218,16 @@
      areas.className='camp-areas'
      const byArea=new Map()
      for(const q of people){
-       if(!byArea.has(q.area.i))byArea.set(q.area.i,[])
-       byArea.get(q.area.i).push(q)
+       const id=q.area?.i??-1
+       if(!byArea.has(id))byArea.set(id,[])
+       byArea.get(id).push(q)
      }
-     const groups=[...byArea.values()].sort(([a],[b])=>floor?floors.indexOf(a.layer)-floors.indexOf(b.layer):a.area.label.localeCompare(b.area.label,de?'de':'en'))
+     const groups=[...byArea.values()].sort(([a],[b])=>a.unknown?1:b.unknown?-1:floor?floors.indexOf(a.layer)-floors.indexOf(b.layer):a.area.label.localeCompare(b.area.label,de?'de':'en'))
      const fold=groups.length>8
      for(const members of groups){
        const line=el(fold?'details':'div','')
        if(members[0].layer===floor&&floor)line.className='current-floor'
-       const heading=el(fold?'summary':'h3',members[0].area.label)
+       const heading=el(fold?'summary':'h3',members[0].area?.label||members[0].label)
        if(fold)heading.append(el('small',String(members.length)))
        line.append(heading)
        for(const q of members){
@@ -198,7 +247,8 @@
    portrait.alt=''
    portrait.src=p.icon
    const name=el('a',p.name)
-   name.href=p.url
+   name.dataset.timed=p.url
+   name.href=timedLink(p.url)
    const title=el('h3','')
    title.append(name)
    const description=el('div','')
@@ -206,14 +256,31 @@
    head.append(portrait,description)
    const links=el('div','')
    links.className='camp-links'
-   const actions=[[t('Daily schedule','Tagesablauf'),p.url+'#where'],[t('Valley map','Talkarte'),p.valley]]
-   if(p.local&&!district)actions.unshift([t('Local map','Ortskarte'),p.local])
+   const actions=[[t('Daily schedule','Tagesablauf'),p.url+'#where']]
+   if(p.valley)actions.push([t('Valley map','Talkarte'),p.valley])
+   if(p.local&&!district)actions.unshift([p.away?p.label:t('Local map','Ortskarte'),p.local])
    for(const [text,href] of actions){
      const a=el('a',text)
-     a.href=href
+     a.href=href===p.valley?href:timedLink(href)
+     if(href!==p.valley)a.dataset.timed=href
      links.append(a)
    }
-   output.append(head,el('p',p.tip),links)
+   const when=el('div','')
+   when.className='camp-activity'
+   when.append(el('span',p.activity))
+   if(p.next){
+     const next=el('button',t('Next activity','Nächste Tätigkeit'))
+     next.type='button'
+     next.onclick=ev=>{setTime(p.next);if(ev.detail===0)focusResult()}
+     when.append(el('span',p.start+t(' to ',' bis ')+p.next),next)
+   }else when.append(el('span',t('All day','Ganztägig')))
+   output.append(head,when)
+   if(p.tip)output.append(el('p',p.tip))
+   if(p.warning)output.append(el('p',p.warning))
+   if(p.unknown)output.append(el('p',t('No confirmed position for this activity. Use the next entry to locate this character.','Für diese Tätigkeit ist kein Ort bestätigt. Der nächste Eintrag zeigt wieder einen Ort.')))
+   if(p.away)output.append(el('p',t('The scheduled destination is on another map.','Das Ziel liegt auf einer anderen Karte.')))
+   output.append(links)
+   if(!located(p))return
    // A screen cluster can span a castle wall or several mine levels.
    const others=visible().filter(q=>q!==p&&q.vicinity===p.vicinity&&delta(p,q)<75)
      .sort((a,b)=>delta(p,a)-delta(p,b)).slice(0,8)
@@ -229,39 +296,77 @@
    }
    output.append(near)
  }
- function select(p,focus=false,group){
+ function select(p,focus=false,group,keepView=false){
    chosen=p
    if(floor)renderLevel(p?.layer||floor)
+   pick.querySelector('[data-away]')?.remove()
+   if(p?.away){
+     const option=new Option(p.name+' ('+p.label+')',p.id)
+     option.dataset.away=''
+     pick.add(option)
+   }
    pick.value=p?.id||''
-   if(!p&&!group)full()
-   else if(focus){
+   if(!p&&!group&&!keepView)full()
+   else if(focus&&located(p)){
      const z=Math.max(map.getZoom(),world?Math.min(.4,map.getMinZoom()+3.4):Math.min(.6,map.getMinZoom()+1.35))
-     map.setView(lat(p),z,{animate:false})
+     if(!keepView)map.setView(lat(p),z,{animate:false})
+     else if(!map.getBounds().pad(-.08).contains(lat(p)))map.panTo(lat(p),{animate:false})
    }
    draw()
    details(p,group)
+   if(!keepView)updateLinks()
+ }
+ const noteLink=$('.camp-note a')
+ function updateLinks(){
+   const p=chosen
+   for(const a of output.querySelectorAll('[data-timed]'))a.href=timedLink(a.dataset.timed)
+   if(noteLink)noteLink.href=timedLink(switcher.options[0].value)
    const url=new URL(location.href)
    if(p)url.searchParams.set('person',p.id)
    else url.searchParams.delete('person')
-   if(location.protocol!=='file:')history.replaceState(history.state,'',url.toString())
+   stamp(url)
+   if(location.protocol!=='file:'&&url.href!==location.href)history.replaceState(history.state,'',url.href)
    const language=document.querySelector('a.language')
-   if(language&&(p||district||language.href.includes('?person='))){
+   if(language&&(p||district||time!=='12:00'||/[?&](person|time)=/.test(language.href))){
      const path=new URL(language.href)
      if(district)path.searchParams.set('area',district)
      if(p)path.searchParams.set('person',p.id)
      else path.searchParams.delete('person')
      path.hash='camp-map'
-     language.href=path.href
+     language.href=stamp(path).href
    }
  }
+ let pending
+ function setTime(value,dragging=false){
+   if(!valid(value))return
+   time=value
+   clock.value=String(minutes(time))
+   clock.setAttribute('aria-valuetext',time)
+   if(field.value!==time)field.value=time
+   for(const button of root.querySelectorAll('[data-minute]'))button.setAttribute('aria-pressed',String(+button.dataset.minute===minutes(time)))
+   clearTimeout(pending)
+   if(refreshRoster()){
+     const next=found(chosen?.id)
+     select(next,Boolean(next),null,true)
+   }
+   if(dragging)pending=setTimeout(updateLinks,100)
+   else updateLinks()
+ }
+ clock.oninput=()=>setTime(fmt(+clock.value),true)
+ clock.onchange=()=>setTime(fmt(+clock.value))
+ field.oninput=()=>setTime(field.value)
+ field.onblur=()=>{field.value=time}
+ for(const button of root.querySelectorAll('[data-minute]'))button.onclick=()=>setTime(fmt(+button.dataset.minute))
  pick.onchange=()=>select(found(pick.value),true)
  $('.camp-reset').onclick=()=>{floor=floors[0];select(null)}
  for(const button of root.querySelectorAll('button[data-layer]'))button.onclick=()=>{
    floor=button.dataset.layer
    select(null)
  }
+ // Let Leaflet attach the original image before switching its floor.
  full()
  select(chosen,Boolean(chosen&&world))
+ setTime(time)
  map.on('zoomend',draw)
  map.on('moveend',placeName)
  document.fonts?.ready.then(placeName)
@@ -270,7 +375,7 @@
    const old=map.getSize()
    if(view.clientWidth===old.x&&view.clientHeight===old.y)return
    full()
-   if(chosen&&world)map.setView(lat(chosen),Math.min(.4,map.getMinZoom()+3.4),{animate:false})
+   if(located(chosen)&&world)map.setView(lat(chosen),Math.min(.4,map.getMinZoom()+3.4),{animate:false})
    draw()
  }).observe(view)
 })()
