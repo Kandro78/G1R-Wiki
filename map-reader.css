@@ -153,6 +153,8 @@ html[data-theme=rlyeh] :is(.leaflet-tooltip.map-hover,.leaflet-popup-content-wra
 .map-pin-actions{border-top:1px solid var(--border);padding-top:7px;margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
 .map-pin-actions button{border-radius:2px;cursor:pointer;font-size:.94rem}
 .map-pin-actions button:hover,.map-pin-actions button:focus-visible{background:#463420;border-color:var(--gold)}
+/* Reserve space before Leaflet measures the bubble. Directions adds a button after opening. */
+.leaflet-popup-content:has(.taken){min-width:min(212px,66vw);max-width:calc(100vw - 64px);max-height:var(--pin-space,none);overflow:auto}
 .leaflet-popup-content label:has(.taken){cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:32px}
 .leaflet-popup-content .taken{accent-color:var(--gold);width:16px;height:16px;margin:0}
 .leaflet-tooltip.map-hover{background:#18191d;color:#fff4d8;border:1px solid #7d663f;border-radius:2px;font:1rem/1.35 var(--sans);padding:4px 8px;max-width:245px;white-space:normal}

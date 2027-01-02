@@ -2,6 +2,15 @@
 .handbook,.reader{min-width:0;max-width:100%}
 .handbook .start-step label{display:flex;align-items:baseline;gap:.55em;cursor:pointer}
 .handbook .start-step input{flex:none;width:1em;height:1em;margin:0;font:inherit}
+.handbook .diego-plan{max-width:35rem;margin:1rem 0}
+.handbook .gate-map{position:relative;aspect-ratio:560/364;border:1px solid var(--border);margin:.65rem 0;background:var(--panel) url("img/oc-plan.webp") 29.7619% 12%/250% auto no-repeat}
+.gate-map span{position:absolute;width:0;height:0}
+.gate-map span:after{content:"";position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#a22d12;border:2px solid #fff3d4;box-shadow:0 0 0 1px #351908;box-sizing:border-box}
+.gate-map b{position:absolute;background:#231a11;border:1px solid #f3cb73;color:#ffe4a8;font:600 16px/24px var(--sans);width:26px;border-radius:50%;text-align:center;box-shadow:0 1px 5px #0008}
+.gate-map .stop-1 b{right:1px;top:1px}
+.gate-map .stop-2 b{left:1px;bottom:1px}
+.handbook .diego-plan ol{padding-inline-start:1.55rem;margin:.5rem 0}
+.handbook .diego-plan li::marker{font-weight:bold;color:var(--gold-ink)}
 .handbook .start-step span{display:block;margin:.2em 0 0 1.55em}
 .handbook .camp-jobs{padding-inline-start:1.35em}
 .handbook .camp-jobs li+li{margin-block-start:.8em}

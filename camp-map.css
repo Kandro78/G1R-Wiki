@@ -13,6 +13,17 @@
 .camp-clock input{accent-color:var(--gold-ink);cursor:pointer}
 .camp-clock input[type=time]{flex:none;box-sizing:border-box;font:inherit;font-variant-numeric:tabular-nums;padding:4px 6px;background:var(--panel);color:var(--fg);border:1px solid var(--border)}
 .camp-clock input[type=range]{min-width:0;margin:0;height:32px;flex:1}
+.camp-conditions{display:flex;align-items:center;gap:4px 20px;flex-wrap:wrap;font-size:.92rem;margin:-.35rem 0 .85rem}
+.camp-conditions [hidden]{display:none}
+.camp-conditions label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;min-height:32px}
+.camp-conditions input{width:1rem;height:1rem;margin:0;accent-color:var(--gold-ink);cursor:pointer}
+.camp-source{font-variant-numeric:tabular-nums;color:var(--muted)}
+.camp-conditions .camp-load,.camp-conditions .camp-restore{padding:5px 0}
+@container (max-width:480px){
+ .camp-conditions{gap:2px 16px}
+ .camp-conditions label{min-height:38px}
+ .camp-source{flex-basis:100%}
+}
 .camp-presets{display:flex;gap:1.15rem;align-items:center}
 .camp-presets button{padding:4px 0}
 .camp-presets button[aria-pressed=true]{color:var(--fg);text-decoration:none;box-shadow:inset 0 -2px var(--gold)}

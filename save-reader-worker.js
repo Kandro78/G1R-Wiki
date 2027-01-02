@@ -214,6 +214,26 @@ function emptySlots(scope,v,items){
   return empty;
 }
 
+// Read the current enum only. The forecast and weather weights also list rain
+// in dry saves. An absent, unfamiliar or truncated field leaves rain unknown.
+function savedRain(scope,v,remaining){
+  const record='\x1b\0\0\0WeatherSubsystem_GameState\0\x1c\0\0\0/Script/G1R.WeatherSaveGame\0';
+  const at=scope.indexOf(record);
+  if(at<0)return;
+  const property='\x0f\0\0\0CurrentWeather\0\x0d\0\0\0EnumProperty\0\x02\0\0\0'+
+    '\x09\0\0\0EWeather\0\x01\0\0\0\x0c\0\0\0/Script/G1R\0\0\0\0\0\x0d\0\0\0ByteProperty\0\0\0\0\0';
+  const start=at+record.length+4;
+  if(!scope.startsWith(property,start))return;
+  const size=start+property.length;
+  if(size+9>scope.length||scope[size+4]!=='\0')return;
+  const limit=start+v.getUint32(start-4,true);
+  const length=v.getUint32(size+5,true),end=size+9+length;
+  if(end>scope.length||end>limit||limit>remaining||v.getUint32(size,true)!==4+length)return;
+  const value=scope.slice(size+9,end);
+  if(/^EWeather::Rain_Level[123]\0$/.test(value))return true;
+  if(value==='EWeather::Sunny\0'||value==='EWeather::Cloudy\0')return false;
+}
+
 async function scan(file, decoder, quests, items, ids={}, recipes={}) {
   const npc=npcReader(ids);
   check(file.size <= 64*1024*1024);
@@ -332,12 +352,16 @@ async function scan(file, decoder, quests, items, ids={}, recipes={}) {
       const v=floats.getInt32(at,true);
       if(v>=-100&&v<=1e9)story[m[1]]=v;
     }
+    if(story.rain===undefined){
+      const rain=savedRain(str,floats,total-n*chunk+tail);
+      if(rain!==undefined)story.rain=rain;
+    }
     const clock=/CurrentTime\0.{4}StructProperty\0.{8}InGameTime\0.{33}TotalSeconds\0.{4}DoubleProperty\0/s.exec(str);
     if(clock){
       const offset=clock.index+clock[0].length+9;
       if(offset+8<=length){
         const seconds=floats.getFloat64(offset,true);
-        if(Number.isFinite(seconds)&&seconds>0&&seconds<1e9)story.seconds=seconds;
+        if(Number.isFinite(seconds)&&seconds>=0&&seconds<1e9)story.seconds=seconds;
       }
     }
     const pattern=/Memory\.Quest\.(Started|Succeeded|Failed)\0\x0a\0\0\0Magnitude\0.{1,1400}?OptionalClass1\0.{1,56}?\/Script\/Angelscript\0.{4}(Quest_\w+)\0/sg;

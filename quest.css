@@ -6,6 +6,9 @@
 .quest-page .qfocus label+label,.quest-page .qfocus p{color:var(--muted);font-size:.92em}
 .quest-page .qfocus button,.quest-page .qconfirm{margin:.25rem .4rem .25rem 0}
 .quest-page .qfocus input{width:1rem;height:1rem;vertical-align:middle}
+.quest-page details.supply-choice{margin:.5rem 0 .75rem;padding:.15rem .85rem;border:0;border-left:2px solid var(--gold);line-height:1.45}
+.quest-page .supply-choice summary{cursor:pointer;color:var(--gold-ink);font-weight:600}
+.quest-page .supply-choice p{margin:.35rem 0;font-size:1rem;color:inherit}
 .quest-page .quest-full{clear:both;border-top:1px solid var(--border)}
 .quest-page #quest-help-answers p+p{border-top:1px solid var(--border);padding-top:.6rem;margin-top:.6rem}
 .quest-page [id^="guide-step-"],.quest-page #quest-help-answers,.quest-page #quest-warning,.quest-page #quest-goal,.quest-page #quest-current{scroll-margin-top:9rem}

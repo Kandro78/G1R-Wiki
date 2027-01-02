@@ -234,7 +234,6 @@ window.ArticleTabs = (() => {
     const comments = art.querySelector('#comments')
     if (comments && !root.closest('details')) add('comments',comments)
     if (panels.has('screens')) counts.screens = panels.get('screens').querySelectorAll('img').length
-    if (panels.has('vendors')) counts.vendors = new Set([...panels.get('vendors').querySelectorAll('tbody tr')].map(r=>r.cells[0].textContent)).size
     if (!panels.size) { tabs.remove();return }
     if (!panels.has(primary)) primary = panels.keys().next().value
     const order = [primary,...[...panels.keys()].filter(k=>k!==primary&&k!=='screens'&&k!=='comments'),...['screens','comments'].filter(k=>k!==primary&&panels.has(k))]
@@ -289,7 +288,10 @@ window.ArticleTabs = (() => {
           }
           panel.prepend(jumps)
         }
-        for (const w of panel.querySelectorAll('.table-wrap')) enhanceTable(w,t)
+        for (const w of panel.querySelectorAll('.table-wrap')) {
+          if (key === 'vendors') merchantTable(w,btn,t,chapter)
+          else enhanceTable(w,t)
+        }
       }
       bar.append(btn)
       tabs.append(panel)
@@ -317,6 +319,91 @@ window.ArticleTabs = (() => {
     }
   }
 
+  function merchantTable(wrap,btn,t,chapter) {
+    const table=wrap.querySelector('table'), body=table?.tBodies[0]
+    if (!body || !table.tHead) return
+    const sellers=new Map(), headers=[...table.tHead.rows[0].cells]
+    const rows=[...body.rows]
+    const labels=headers.map(h=>h.textContent)
+    labels[1]=t('Chapter','Kapitel')
+    let available=0, first=Infinity
+    for (const row of rows) {
+      const [person,when,...stock]=row.cells
+      const link=person.querySelector('a'), key=link?.getAttribute('href') || person.textContent
+      if (!sellers.has(key)) sellers.set(key,{person,name:link?.textContent || key,entries:[]})
+      const ch=Number(when.textContent)
+      if (chapter && !(ch>0 && ch<=chapter)) continue
+      if (Number(stock[1].textContent)>0 && ch>0) first=Math.min(first,ch)
+      const cells=[when,...stock]
+      cells.forEach((cell,i)=>cell.dataset.column=labels[i+1])
+      const values=cells.map(cell=>cell.textContent)
+      sellers.get(key).entries.push({row,values})
+      person.remove()
+      available++
+    }
+    // The first row includes a map link and sometimes a trading note. Keep that
+    // cell with its merchant, even when a different delivery sorts first.
+    const groups=[...sellers.values()].filter(g=>g.entries.length)
+    const total=make('span','article-total',String(groups.length))
+    btn.append(total)
+    if (available<rows.length) {
+      const note=wrap.previousElementSibling
+      if (first>chapter && note?.matches('.item-note')) note.remove()
+      wrap.before(make('p','item-note',t('Your chapter limit hides later and event deliveries.','Die Kapitelgrenze blendet spätere Lieferungen und Sonderlieferungen aus.')))
+    }
+    body.remove()
+    if (!available) {wrap.remove();return}
+    wrap.classList.add('merchant-stock')
+    const tools=make('div','article-filter merchant-filter'), count=make('output'), field=make('input')
+    const collator=new Intl.Collator(document.documentElement.lang,{numeric:true,sensitivity:'base'})
+    let sort=-1, direction=1
+    function render() {
+      const q=field.value.trim().toLowerCase(), matches=[]
+      let n=0
+      for (const {person,name,entries} of groups) {
+        const sellerMatch=person.textContent.toLowerCase().includes(q)
+        const hits=entries.filter(e=>sellerMatch || e.values.some(v=>v.toLowerCase().includes(q)))
+        if (!hits.length) continue
+        if (sort>0) hits.sort((a,b)=>direction*collator.compare(a.values[sort-1],b.values[sort-1]))
+        matches.push({person,hits,key:sort>0?hits[0].values[sort-1]:name})
+        n+=hits.length
+      }
+      if (sort>=0) matches.sort((a,b)=>direction*collator.compare(a.key,b.key))
+      for (const group of [...table.tBodies]) group.remove()
+      for (const {person,hits} of matches) {
+        const group=table.createTBody()
+        person.rowSpan=hits.length
+        hits[0].row.prepend(person)
+        group.append(...hits.map(e=>e.row))
+      }
+      total.textContent=String(matches.length)
+      count.textContent=matches.length+' '+t(matches.length===1?'merchant':'merchants','Händler')+
+        ' · '+n+' '+t(n===1?'stock entry':'stock entries',n===1?'Bestandseintrag':'Bestandseinträge')
+    }
+    if (available>=8) {
+      field.type='search'
+      field.placeholder=t('Filter this table','Tabelle filtern')
+      field.setAttribute('aria-label',field.placeholder)
+      field.oninput=render
+      tools.append(field)
+      headers.forEach((h,i)=>{
+        const button=make('button','article-sort',h.textContent)
+        button.type='button'
+        button.title=t('Sort by ','Sortieren nach ')+h.textContent
+        button.onclick=()=>{
+          direction=sort===i?-direction:1
+          sort=i
+          for (const th of headers) th.removeAttribute('aria-sort')
+          h.setAttribute('aria-sort',direction===1?'ascending':'descending')
+          render()
+        }
+        h.replaceChildren(button)
+      })
+    }
+    tools.append(count)
+    wrap.before(tools)
+    render()
+  }
   function enhanceTable(wrap,t) {
     const table=wrap.querySelector('table'), body=table?.tBodies[0]
     if (!body || body.rows.length<8 || !table.tHead) return

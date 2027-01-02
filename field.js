@@ -52,6 +52,14 @@ const localName=p=>p.npcTitleDe||window.DE?.[p.title]||p.de||p.title
 const aliases={
  quests:['Quest guide','Questhilfe','Quest walkthroughs','Questlösungen'],
  items:['Item database','Gegenstandsdatenbank'],
+ 'item-lockpick':['Lockpicks','Lock picks','Lock pick','Dietriche','Dietrichen'],
+ 'item-shadow-s-dress':['Shadow Armor','Shadow Armour','Schattenrüstung'],
+ 'item-arrow':['Arrows','Pfeile','Pfeilen'],
+ 'item-bolt':['Bolts'],
+ 'item-torch':['Torches','Fackeln'],
+ 'item-apple':['Apples','Äpfel','Äpfeln'],
+ 'item-pickaxe':['Pickaxes','Spitzhacken'],
+ 'item-ore-nugget':['Ore nuggets'],
  missable:['Verpassbare Quests'],
  'joining-a-camp':['Compare camps','Lager vergleichen'],
  'quest-bugs':['Stuck on a quest','Quest hängt']
@@ -72,7 +80,7 @@ function relevant(raw,chapter){
  const needle=fold(raw),matches=[]
  if(!needle)return matches
  namesIndex??=W.pages.map(p=>[p,[...new Set([p.title,p.de,localName(p),...(aliases[p.slug]||[])].filter(Boolean).map(fold))]])
- if(window.WikiAnswers)matches.push(...window.WikiAnswers.lookup(needle,chapter,namesIndex,fold))
+ if(window.WikiAnswers)matches.push(...window.WikiAnswers.lookup(needle,chapter,namesIndex,fold,raw))
  for(const [p,names] of namesIndex){
    if(chapter&&+p.info.Chapter>chapter||!names.some(n=>n.includes(needle)))continue
    const exact=names.includes(needle),prefixMatch=names.some(n=>n.startsWith(needle+' '))

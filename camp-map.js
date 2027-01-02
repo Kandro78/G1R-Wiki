@@ -7,27 +7,65 @@
  const all=JSON.parse($('#camp-people').textContent)
  const params=new URL(location.href).searchParams
  const district=root.dataset.mode==='atlas'&&all.find(p=>p.district===params.get('area'))?.district
- const roster=district?all.filter(p=>p.district===district):all.concat(JSON.parse($('#camp-visitors')?.textContent||'[]'))
+ const roster=district?all.filter(p=>p.district===district||p.spots.some(s=>s.district===district)):all.concat(JSON.parse($('#camp-visitors')?.textContent||'[]'))
+ const save=window.ItemPage?.get(),ctx=window.campContext(save)
+ const wet=$('#camp-rain'),use=$('#camp-save'),restore=$('.camp-restore'),source=$('.camp-source')
+ use.parentElement.hidden=!ctx.available
+ $('.camp-load').hidden=ctx.available
+ wet.checked=ctx.wet
+ use.checked=ctx.active
  const clock=$('#camp-hour'),field=$('#camp-time')
  const valid=s=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s)
  const minutes=s=>Number(s.slice(0,2))*60+Number(s.slice(3))
- const fmt=m=>[Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0')).join(':')
- let time=valid(params.get('time'))?params.get('time'):'12:00'
- let people=[],currentRows=[]
+ const fmt=ctx.format
+ let time=ctx.time,people=[],currentRows=[]
+ function routine(p){
+   const id=save?.npcs?.[p.id]?.routine
+   const variant=p.initial===id?p:Object.hasOwn(p.variants,id)?p.variants[id]:null
+   const state=ctx.status(p.id,!!variant)
+   const selected=state==='start'?p:state==='saved'?variant:null
+   const shelter=!!(ctx.wet&&selected?.rain)
+   return {state,rows:shelter?selected.rain:selected?.schedule,shelter}
+ }
+ function settings(){
+   use.checked=ctx.active
+   wet.checked=ctx.wet
+   $('.camp-mode').textContent=ctx.active?t('Routines from your save.','Tagesabläufe aus deinem Spielstand.'):t('Starting routines.','Tagesabläufe zu Spielbeginn.')
+   source.hidden=!ctx.available
+   if(ctx.available){
+     const weather=ctx.savedRain===null?t('Weather unknown','Wetter unbekannt'):ctx.savedRain?t('Rain','Regen'):t('Dry','Trocken')
+     source.textContent=[save.chapter?t('Chapter ','Kapitel ')+save.chapter:'',ctx.savedTime,weather].filter(Boolean).join(' · ')
+   }
+   restore.hidden=!ctx.available||(ctx.active&&time===(ctx.savedTime||'12:00')&&ctx.wet===(ctx.savedRain===true))
+ }
  function at(p,index){
-   const [start,activity,id]=p.schedule[index]
-   const next=p.schedule.length>1?p.schedule[(index+1)%p.schedule.length][0]:null
+   const {state,rows,shelter}=routine(p)
+   const record=ctx.active&&save.npcs[p.id]
+   const snapshot=record?.point?.length===2&&!['dead','away'].includes(state)?'map.html?pin='+p.id+(de?'&lang=de':'')+'#saved':null
+   const identity={id:p.id,name:p.name,icon:p.icon,url:p.url,state,shelter,snapshot}
+   if(!rows)return {...identity,unavailable:true,unknown:true,label:ctx.reason(state,de)}
+   const [start,activity,id]=rows[index]
+   const next=rows.length>1?rows[(index+1)%rows.length][0]:null
    const spot=id===null?{unknown:true,label:t('Location unconfirmed','Ort unbestätigt')}:id===-1?p:p.spots[id]
-   return {id:p.id,name:p.name,icon:p.icon,url:p.url,...spot,start,activity,next}
+   const q={...identity,...spot,start,activity,next}
+   if(district&&spot.district!==district&&!spot.unknown){
+     q.away=true
+     q.label=spot.area.label
+   }
+   // A missing destination has no camp membership. List it only at home.
+   if(spot.unknown&&!spot.valley&&(p.away||district&&p.district!==district))q.unlisted=true
+   return q
  }
  function refreshRoster(){
    const indices=roster.map(p=>{
-     const i=p.schedule.findLastIndex(r=>r[0]<=time)
-     return i<0?p.schedule.length-1:i
+     const {rows}=routine(p)
+     if(!rows)return -1
+     const i=rows.findLastIndex(r=>r[0]<=time)
+     return i<0?rows.length-1:i
    })
    if(indices.every((i,n)=>i===currentRows[n]))return false
    currentRows=indices
-   people=roster.map((p,n)=>at(p,indices[n])).filter(p=>!p.away)
+   people=roster.map((p,n)=>at(p,indices[n])).filter(p=>!p.away&&!p.unavailable&&!p.unlisted)
    people.sort((a,b)=>a.name.localeCompare(b.name,de?'de':'en'))
    const ids=people.map(p=>p.id).join(',')
    if(pick.dataset.ids!==ids){
@@ -38,13 +76,11 @@
    for(const button of root.querySelectorAll('button[data-layer]')){
      button.hidden=!people.some(p=>p.layer===button.dataset.layer)
    }
-   if(floor&&!people.some(p=>p.layer===floor))floor=floors[0]
+   if(floor&&!people.some(p=>p.layer===floor))floor=floors.find(id=>people.some(p=>p.layer===id))||floors[0]
    return true
  }
  function stamp(url){
-   if(time==='12:00')url.searchParams.delete('time')
-   else url.searchParams.set('time',time)
-   return url
+   return ctx.stamp(url,time)
  }
  function timedLink(href){
    return stamp(new URL(href,document.baseURI)).href
@@ -92,7 +128,7 @@
  const located=p=>p&&!p.away&&!p.unknown
  const delta=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
  let chosen=found(params.get('person')),renderedFloor
- const localBounds=L.latLngBounds(roster.flatMap(p=>[p,...p.spots]).filter(located).map(lat)).pad(.24)
+ const localBounds=L.latLngBounds(roster.flatMap(p=>[p,...p.spots]).filter(p=>located(p)&&(!district||p.district===district)).map(lat)).pad(.24)
  function renderLevel(id){
    if(!layers[id]||id===renderedFloor)return
    renderedFloor=id
@@ -213,6 +249,10 @@
    output.replaceChildren()
    if(!p){
      if(group)return
+     if(!people.length){
+       output.append(el('p',t('Nobody is scheduled here at this time.','Um diese Uhrzeit ist hier niemand eingeteilt.')))
+       return
+     }
      output.append(el('p',floor?t('Select a name to jump to that level.','Wähle einen Namen, um zur Ebene zu springen.'):t('Select a name or pin. Numbers show how many people share a pin.','Wähle einen Namen oder eine Markierung. Eine Zahl steht für mehrere Personen.')))
      const areas=el('div','')
      areas.className='camp-areas'
@@ -227,7 +267,7 @@
      for(const members of groups){
        const line=el(fold?'details':'div','')
        if(members[0].layer===floor&&floor)line.className='current-floor'
-       const heading=el(fold?'summary':'h3',members[0].area?.label||members[0].label)
+       const heading=el(fold?'summary':'h3',members[0].area?.label||t('No confirmed pin','Kein bestätigter Ort'))
        if(fold)heading.append(el('small',String(members.length)))
        line.append(heading)
        for(const q of members){
@@ -256,15 +296,19 @@
    head.append(portrait,description)
    const links=el('div','')
    links.className='camp-links'
-   const actions=[[t('Daily schedule','Tagesablauf'),p.url+'#where']]
+   const actions=[p.unavailable?[t('Character page','Zur Person'),p.url]:[t('Daily schedule','Tagesablauf'),p.url+'#where']]
    if(p.valley)actions.push([t('Valley map','Talkarte'),p.valley])
-   if(p.local&&!district)actions.unshift([p.away?p.label:t('Local map','Ortskarte'),p.local])
+   if(p.snapshot)actions.push([t('Saved position','Gespeicherte Position'),p.snapshot])
+   const onAtlas=p.local?.startsWith(switcher.options[0].value.split('#')[0]+'?person=')
+   if(p.local&&(p.away||(!district&&!onAtlas)))actions.unshift([p.away?p.label:t('Local map','Ortskarte'),p.local])
    for(const [text,href] of actions){
      const a=el('a',text)
-     a.href=href===p.valley?href:timedLink(href)
-     if(href!==p.valley)a.dataset.timed=href
+     const isMap=href===p.valley||href===p.snapshot
+     a.href=isMap?href:timedLink(href)
+     if(!isMap)a.dataset.timed=href
      links.append(a)
    }
+   if(p.unavailable){output.append(head,links);return}
    const when=el('div','')
    when.className='camp-activity'
    when.append(el('span',p.activity))
@@ -277,7 +321,7 @@
    output.append(head,when)
    if(p.tip)output.append(el('p',p.tip))
    if(p.warning)output.append(el('p',p.warning))
-   if(p.unknown)output.append(el('p',t('No confirmed position for this activity. Use the next entry to locate this character.','Für diese Tätigkeit ist kein Ort bestätigt. Der nächste Eintrag zeigt wieder einen Ort.')))
+   if(p.unknown&&!p.warning)output.append(el('p',p.valley?t('Use the valley map for this spot.','Diesen Ort findest du auf der Talkarte.'):t('No confirmed position for this activity.','Für diese Tätigkeit ist kein Ort bestätigt.')))
    if(p.away)output.append(el('p',t('The scheduled destination is on another map.','Das Ziel liegt auf einer anderen Karte.')))
    output.append(links)
    if(!located(p))return
@@ -300,7 +344,7 @@
    chosen=p
    if(floor)renderLevel(p?.layer||floor)
    pick.querySelector('[data-away]')?.remove()
-   if(p?.away){
+   if(p&&(p.away||p.unavailable||p.unlisted)){
      const option=new Option(p.name+' ('+p.label+')',p.id)
      option.dataset.away=''
      pick.add(option)
@@ -325,9 +369,14 @@
    if(p)url.searchParams.set('person',p.id)
    else url.searchParams.delete('person')
    stamp(url)
+   const reader=new URL(de?'de/':'./',document.baseURI)
+   if(mode!=='atlas')reader.searchParams.set('camp',root.dataset.region)
+   if(p)reader.searchParams.set('person',p.id)
+   reader.hash='save'
+   $('.camp-load').href=reader.href
    if(location.protocol!=='file:'&&url.href!==location.href)history.replaceState(history.state,'',url.href)
    const language=document.querySelector('a.language')
-   if(language&&(p||district||time!=='12:00'||/[?&](person|time)=/.test(language.href))){
+   if(language&&(p||district||time!=='12:00'||ctx.wet||ctx.available||/[?&](person|time|rain|routine)=/.test(language.href))){
      const path=new URL(language.href)
      if(district)path.searchParams.set('area',district)
      if(p)path.searchParams.set('person',p.id)
@@ -340,6 +389,7 @@
  function setTime(value,dragging=false){
    if(!valid(value))return
    time=value
+   settings()
    clock.value=String(minutes(time))
    clock.setAttribute('aria-valuetext',time)
    if(field.value!==time)field.value=time
@@ -353,12 +403,21 @@
    else updateLinks()
  }
  clock.oninput=()=>setTime(fmt(+clock.value),true)
+ function changeConditions(active,rain,clock){
+   ctx.active=active
+   ctx.wet=rain
+   currentRows=[]
+   setTime(clock)
+ }
+ wet.onchange=()=>changeConditions(ctx.active,wet.checked,time)
+ use.onchange=()=>changeConditions(use.checked,ctx.wet,time)
+ restore.onclick=()=>changeConditions(true,ctx.savedRain===true,ctx.savedTime||'12:00')
  clock.onchange=()=>setTime(fmt(+clock.value))
  field.oninput=()=>setTime(field.value)
  field.onblur=()=>{field.value=time}
  for(const button of root.querySelectorAll('[data-minute]'))button.onclick=()=>setTime(fmt(+button.dataset.minute))
  pick.onchange=()=>select(found(pick.value),true)
- $('.camp-reset').onclick=()=>{floor=floors[0];select(null)}
+ $('.camp-reset').onclick=()=>{floor=floors.find(id=>people.some(p=>p.layer===id))||floors[0];select(null)}
  for(const button of root.querySelectorAll('button[data-layer]'))button.onclick=()=>{
    floor=button.dataset.layer
    select(null)

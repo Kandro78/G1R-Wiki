@@ -25,6 +25,10 @@
  let current=null,more=18
  const completed=a=>a.item&&hide.checked&&saved(a.id)
  const countLabel=n=>n+t(n===1?' spot':' spots',n===1?' Ort':' Orte')
+ // A direct item map already contains just this item's pins, possibly a subset
+ // with its own area label. Keep their order, location corrections and save IDs.
+ const itemLink=oneItem&&all.length&&all.every(a=>a.item)&&!southGate&&
+   !['guide','container','spots','walkTo'].some(k=>params.has(k))
  const key=a=>a.lay+'|'+(a.p[3]||a.grp)+'|'+a.p[2]
  const searchWords=p=>norm([p[2],catalog[p[3]]?.de,germanMap&&window.DE?.[p[2]]].filter(Boolean).join(' '))
  if(germanMap){
@@ -80,7 +84,8 @@
  function collapse(){
    if(compactMap.matches)aside.classList.add('shut')
    sync()
-   map.invalidateSize({pan:false,animate:false})
+   // Keep the overview inside its bounds while the item pager resizes the map.
+   map.invalidateSize({pan:!!current?.direct,animate:false})
  }
  const nav=head.querySelector('a')
  nav.textContent=t('Back to wiki','Zum Wiki')
@@ -176,8 +181,24 @@
    $('#focus').append(takenInfo)
  }
  if(chosen.length){
+   if(itemLink){
+     const caption=$('#focus .selection')
+     if(caption){
+       const back=el('a','return-item',t('Back to ','Zurück zu ')+titleOf(all[0].p))
+       back.href=(germanMap?'de/':'')+'items/'+encodeURIComponent(chosen[0].slice(5))+'/'
+       caption.replaceChildren(back)
+       if(selection&&params.get('label'))caption.append(' · '+params.get('label').slice(0,100))
+     }
+   }
    hiddenNotice()
    q.addEventListener('input',hiddenNotice)
+ }
+ function itemPager(openFirst=false){
+   if(!itemLink||all.length<2||current||q.value||personalFilter||questLayer||role.selectedIndex||!map.hasLayer(all[0].fg))return
+   const active=openFirst&&!params.has('view')?all.find(a=>!completed(a)&&!a.unlocated):null
+   current={list:all,active,direct:true}
+   paging(active)
+   if(active)go(active)
  }
  function release(){
    if(!current)return
@@ -204,12 +225,16 @@
  function clear(){
    closeHits();q.value=''
    release()
+   itemPager()
    draw()
  }
  function overview(){
    if(!current)return
    const list=current.list.filter(a=>!completed(a)&&!a.unlocated)
    if(!list.length){clear();return}
+   current.active=null
+   paging(null)
+   result.querySelector('.map-overview')?.focus({preventScroll:true})
    focused=null
    map.closePopup()
    collapse()
@@ -233,28 +258,29 @@
    const list=current.list.filter(a=>!completed(a)&&!a.unlocated)
    result.replaceChildren()
    if(!list.length){
-     result.append(el('span','',t('No visible spots','Keine sichtbaren Orte')),button(t('Clear','Löschen'),clear))
+     if(!current.direct)result.append(el('span','',t('No visible spots','Keine sichtbaren Orte')),button(t('Clear','Löschen'),clear))
      return
    }
    const i=list.indexOf(active)
-   const prev=button('‹',()=>jump(i<1?list.length-1:i-1))
-   const next=button('›',()=>jump((i+1)%list.length))
+   const prev=button('‹',()=>jump(i<1?list.length-1:i-1,'.map-prev'),'map-prev')
+   const next=button('›',()=>jump((i+1)%list.length,'.map-next'),'map-next')
    prev.setAttribute('aria-label',t('Previous spot','Vorheriger Ort'))
    next.setAttribute('aria-label',t('Next spot','Nächster Ort'))
    const status=el('span','',i<0?countLabel(list.length):(i+1)+' / '+list.length)
-   status.setAttribute('aria-live','polite')
-   const reset=button(t('Clear','Löschen'),clear)
-   function jump(index){
+   result.setAttribute('aria-live','polite')
+   function jump(index,selector){
      const n=list[index]
      current.active=n
      go(n)
      paging(n)
-     result.querySelector(index===i-1?'button:first-child':'button.map-next')?.focus({preventScroll:true})
+     result.querySelector(selector)?.focus({preventScroll:true})
    }
-   next.className='map-next'
-   if(list.length>1)result.append(prev,status,next,button(t('Show all','Alle zeigen'),overview))
-   else result.append(button(t('Show spot','Ort zeigen'),()=>go(list[0])))
-   result.append(reset)
+   if(list.length>1){
+     const action=i<0?button(t('First spot','Erster Ort'),()=>jump(0,'.map-overview'),'map-overview')
+                     :button(t('Show all','Alle zeigen'),overview,'map-overview')
+     result.append(prev,status,next,action)
+   }else result.append(button(t('Show spot','Ort zeigen'),()=>jump(0,'button')))
+   if(!current.direct)result.append(button(t('Clear','Löschen'),clear))
  }
  function choose(group){
    if(near&&group.length>1&&group.some(available)){
@@ -364,13 +390,13 @@
    }
    if(!ev.isTrusted&&current){
      paging(current.active)
-     if(current.active?.unlocated||completed(current.active))map.closePopup()
+     if(current.active&&(current.active.unlocated||completed(current.active)))map.closePopup()
      return
    }
    if(current)release()
    more=18
    search()
-   if(!q.value)draw()
+   if(!q.value){itemPager();draw()}
  }
  q.addEventListener('focus',()=>{if(current)q.select();else if(q.value)search()})
  q.addEventListener('keydown',e=>{
@@ -403,6 +429,7 @@
  $('#focus').addEventListener('click',ev=>{if(ev.target.closest('button'))stopSearch()},true)
  for(const control of [role,privateMap,mode,side])control?.addEventListener('change',()=>{
    if(current)clear()
+   itemPager()
    closeHits();buttons();count()
  })
 
@@ -838,5 +865,21 @@
  }
  window.WikiDirections?.({mapBox,toolbar,openButton,el,button,titleOf,label,norm,searchWords,valid,coords,
    metres,describe,closeHits,setWide,setPick,sync,savedXY,available,nearby:()=>near,scoped})
+ if(itemLink){
+   // Directions positions the final popup below the toolbar. Leaflet's earlier
+   // animated pan would race that adjustment and leave the close button covered.
+   if(window.WikiDirections&&all.length>1){
+     for(const a of all)a.m.getPopup().options.autoPan=false
+     const fitPopup=()=>mapBox.style.setProperty('--pin-space',Math.max(90,map.getSize().y-120)+'px')
+     fitPopup()
+     map.on('resize',fitPopup)
+   }
+   map.on('popupopen',ev=>{
+     if(!current?.direct)return
+     const picked=all.find(a=>a.m.getPopup()===ev.popup)
+     if(picked&&picked!==current.active){current.active=picked;paging(picked)}
+   })
+   itemPager(true)
+ }
 })()
 

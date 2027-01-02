@@ -362,6 +362,11 @@ function campOptions(art,s,limit){
  const box=document.createElement('section')
  box.className='camp-choices'
  const joining=s==='joining-a-camp'
+ const training={
+   old:t('Choose between the Guard and the Fire Mages. For magic, learn alchemy and scroll writing before the trial.','Entscheide dich zwischen Garde und Feuermagiern. Für die Magierprüfung brauchst du Alchemie und Schriftrollenherstellung.'),
+   new:t('Train as a mercenary on the way to the Water Mages. This path gives you access to the fifth and sixth circles of magic.','Als Söldner kannst du später Wassermagier werden. Dieser Weg öffnet dir den fünften und sechsten Magiekreis.'),
+   swamp:t('Combine a Templar’s weapons with rune magic. Baal Cadar teaches members up to the fourth circle.','Verbinde die Waffen eines Templers mit Runenmagie. Baal Cadar unterrichtet Mitglieder bis zum vierten Kreis.')
+ }
  const lead=t('Finish any jobs you want to keep before accepting membership. Check the camp you plan to join.','Erledige offene Aufgaben vor der Aufnahme. Prüfe, welchem Lager du beitreten möchtest.')
  box.innerHTML='<p>'+lead+'</p><div class="welcome">'+camps.map(([key,name,entry])=>{
    const route='quest-admission-to-the-'+key+'-camp'
@@ -371,7 +376,7 @@ function campOptions(art,s,limit){
      const done=read('done.'+id)
      return '<li>'+link(id,title)+(done?t(' · Checked off',' · Abgehakt'):'')+'</li>'
    }).join('')
-   return '<section><h3>'+link(route,name)+'</h3>'+(joining?'<p>'+entry+'</p>':'')+
+   return '<section><h3>'+link(route,name)+'</h3>'+(joining?'<p>'+training[key]+'</p><p>'+entry+'</p>':'')+
     '<details><summary>'+t('Quests that close on joining','Quests, die beim Beitritt enden')+' ('+jobs.length+')</summary><ul>'+list+'</ul></details></section>'
  }).join('')+'</div>'
  if(limit){

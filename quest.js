@@ -482,6 +482,22 @@ function questView(W,de,dict={}){
    }else{
      const body=root.querySelector('.qbody')
      const tasks=all('.walk > ol > li')
+     // Keep the optional stop attached to the hand-in, including the single-objective view.
+     function listHint(){
+       const hint=document.createElement('details')
+       hint.className='supply-choice'
+       const title=document.createElement('summary')
+       title.textContent=t('Considering the New Camp? You can make one more stop before giving Diego the list.','Du überlegst, ins Neue Lager zu gehen? Vor der Abgabe bei Diego lohnt sich ein Abstecher.')
+       const text=document.createElement('p')
+       text.textContent=t('In chapter 1, let Lares change the original list for 10 standing. Give the changed list to Diego and report back to Lares for another 20. You can also give Diego the original and earn standing elsewhere.','Lass Lares in Kapitel 1 die Originalliste ändern. Das bringt 10 Rufpunkte. Gib Diego die geänderte Liste und melde dich für weitere 20 Punkte bei Lares. Du kannst Diego auch das Original geben und den Ruf anderswo sammeln.')
+       const a=document.createElement('a')
+       a.href=base+by['quest-admission-to-the-new-camp'].route
+       a.textContent=t('New Camp admission','Aufnahme im Neuen Lager')
+       hint.append(title,text,a)
+       return hint
+     }
+     const handIn=p.slug==='quest-test-of-faith'&&root.querySelector('#step-2')
+     if(handIn)handIn.prepend(listHint())
      const choice=root.querySelector('.qpath')
      let refreshHint=()=>{}
      const finish=document.createElement('button')
@@ -544,6 +560,7 @@ function questView(W,de,dict={}){
          }
          label.append(box,' ',li.dataset.hint||input.closest('label').textContent.trim())
          list.replaceChildren(label)
+         if(li===handIn)list.prepend(listHint())
          for(const opt of tasks.filter(x=>x.hasAttribute('data-optional'))){
            if(index!==0)break
            const option=opt.querySelector('label').cloneNode(true)

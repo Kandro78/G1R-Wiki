@@ -52,7 +52,7 @@ function enhanceWiki(p,art,chapter,de){
        }
      }
      if(['secrets','rare','unique','quest-bugs','magic','smithing','alchemy','hunting','permanent','ore','achievements'].includes(s)){
-       const wrap=node('details','');wrap.append(node('summary',t('Reveal spoilers in this guide','Spoiler in dieser Spielhilfe anzeigen')),...guide.childNodes);guide.append(wrap)
+       const wrap=node('details','');wrap.className='reader-guard';wrap.append(node('summary',t('Reveal spoilers in this guide','Spoiler in dieser Spielhilfe anzeigen')),...guide.childNodes);guide.append(wrap)
      }
      document.querySelector('#navpage').hidden=true
    }
@@ -71,8 +71,8 @@ function enhanceWiki(p,art,chapter,de){
      if(k&&state(proof(k)))r.cells[0].append(state(proof(k)))
    }
    const rows=all('tbody tr',guide)
-   if(rows.length>8)filter(guide.querySelector(':scope > details')||guide,rows)
-   const scope=guide.querySelector(':scope > details')
+   const scope=guide.querySelector(':scope > .reader-guard')
+   if(rows.length>8)filter(scope||guide,rows)
    if(scope)scope.prepend(scope.querySelector('summary'))
    guide.addEventListener('change',ev=>{
      const k=ev.target.dataset.save
@@ -135,6 +135,7 @@ function enhanceWiki(p,art,chapter,de){
  if(!story)filter(main,groups)
  if(chapter&&!story){
    const guard=node('details','')
+   guard.className='reader-guard'
    main.before(guard);guard.append(node('summary',t('Reveal gallery and story details','Galerie und Handlung anzeigen')),main)
    document.querySelector('#navpage').hidden=true
  }

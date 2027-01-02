@@ -40,6 +40,24 @@
 th[aria-sort=ascending] .article-sort::after { content:" ▲"; color:var(--gold-ink) }
 th[aria-sort=descending] .article-sort::after { content:" ▼"; color:var(--gold-ink) }
 #art .article-panel tr[hidden] { display:none }
+.merchant-stock { container-type:inline-size }
+.merchant-stock tbody+tbody { border-top:1px solid var(--border) }
+.merchant-stock td[data-column] { font-variant-numeric:tabular-nums }
+.merchant-stock td[rowspan] { width:32%; overflow-wrap:anywhere }
+@container (max-width:36rem) {
+  .merchant-stock .wikitable,.merchant-stock :is(thead,tbody) { display:block; box-sizing:border-box; min-width:0; width:100% }
+  .merchant-stock thead tr { display:flex; flex-wrap:wrap; background:var(--stone); padding:.3rem .6rem; gap:.1rem .85rem }
+  .merchant-stock .wikitable th { border:0; padding:0; font-size:.94rem }
+  .merchant-stock thead:not(:has(button)) { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+  .merchant-stock tbody { padding:.3rem .65rem }
+  .merchant-stock tbody tr { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.18rem .3rem; padding:.4rem 0 }
+  .merchant-stock tbody tr+tr { border-top:1px solid var(--border-soft) }
+  .merchant-stock .wikitable td { padding:0; border:0; width:auto; overflow-wrap:anywhere }
+  .merchant-stock td[rowspan] { grid-column:1/-1; margin-bottom:.2rem }
+  .merchant-stock td[rowspan] > a { font-weight:600 }
+  .merchant-stock td[data-column]::before { content:attr(data-column); display:block; color:var(--muted); font-size:.92em }
+  .merchant-stock tr:not(:first-child) td[data-column]::before { display:none }
+}
 .article-shots { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr)); gap:1.1em }
 #art .article-shots figure,#art #info-screens figure.tip { margin:.6em 0; float:none; width:auto; max-width:100%; text-align:center }
 .article-shots img,#art #info-screens figure.tip img { width:100%; max-height:16rem; object-fit:contain; cursor:zoom-in; border:1px solid var(--border); background:var(--stone) }
@@ -71,6 +89,7 @@ ul.gallery.item-shots:has(> li:nth-child(4):last-child) { grid-template-columns:
   #art .article-tabbar .article-tab { font-size:1.06em; padding-inline:.54em; flex:1 0 auto }
   .article-tabbar { row-gap:.32em }
   .article-filter input { flex:1 }
+  .article-filter.merchant-filter input { flex-basis:100% }
   .article-tabs,.article-panel { scroll-margin-top:8rem }
 }
 @media print {

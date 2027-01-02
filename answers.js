@@ -22,25 +22,102 @@ window.WikiAnswers=(()=>{
  const teaching=/\b(teach|teaches|teacher|teachers|training|train|learn|increase|raise|lessons|lesson|lernen|lerne|lernt|lehrt|lehren|lehrer|unterricht|unterrichtet|steigern|trainieren|beibringen|bringt)\b/
  const times=[[23,/\b(night|midnight|nacht|nachts|mitternacht)\b/],[6,/\b(morning|morgens|morgen)\b/],[18,/\b(evening|abends|abend)\b/],[12,/\b(noon|mittag|mittags)\b/]]
  const sales=/\b(sell|selling|safe to sell|keep|verkaufen|verkaufe|behalten|aufheben)\b/
- const seeking=/\b(where|location|locations|find|buy|sells|drops|obtain|get|farm|pickup|wo|woher|fundort|fundorte|finden|finde|kaufen|verkauft|bekomme|bekommen|kriege|erhalte)\b/
+ const buying=/\b(buy|purchase|sells|vendors?|merchants?|traders?|sellers?|shops?|kaufe|kaufen|verkauft|handler|verkaufer|handeln)\b/
+ const seeking=/\b(where|location|locations|find|drops|obtain|get|farm|pickup|wo|woher|fundort|fundorte|finden|finde|bekomme|bekommen|kriege|erhalte)\b/
  const ignore=new Set(('where who what when the is are a an at do does i can could will me how to in should it be safe my more some any from for and that this '+
   'wer wo was wann der die das den dem ein eine einen einer von ich kann man es ist sind bekomme bei wie mir mich am im zu zum zur auf einem beim als soll darf sollte mache gibt bringt bei mehr besten').split(' '))
- let index,skillIndex
- function lookup(v,limit,names,fold){
+ // Exact question patterns share the same spelling normalization as item and character names.
+ // Keep these independent of quest text. "What changed?" also matches an altered supply list.
+ const shortcuts=[
+   ['first-hours',t('Start with the route from the Exchange Zone to the Old Mine.','Folge dem Weg vom Austauschplatz zur Alten Mine.'),
+     'what should I do first','what do I do first','where do I start','how do I start','getting started','first steps','beginner guide','first hours',
+     'was soll ich zuerst tun','was mache ich zuerst','was soll ich als erstes machen','wo fange ich an','erste Schritte','Anfängertipps'],
+   ['returning',t('Check what changed since Gothic (2001), including climbing and diving lessons.','Was sich seit Gothic (2001) geändert hat, etwa beim Klettern und Tauchen.'),
+     'classic','original','Gothic classic','Gothic 1 classic','Gothic 2001','what changed','what has changed','differences','changes','what is different','remake differences',
+     'Klassik','Klassiker','was hat sich geändert','was ist anders','was ist neu','Unterschiede','Änderungen','Gothic 1 Unterschiede','Unterschiede zum Original'],
+   ['joining-a-camp',t('Compare the three camps before committing to one.','Vergleiche die drei Lager, bevor du dich entscheidest.'),
+     'which camp','which camp should I join','which faction should I join','best camp','which camp is best','how to choose a camp','choosing a camp','compare camps','camp comparison',
+     'welches Lager','welches Lager soll ich wählen','welchem Lager soll ich beitreten','welchem Lager soll ich mich anschließen','bestes Lager','Lagerwahl','Lager vergleichen'],
+   ['before-joining',t('Check which quests close when you join.','Prüfe, welche Quests beim Beitritt enden.'),
+     'quests before joining','before joining','what to do before joining','missable quests before joining','vor dem Beitritt','Quests vor dem Lagerbeitritt'],
+   ['builds',t('Compare learning point budgets for melee, archers and mages.','Vergleiche die Lernpunkte für Nahkämpfer, Bogenschützen und Magier.'),
+     'mage build','archer build','melee build','learning points','how do I spend learning points','Magier Build','Bogenschützen Build','Nahkämpfer Build','Lernpunkte','Skillung'],
+   ['weapons',t('Compare weapons sold in Chapter 1 and check their requirements.','Vergleiche die Waffen der Händler aus Kapitel 1 und ihre Anforderungen.'),
+     'best early weapon','best early weapons','best starting weapon','first sword','first weapon','best weapon chapter 1','erste Waffe','erstes Schwert','beste Waffe am Anfang','beste Waffe Kapitel 1'],
+   ['ore',t('Compare sale prices. Keep items needed for quests or crafting.','Vergleiche Verkaufspreise. Hebe Gegenstände für Quests oder Rezepte auf.'),
+     'what can I sell','what can I sell safely','what is safe to sell','what should I sell','how to trade','was kann ich verkaufen','was kann ich bedenkenlos verkaufen','was sollte ich verkaufen','wie handle ich'],
+   ['smithing',t('Check the smithing skill and the whetstone you need.','Prüfe, welche Schmiedefertigkeit und welchen Schleifstein du brauchst.'),
+     'masterwork','masterwork weapons','masterwork crafting','how to craft a masterwork','how do I craft a masterwork weapon','Meisterwerk','Meisterarbeit','wie schmiede ich ein Meisterwerk'],
+   ['quest-bugs',t('Check common quest problems and possible fixes.','Prüfe bekannte Questprobleme und mögliche Lösungen.'),
+     'stuck','quest stuck','quest failed','stuck on a quest','Quest hängt','Quest gescheitert','ich komme nicht weiter']
+ ]
+ let index,skillIndex,shortcutIndex,mageIndex,campMaps
+ function lookup(v,limit,names,fold,raw=v){
    const hits=[]
    const add=(slug,label,sub,suffix='',extra={})=>{
      const p=by.get(slug)
      if(!p||limit&&+p.info.Chapter>limit)return
      hits.push({slug,label,sub,target:route(p)+suffix,quick:true,priority:-1,...extra})
    }
+   const clock=raw.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?:\s+Uhr)?\s*[?.!]*$/i)
+   if(clock)v=fold(raw.slice(0,clock.index))
    const words=v.split(' '), has=x=>x.test(v)
+   const guide=(slug,sub,suffix='')=>add(slug,title(by.get(slug)),sub,suffix)
+   shortcutIndex??=new Map(shortcuts.flatMap(([slug,sub,...keys])=>keys.map(key=>[fold(key),[slug,sub]])))
+   const shortcut=shortcutIndex.get(v)
+   if(shortcut){
+     guide(...shortcut)
+     return hits
+   }
+   if(has(/\b(remake|gothic)\b/)&&has(/\b(changed|changes|different|differences|unterschiede|geandert|anders|original|classic|vs|versus|vergleich)\b/)){
+     guide(...shortcutIndex.get('classic'))
+     return hits
+   }
+   if(has(/\b(camps?|lager|sumpflager)\b/)){
+     // Distinguish the interactive plan from the named inventory item, e.g. Map of the New Camp.
+     if(has(/\b(map|karte)\b/)){
+       campMaps??=new Map(['old-camp','new-camp','swamp-camp'].flatMap(slug=>{
+         const p=by.get(slug)
+         return [p.title+' map','map '+p.title,p.de+' Karte','Karte '+p.de].map(alias=>[fold(alias),slug])
+       }))
+       const camp=campMaps.get(v)
+       if(camp){
+         guide(camp,t('See character locations on the camp map.','Schau auf der Lagerkarte nach, wo sich die Leute aufhalten.'),'#camp-map')
+         guide('item-map-of-the-'+camp,t('Map in your inventory.','Karte im Inventar.'))
+         return hits
+       }
+     }
+     if(has(/\b(before joining|before i join|vor dem beitritt|vor dem lagerbeitritt)\b/)){
+       guide(...shortcutIndex.get('before joining'))
+       return hits
+     }
+     if(has(/\b(vs|versus|or|compare|choose|which|better|oder|vergleich|vergleichen|welchem|welches|wahlen|besser)\b/)){
+       guide(...shortcutIndex.get('compare camps'))
+       return hits
+     }
+   }
+   const role=words.filter(w=>!ignore.has(w)&&!/^(become|join|becoming|werde|werden|beitreten|trete)$/.test(w)).join(' ')
+   mageIndex??=new Map([
+     ['quest-trial-of-fire','Fire Mage','Fire Magician','Fire Mages','Feuermagier','Feuermagiern'],
+     ['quest-initiation-into-the-circle-of-water','Water Mage','Water Magician','Water Mages','Wassermagier','Wassermagiern']
+   ].flatMap(([quest,...names])=>names.map(name=>[fold(name),quest])))
+   const promotion=mageIndex.get(role)
+   if(promotion){
+     guide(promotion,t('Check prerequisites before you choose a promotion.','Prüfe die Voraussetzungen für den Aufstieg.'))
+     guide('factions',t('Compare camp paths and training requirements.','Vergleiche die Wege und die Ausbildung in den Lagern.'),limit?'':'#promotion-requirements')
+     return hits
+   }
+   if(/^(circle [1-6]|[1-6] (circle|kreis)|kreis [1-6]|learn magic|magie lernen|lerne magie)$/.test(role)){
+     guide('magic',t('Find the teachers and learning point costs for each circle.','Hier findest du Lehrer und Lernpunkte für jeden Kreis.'))
+     return hits
+   }
    if(has(/\b(whistler|whistlers)\b/)&&has(/\b110\b/)&&!has(/\b(500|1000)\b/)){
      add('quest-whistlers-sword',title(by.get('quest-whistlers-sword')),limit?t('Open the quest to check the price.','Öffne die Quest, um den Preis zu prüfen.'):
        t('Fisk wants 110 ore. Ask Whistler for 10 more after the first 100.','Fisk verlangt 110 Erz. Whistler gibt dir 100 und auf Nachfrage die fehlenden 10.'),limit?'':'#guide-step-2')
      return hits
    }
-   if(has(/\b(ore|erz)\b/)&&!/\d/.test(v)&&has(/\b(earn|earning|money|more|farm|farming|make|get|mehr|verdienen|verdiene|farmen|bekomme|kriege)\b/)&&
-      words.every(w=>ignore.has(w)||/^(ore|erz|earn|earning|money|farm|farming|make|get|verdienen|verdiene|farmen|kriege|fast|quickly|easy|schnell|leicht)$/.test(w))){
+   if(has(/\b(ore|erz|money|geld)\b/)&&!/\d/.test(v)&&has(/\b(earn|earning|make|more|farm|farming|get|mehr|verdienen|verdiene|farmen|bekomme|kriege)\b/)&&
+      words.every(w=>ignore.has(w)||/^(ore|erz|earn|earning|money|geld|farm|farming|make|get|verdienen|verdiene|farmen|kriege|fast|quickly|easy|schnell|leicht)$/.test(w))){
      add('ore',t('Earning ore','Erz verdienen'),t('Learn to collect trophies and sell spares. Listed values can differ from sale prices.','Lerne, Trophäen zu nehmen, und verkaufe überschüssige Stücke. Der Verkaufspreis kann vom Wert abweichen.'))
      return hits
    }
@@ -64,10 +141,11 @@ window.WikiAnswers=(()=>{
      }
    }
    const teach=has(teaching)
-   if(teach||has(/\b(lockpicking|schlossknacken|knacken|starke|strength|dexterity|geschicklichkeit)\b/)){
+   const askLockpick=has(/^how (to|do i) lockpick$/)
+   if(teach||askLockpick||has(/\b(lockpicking|pick locks|schlossknacken|knacken|starke|strength|dexterity|geschicklichkeit)\b/)){
      skillIndex??=new Map(skills.flatMap(s=>s.map(alias=>[fold(alias),s])))
      const clean=words.filter(x=>!ignore.has(x)&&!teaching.test(x)&&x!=='teach'&&x!=='bei').join(' ')
-     const skill=skillIndex.get(v)||skillIndex.get(clean)
+     const skill=skillIndex.get(v)||skillIndex.get(askLockpick?'lockpicking':clean)
      if(skill){
        const name=t(skill[0],skill[1]),row=firstLesson(skill[0])
        const cost=row?.split('|')[2]?.trim().replace('ore',t('ore','Erz'))
@@ -82,18 +160,18 @@ window.WikiAnswers=(()=>{
        return hits
      }
    }
-   const sale=has(sales),when=times.find(([,re])=>has(re)),find=has(seeking)
-   if(!sale&&!find&&!when)return hits
+   const sale=has(sales),buy=has(buying),when=times.find(([,re])=>has(re)),find=has(seeking)
+   if(!sale&&!buy&&!find&&!when&&!clock)return hits
    // Exact names after removing the question, never a partial match in a quest body.
    index??=new Map()
    if(!index.size)for(const [p,aliases] of names){
      if(!['items','characters','locations','bestiary'].includes(p.parent))continue
      for(const alias of aliases){if(!index.has(alias))index.set(alias,[]);index.get(alias).push(p)}
    }
-   if(index.has(v))return hits
+   if(index.has(v)&&!clock)return hits
    // Strip only outside the name. Keep articles in titles such as "A Gift from the Gods".
    if(words.length>40)return hits
-   const filler=x=>ignore.has(x)||sales.test(x)||seeking.test(x)||when?.[1].test(x)
+   const filler=x=>ignore.has(x)||sales.test(x)||buying.test(x)||seeking.test(x)||when?.[1].test(x)||x==='wem'||x==='um'
    let best=0,found=[]
    for(let start=0;start<words.length&&(!start||filler(words[start-1]));start++){
      for(let end=words.length;end-start>best&&(end===words.length||filler(words[end]));end--){
@@ -101,10 +179,16 @@ window.WikiAnswers=(()=>{
        if(match){found=match;best=end-start;break}
      }
    }
+   const stocked=p=>p.hasVendors||p.vendors?.length
+   if(buy)found=found.slice().sort((a,b)=>Number(!!stocked(b))-Number(!!stocked(a)))
    for(const p of found){
      const n=title(p),item=p.parent==='items'
-     if(sale&&!item||when&&!find&&p.parent!=='characters')continue
+     if((sale||buy)&&!item||(clock||when&&!find)&&p.parent!=='characters')continue
      if(item){
+       if(buy&&!sale&&stocked(p)){
+         add(p.slug,n+' · '+t('Merchants','Händler'),t('Check sellers and stock by chapter and difficulty.','Sieh nach, wer diesen Gegenstand in deinem Kapitel und Schwierigkeitsgrad verkauft.'),'#info-vendors')
+         continue
+       }
        const action=sale?t('Can I sell it?','Kann ich das verkaufen?'):t('How to get it','So bekommst du es')
        let sub=sale?t('Check quest hand-ins and crafting uses before selling.','Prüfe vor dem Verkauf die Questabgaben und Rezepte.'):t('Check sources and restrictions for this item.','Prüfe die Quellen und Bedingungen für diesen Gegenstand.')
        if(!sale&&p.pins)sub=t('See pickup locations and open the map.','Schau dir die Fundorte auf der Karte an.')
@@ -114,12 +198,13 @@ window.WikiAnswers=(()=>{
        add(p.slug,n+' · '+action,sub,sale?'#item-sale':'#item-how')
      }else if(p.parent==='characters'){
        const hour=when?.[0]
-       const label=n+' · '+(hour?String(hour).padStart(2,'0')+':00':t('Location','Aufenthaltsort'))
-       const sub=limit||hour?'':p.preview?.[+de]||''
+       const time=clock?clock[1].padStart(2,'0')+':'+clock[2]:hour?String(hour).padStart(2,'0')+':00':''
+       const label=n+' · '+(time||t('Location','Aufenthaltsort'))
+       const sub=limit||time?'':p.preview?.[+de]||''
        const note=!limit&&p.slug==='diego'?
          t('At the start, check the Exchange Place. Later, try the Old Camp routine.','Am Anfang findest du ihn am Austauschplatz. Probiere später den Tagesablauf „Altes Lager“.'):
          [sub,t('Check the routine and time. Quests can move this character.','Prüfe Tagesablauf und Uhrzeit. Quests können den Standort ändern.')].filter(Boolean).join(' · ')
-       add(p.slug,label,note,(hour?'?hour='+hour:'')+'#where')
+       add(p.slug,label,note,(clock?'?time='+encodeURIComponent(time):hour?'?hour='+hour:'')+'#where')
      }else add(p.slug,n,t('Open the location guide.','Öffne die Übersicht zum Fundort.'))
    }
    return hits

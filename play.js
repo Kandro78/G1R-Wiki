@@ -32,7 +32,7 @@ function playTools(p,art,chapter,de,save){
    for(const node of all('.reader details,.spoiler,details[open]',art))if(node.id!=='before-selling'&&!node.closest('#tools,.place-page,.beast-page'))node.removeAttribute('open')
    if(['quest-bugs','factions','updates','spells','combat','builds','returning'].includes(s)){
      const root=$('.handbook,.quest-page,.magic-page',art)
-     if(root){const d=section(t('Reveal article details','Artikeldetails anzeigen'),art);d.append(root)}
+     if(root){const d=section(t('Reveal article details','Artikeldetails anzeigen'),art);d.className='reader-guard';d.append(root)}
    }
    if(s==='main'&&location.hash==='#tracker')$('#tracker').open=true
  }
@@ -165,7 +165,9 @@ function playTools(p,art,chapter,de,save){
        const unique=new Map(checks.map(c=>[c.dataset.save,c.checked]))
        meter.textContent=[...unique.values()].filter(Boolean).length+' / '+unique.size+t(' checked',' abgehakt')
      }
-     ;($('.reading-tools',manual)||$('details',manual)||manual).append(meter)
+     const firstStep=$('.start-step',manual)
+     if(firstStep)firstStep.before(meter)
+     else ($('.reading-tools',manual)||$('.reader-guard',manual)||manual).append(meter)
      manual.addEventListener('change',()=>queueMicrotask(update));update()
    }
  }

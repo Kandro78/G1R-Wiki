@@ -10,9 +10,13 @@
   let view = 'art';
 
   const renderer = new marked.Renderer();
+  // The document base points to the wiki root. Include the current route in section links.
+  const sectionURL=id=>location.pathname+location.search+'#'+encodeURIComponent(id);
+  const sectionAttrs=id=>'href="'+esc(sectionURL(id))+'" data-go="'+esc(id)+'"';
+  const sectionItem=h=>'<li><a '+sectionAttrs(h.id)+'>'+esc(h.textContent)+'</a></li>';
   renderer.link = (href, title, text) => {
     const f = href.split('#')[0];
-    if (!f && href.length > 1) return `<a href="${esc(href)}" data-go="${esc(href.slice(1))}">${text}</a>`;
+    if (!f && href.length > 1) return `<a ${sectionAttrs(href.slice(1))}>${text}</a>`;
     if (fileSlug[f]) return `<a href="#${fileSlug[f]}">${text}</a>`;
     if (/^https?:/.test(href)) return `<a href="${esc(href)}" target="_blank" rel="noopener">${text}</a>`;
     if (/^[\w-]+\.html$/.test(f)) return `<a href="${esc(href)}">${text}</a>`;  // a page of its own next to index.html (map.html)
@@ -208,7 +212,8 @@
     $('#foot').append(seal);
     if (art.querySelector('.item-sheet,.npc-page,.quest-page,.place-page,.beast-page,.handbook,.magic-page,.atlas-page')) {
       const heads=[...art.querySelectorAll('h2')];
-      $('#navsec').innerHTML=heads.map((h,i)=>'<li><a href="#'+slug+'" data-go="'+(h.id||='topic'+i)+'">'+esc(h.textContent)+'</a></li>').join('');
+      heads.forEach((h,i)=>{if(!h.id)h.id='topic'+i});
+      $('#navsec').innerHTML=heads.map(sectionItem).join('');
       $('#navpage').hidden=!heads.length;
       Player.mount(p,art);
       const limit=document.querySelector('#chapter')?.selectedIndex||0;
@@ -237,8 +242,16 @@
     insertGalleries(art, slug);
     const ts = art.querySelector('#textsearch'); if (ts) mountTexts(ts);
     const heads = [...art.querySelectorAll('h2, h3')].filter(h => !h.closest('.featured, .camps'));
-    heads.forEach(h => { if (!h.id) h.id = slugify(h.textContent); });
-    $('#navsec').innerHTML = heads.filter(h => h.tagName === 'H2').map(h => `<li><a href="#${slug}" data-go="${h.id}">${esc(h.textContent)}</a></li>`).join('');
+    heads.forEach((h,i)=>{
+      if(h.id)return;
+      const name=slugify(h.textContent)||'topic'+i;
+      // Older wiki links use page slugs as fragments. Keep heading links unambiguous.
+      const key=bySlug[name]||ALIAS[name]?'section-'+name:name;
+      let id=key,n=2;
+      while(document.getElementById(id))id=key+'-'+n++;
+      h.id=id;
+    });
+    $('#navsec').innerHTML = heads.filter(h=>h.tagName==='H2').map(sectionItem).join('');
     $('#navpage').hidden = !$('#navsec').children.length;
     if (!home && document.documentElement.lang!=='de') autoLink(art, slug);
     const sps = art.querySelectorAll('.spoiler');
@@ -251,8 +264,8 @@
     if (heads.filter(h => h.tagName === 'H2').length >= 4 && !home) {  // a contents box only where there is something to jump between
       let n2 = 0, n3 = 0, ol = '<ol>', open = false;
       for (const h of heads) {
-        if (h.tagName === 'H2') { if (open) { ol += '</ol>'; open = false; } ol += (n2 ? '</li>' : '') + `<li><a href="#${slug}" data-go="${h.id}"><span class="num">${++n2}</span>${esc(h.textContent)}</a>`; n3 = 0; }
-        else { if (!open) { ol += '<ol>'; open = true; } ol += `<li><a href="#${slug}" data-go="${h.id}"><span class="num">${n2}.${++n3}</span>${esc(h.textContent)}</a></li>`; }
+        if (h.tagName === 'H2') { if (open) { ol += '</ol>'; open = false; } ol += (n2 ? '</li>' : '') + `<li><a ${sectionAttrs(h.id)}><span class="num">${++n2}</span>${esc(h.textContent)}</a>`; n3 = 0; }
+        else { if (!open) { ol += '<ol>'; open = true; } ol += `<li><a ${sectionAttrs(h.id)}><span class="num">${n2}.${++n3}</span>${esc(h.textContent)}</a></li>`; }
       }
       ol += (open ? '</ol>' : '') + '</li></ol>';
       const toc = document.createElement('div'); toc.className = 'toc'; toc.innerHTML = `<div class="toc-head">${german ? 'Inhalt' : 'Contents'}</div>${ol}`;
@@ -270,6 +283,30 @@
 
   }
 
+  function visitSection(dest,clicked=false) {
+    const guard=dest.closest('.quest-full,.camp-full,.reader-guard');
+    if(guard&&document.documentElement.classList.contains('limited')&&!(clicked&&guard.open)){
+      guard.open=false;
+      const current=document.getElementById('quest-current');
+      history.replaceState(history.state,'',location.pathname+location.search+(current?'#quest-current':''));
+      (current||guard.querySelector('summary'))?.scrollIntoView();
+      return;
+    }
+    window.ArticleTabs?.reveal(dest);
+    if(!wide.matches)$('#navpage').open=false;
+    for(let d=dest.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
+    const target=window.ArticleTabs?.scrollTarget(dest)||dest;
+    const focus=dest.matches('details')?dest.querySelector(':scope > summary'):
+      dest.matches('.tab-heading')?dest.closest('.article-panel'):dest.closest('summary')||dest;
+    if(!focus?.getClientRects().length)return;
+    if(clicked&&window.Player&&location.hash!=='#'+encodeURIComponent(dest.id)){
+      history.pushState(null,'',sectionURL(dest.id));
+    }
+    if(focus.tabIndex<0&&!focus.hasAttribute('tabindex'))focus.tabIndex=-1;
+    focus.focus({preventScroll:true});
+    const smooth=clicked&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({behavior:smooth?'smooth':'instant',block:'start'});
+  }
   const reveal = sp => { const on = sp.classList.toggle('shown'); sp.setAttribute('aria-expanded', on); };
   document.addEventListener('click', e => {
     const sp = e.target.closest('.spoiler');
@@ -277,14 +314,11 @@
     if (sp && (!sp.classList.contains('shown') || !e.target.closest('a, img[data-cap]'))) { e.preventDefault(); reveal(sp); return; }
     const go = e.target.closest('[data-go]');
     if (go) {
+      if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+      const dest=document.getElementById(go.dataset.go);
+      if(!dest)return;
       e.preventDefault();
-      const dest = document.getElementById(go.dataset.go);
-      if (!dest) return;
-      window.ArticleTabs?.reveal(dest);
-      if (!wide.matches) $('#navpage').open = false;
-      for (let d = dest.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
-      const target = window.ArticleTabs?.scrollTarget(dest) || dest;
-      target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+      visitSection(dest,true);
       return;
     }
     const img = e.target.closest('#art img[data-cap]');
@@ -315,15 +349,7 @@
   addEventListener('hashchange', () => {
     if(window.Player){
       const id=location.hash.slice(1), el=document.getElementById(id);
-      const protectedGroup=el?.closest('.quest-full,.camp-full')
-      if(protectedGroup&&document.documentElement.classList.contains('limited')){
-        protectedGroup.open=false
-        const focus=document.getElementById('quest-current')
-        history.replaceState(null,'',location.pathname+location.search+(focus?'#quest-current':''))
-        focus?.scrollIntoView()
-        return
-      }
-      if(el){ window.ArticleTabs?.reveal(el);if(el.matches('details'))el.open=true;(window.ArticleTabs?.scrollTarget(el)||el).scrollIntoView(); }
+      if(el)visitSection(el);
       else if(bySlug[id]) location.replace(bySlug[id].route||'./');
       return;
     }
@@ -377,4 +403,8 @@
     if(target){ location.replace((document.documentElement.lang==='de'?'de/':'')+(target.route||'./')); return; }
   }
   render();
+  if(window.Player&&location.hash){
+    const dest=document.getElementById(location.hash.slice(1));
+    if(dest?.matches('h2,h3,.article-panel,#quest-checklist,#diego-plan'))visitSection(dest);
+  }
 })();

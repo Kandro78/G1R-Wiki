@@ -1,6 +1,9 @@
 // GSAV v2 public metadata and optional isolated world reader.
 (() => {
   'use strict';
+  const workerURL=new URL('save-reader-worker.js',document.baseURI);
+  const version=document.currentScript?.src&&new URL(document.currentScript.src).searchParams.get('v');
+  if(version&&/^[a-f0-9]{12}$/.test(version))workerURL.searchParams.set('v',version);
   function valid(ok) {
     if (!ok) throw new Error('Unsupported or incomplete GSAV header');
   }
@@ -110,6 +113,17 @@
     const pages=new Map(wiki.pages.map(p=>[p.slug,p]));
     const title=p=>de?(window.DE?.[p.title]||p.title):p.title;
     const path=p=>(de?'de/':'')+p.route;
+    function campLink(parent){
+      const params=new URLSearchParams(location.search);
+      const page=pages.get(params.get('camp')),who=pages.get(params.get('person'));
+      const url=new URL(page?.parent==='locations'?path(page):(de?'de/':'')+'locations/',document.baseURI);
+      if(who?.parent==='characters')url.searchParams.set('person',who.slug);
+      url.hash='camp-map';
+      const link=add(parent,'a',t('Open NPC map with this save','Personenkarte mit diesem Spielstand öffnen'));
+      link.className='save-camp-map';
+      link.href=url.href;
+      return link;
+    }
     const attrNames={Level:'Stufe',Experience:'Erfahrung',SkillPoints:'Lernpunkte',Strength:'Stärke',Dexterity:'Geschicklichkeit',MaxMana:'Max. Mana',MaxHealth:'Max. Lebensenergie'};
     const readable=s=>s.replace(/^Human_/,'').replaceAll('_',' ').replace(/([a-z])([A-Z])/g,'$1 $2');
     const currentLabels={Health:'Lebensenergie',Mana:'Mana',SuperArmor:'Superrüstung',MaxSuperArmor:'Max. Superrüstung',Edge:'Klinge',Blunt:'Stumpf',Point:'Stich',Fire:'Feuer',Ice:'Eis',Wind:'Wind',Energy:'Energie',Falling:'Sturz'};
@@ -225,7 +239,7 @@
           try{
             const info=await inspect(file);
             if(id!==revision||!root.isConnected)return;
-            worker=new Worker(new URL('save-reader-worker.js',document.baseURI));
+            worker=new Worker(workerURL);
             timer=setTimeout(fail,45000);
             worker.onerror=fail;
             worker.onmessage=({data})=>{
@@ -434,6 +448,7 @@
     const previous=add(el,'div','');
     if(saved?.extra){
       dashboard(previous,saved);
+      if(saved.npcs)campLink(add(previous,'p',''));
       const clear=add(previous,'button',t('Clear tab preview','Vorschau löschen'));
       clear.type='button';
       clear.onclick=()=>{stopComparison();window.ItemPage.clear();previous.remove()};
@@ -506,7 +521,7 @@
           scanButton.disabled=false;
         }
         try {
-          worker=new Worker(new URL('save-reader-worker.js',document.baseURI));
+          worker=new Worker(workerURL);
           timer=setTimeout(fail,45000);
           worker.onerror=fail;
           worker.onmessage=({data})=>{
@@ -524,10 +539,17 @@
 
             }
             if(data.npcs){
-              add(results,'p',Object.keys(data.npcs).length+t(' saved NPC records. Enable this tab preview to see positions, assigned routines and personal attitudes.',' gespeicherte Personen. Die Vorschau zeigt Positionen, Tagesabläufe und persönliche Einstellungen.'))
+              const sec=data.story?.seconds, rain=data.story?.rain;
+              const clock=Number.isFinite(sec)?[Math.floor(sec/3600)%24,Math.floor(sec/60)%60].map(v=>String(v).padStart(2,'0')).join(':'):'';
+              const sky=rain===true?t('Rain','Regen'):rain===false?t('Dry','Trocken'):t('Weather unknown','Wetter unbekannt');
+              add(results,'p',[Object.keys(data.npcs).length+t(' saved NPCs',' gespeicherte Personen'),clock,sky].filter(Boolean).join(' · '));
+              add(results,'p',t('Enable the tab preview to use this save’s routines and weather on the camp maps.','Aktiviere die Vorschau, um Tagesabläufe und Wetter aus diesem Spielstand auf den Lagerkarten zu sehen.'));
             }
             window.ItemPage?.offer(results,data,pages,info.chapter);
             if(data.npcs&&window.ItemPage){
+              const jump=campLink(add(results,'p',''));
+              jump.parentElement.hidden=true;
+              results.addEventListener('click',()=>{jump.parentElement.hidden=!window.ItemPage.get()?.npcs});
               const paths=add(results,'p','')
               add(paths,'a',t('Quest progress','Questfortschritt')).href=(de?'de/':'')+'quests/'
               paths.append(' · ')

@@ -23,6 +23,11 @@
       a.href=(de?'de/':'')+path
       first.append(a)
     }
+    const returning=document.createElement('a')
+    returning.className='returning-guide'
+    returning.href=(de?'de/':'')+'guides/returning/'
+    returning.textContent=t('Played Gothic (2001)? See what changed','Gothic (2001) gespielt? Das ist neu')
+    first.append(returning)
     const sub=banner.querySelector('.sub')
     if(sub)sub.remove()
     banner.after(first)
