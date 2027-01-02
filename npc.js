@@ -20,15 +20,90 @@ const tags=a=>'<div class="npc-tags">'+a.map(x=>'<span>'+e(x)+'</span>').join(''
 const badges=p=>tags([tr(p.info.Camp),...p.npc.roles.map(tr)])
 const stats=obj=>'<dl class="facts">'+Object.entries(obj).map(([k,v])=>`<div><dt>${e(tr(k))}</dt><dd>${e(v)}</dd></div>`).join('')+'</dl>'
 const loc=r=>r.place==='No fixed location'?t('Varies','Wechselt'):val(r,'place')
-const action=r=>r.activity==='Stands around'?t('Waiting','Wartet'):val(r,'activity')
+const action=r=>r.activity==='Stands around'?t('Waiting','Wartet'):r.activity==='Sits around'?t('Sitting','Sitzt'):val(r,'activity')
 const current=(rows,time)=>rows.filter(r=>r.time<=time).at(-1)||rows.at(-1)
 const map=(slug,xy,saved=false)=>'map.html?pin='+slug+(de?'&amp;lang=de':'')+(saved?'#saved':xy?'#spot='+xy.join(','):'')
-const position=(s,r)=>r.xy?`<a href="${map(s,r.xy)}">${e(loc(r))} ↗</a>`:e(loc(r))
-function day(p,sched,time='12:00',rain=false){
+const way=(p,r)=>p.finder?.[r.way]
+const localName=(p,r)=>{
+ const w=way(p,r)
+ if(w?.label)return w.label[+de]
+ if(!w)return loc(r)
+ const a=w.landmark[+de]
+ if(w.distance<=5)return t('By ','Bei ')+a
+ const direction=t(['N','NE','E','SE','S','SW','W','NW'],['N','NO','O','SO','S','SW','W','NW'])[w.bearing]
+ return w.distance+' m '+direction+t(' of ',' von ')+a
+}
+const position=(p,r)=>r.xy?`<a href="${map(p.slug,r.xy)}">${e(localName(p,r))} ↗</a>`:e(loc(r))
+function spanAt(rows,r){
+ if(!r.xy)return ''
+ const same=x=>x.xy&&x.xy[0]===r.xy[0]&&x.xy[1]===r.xy[1]
+ if(rows.every(same))return t('All day','Ganztägig')
+ let i=rows.indexOf(r),j=i
+ while(same(rows[(i+rows.length-1)%rows.length]))i=(i+rows.length-1)%rows.length
+ while(same(rows[j]))j=(j+1)%rows.length
+ const a=rows[i].time,b=rows[j].time
+ return a+t(' to ',' bis ')+b+(a>b?t(' next day',' am Folgetag'):'')
+}
+function nearby(p,r){
+ const w=way(p,r)
+ if(w?.tip)return e(w.tip[+de])
+ if(!w)return ''
+ const a=e(w.landmark[+de]), d=w.distance
+ const dir=t(['north','northeast','east','southeast','south','southwest','west','northwest'],['nördlich','nordöstlich','östlich','südöstlich','südlich','südwestlich','westlich','nordwestlich'])[w.bearing]
+ let tip=d<=5?t('Look right by ','Such direkt bei ')+a+'.':t('Look about '+d+' m '+dir+' of '+a+'.','Such etwa '+d+' m '+dir+' von '+a+'.')
+ if(Math.abs(w.height)>=3)tip+=' '+(w.height>0?t('Check the level above.','Schau eine Ebene höher nach.'):t('Check the level below.','Schau eine Ebene tiefer nach.'))
+ return tip
+}
+function closeMap(p,r,href){
+ const [x,y]=r.xy,w=way(p,r),a=w?.anchor||r.xy
+ const pin=w?.plan||w?.sleepPlan
+ const index=base+'locations/'+(w?.region==='locations'?'':w?.region+'/')+'?'+(w?.district?'area='+w.district+'&amp;':'')+'person='+encodeURIComponent(p.slug)+'#camp-map'
+ if(pin){
+   const caption=t('Local map at noon','Ortskarte am Mittag')
+   const image=w.layer?w.layer+'.svg':({'new-camp':'nc','old-camp':'oc','swamp-camp':'sc','orc-enclave':'orc'})[w.region]+'-plan.webp'
+   const hint=t('Approximate spot','Ungefährer Ort')
+   const entrance=['to-churnagg','ur-nazkrog'].includes(p.slug)
+   const key=w.sleepPlan?t('Sleeping spot','Schlafplatz'):entrance?t('Entrance','Eingang'):e(title(p))+(w.layer?' · '+e(w.area[+de]):'')
+   return `<a class="npc-close npc-camp" href="${index}" aria-label="${e(title(p))} · ${caption}">
+   <span class="npc-vicinity"><img src="img/${image}" alt="${hint} · ${key}">
+   ${w.region==='swamp-camp'?'<span class="npc-north" aria-hidden="true">N →</span>':''}
+   <i class="npc-target" style="left:${pin[0]/14}%;top:${pin[1]/8.6}%" title="${key}"></i></span>
+   <span class="npc-key"><span>${key}</span><u>${t('Local map at noon','Ortskarte um 12 Uhr')}</u></span></a>`
+ }
+ const dx=(a[0]-x)*2214.24,dy=(a[1]-y)*1187.28
+ const other=w&&Math.hypot(dx,dy)>=9
+ const width=Math.max(143,Math.abs(dx)*2.8,Math.abs(dy)*4.4)
+ const sx=width/2214.24,sy=width/1.6/1187.28
+ const l=Math.max(0,Math.min(1-sx,(other?(x+a[0])/2:x)-sx/2)),top=Math.max(0,Math.min(1-sy,(other?(y+a[1])/2:y)-sy/2))
+ const coords=([u,v])=>'left:'+((u-l)*100/sx).toFixed(3)+'%;top:'+((v-top)*100/sy).toFixed(3)+'%'
+ const landmark=other?e(w.landmark[+de]):''
+ return `<a class="npc-close${w?.region?' npc-region':''}" href="${w?.region?index:href}" aria-label="${e(t('Open map for ','Karte öffnen für ')+title(p))}">
+ <span class="npc-vicinity"><img src="img/worldmap-full.webp" alt="" style="width:${100/sx}%;height:${100/sy}%;left:${-l*100/sx}%;top:${-top*100/sy}%">
+ <span class="npc-north" aria-hidden="true">↑ N</span>
+ ${other?'<i class="npc-ref" style="'+coords(a)+'" title="'+landmark+'"></i>':''}<i class="npc-target" style="${coords(r.xy)}" title="${e(title(p))}"></i></span>
+ <span class="npc-key"><span>${e(title(p))}</span>${other?'<span>'+landmark+'</span>':''}${w?.region?'<u>'+t('Local map at noon','Ortskarte um 12 Uhr')+'</u>':''}</span></a>`
+}
+function locationBlock(p,sched,time='12:00',rain=false){
  const rows=rain&&sched.rainRows||sched.rows,r=current(rows,time)
- const xy=r.xy
- return `<div class="npc-where"><div><strong>${time} · ${e(action(r))}</strong><p>${position(p.slug,r)}</p>${sched.trigger?('<details><summary>'+t('When does this change?','Wann ändert sich der Ablauf?')+'</summary>'+e(val(sched,'trigger'))+'</details>'):''}</div>${xy?`<a class="minimap" href="${map(p.slug,xy)}"><img src="img/worldmap.webp" alt="${t('Open map','Karte öffnen')}"><i style="left:${xy[0]*100}%;top:${xy[1]*100}%"></i></a>`:''}</div>`+
- table([t('From','Ab'),t('Activity','Tätigkeit'),t('Location','Ort')],rows.map(x=>[x===r?'<strong aria-current="time">'+x.time+'</strong>':x.time,e(action(x)),position(p.slug,x)]))
+ const when=spanAt(rows,r),href=map(p.slug,r.xy),tip=nearby(p,r)
+ const bed=rows.find(x=>x.activity==='Sleeps'&&x.xy)
+ const next=rows.find(x=>x.time>time&&x.xy&&x.activity!=='Sleeps')||rows.find(x=>x.xy&&x.activity!=='Sleeps')
+ const name=r.xy?(way(p,r)?.label?localName(p,r):r.place==='Bed'?t('Sleeping place','Schlafplatz'):way(p,r)?action(r):loc(r)):loc(r)
+ const fallback=next?t('Try again at ','Versuche es um ')+`<button type="button" class="npc-next" data-time="${next.time}">${next.time}</button>`+t(' at ',' bei ')+position(p,next)+'.':''
+ const activity=action(r)
+ const trigger=sched.trigger?`<details class="npc-trigger"><summary>${t('When does this change?','Wann ändert sich der Ablauf?')}</summary>${e(val(sched,'trigger'))}</details>`:''
+ const note=!r.xy?t('There is no confirmed spot at this time. ','Für diese Zeit ist kein genauer Ort bekannt. ')+fallback:tip
+ return `<div class="npc-where"><div class="npc-route"><h3>${e(name)}</h3>
+ ${when?'<p class="npc-window">'+when+(activity&&name!==activity?' <span class="npc-at">'+e(activity)+t(' at ',' um ')+time+'</span>':'')+'</p>':''}
+ ${note?'<p>'+note+'</p>':''}
+ ${r.xy?'<a class="npc-map-link" href="'+href+'">'+t('Valley map','Talkarte')+'</a>':''}
+ ${bed&&r.activity!=='Sleeps'?`<button type="button" class="npc-next npc-bed" data-time="${bed.time}">${t('Sleeping spot','Schlafplatz')}</button>`:''}
+ ${r.activity==='Sleeps'&&next&&r.xy?'<p class="npc-wake">'+t('Asleep. Return at ','Schläft. Komm um ')+`<button type="button" class="npc-next" data-time="${next.time}">${next.time}</button>`+t('.',' wieder.')+'</p>':''}
+ ${trigger}</div>${r.xy?closeMap(p,r,href):''}</div>`
+}
+function timetable(p,sched,time='12:00',rain=false){
+ const rows=rain&&sched.rainRows||sched.rows,r=current(rows,time)
+ return table([t('From','Ab'),t('Activity','Tätigkeit'),t('Location','Ort')],rows.map(x=>[x===r?'<strong aria-current="time">'+x.time+'</strong>':x.time,e(action(x)),position(p,x)]))
 }
 function rules(p,l){
  const s=p.slug
@@ -93,7 +168,7 @@ function shop(p){
 const cleanRoutine=s=>String(s||'').replace(/\s+\(\d+\)$/,'').trim()
 function describeRoutines(p){
  const rs=p.routines,alias=new Map(),groups=new Map(),kept=[]
- const sig=r=>[cleanRoutine(r.name),r.trigger||'',...(r.rows||[]).map(x=>[x.time,x.activity,x.place].join('|')),'R',...(r.rainRows||[]).map(x=>[x.time,x.activity,x.place].join('|'))].join(';')
+ const sig=r=>[cleanRoutine(r.name),r.trigger||'',...(r.rows||[]).map(x=>[x.time,x.activity,x.place,x.xy].join('|')),'R',...(r.rainRows||[]).map(x=>[x.time,x.activity,x.place,x.xy].join('|'))].join(';')
  const seen=new Map()
  rs.forEach((r,i)=>{
   const k=sig(r)
@@ -218,13 +293,15 @@ function profile(p){
    const ch=by[q].info.Chapter
    return qlink(q,[ch?t('Chapter ','Kapitel ')+ch:'',a.filter(x=>x!=='Failure').map(tr).join(', ')].filter(Boolean).join(' · ')+(a.includes('Failure')?' <details><summary>'+t('Failure condition','Grund für Fehlschlag')+'</summary>'+tr('Failure')+'</details>':''))
  }).join('')
- let content=section('where',t('Where to find '+p.title,'Aufenthaltsort'),`<div class="npc-controls">
+ const where=section('where',t('Where to find '+p.title,'Wo du '+title(p)+' findest'),`<div id="npc-day">${locationBlock(p,p.routines[0])}</div>
+ <div class="npc-controls">
  ${select('npc-routine',t('Routine','Tagesablauf'),describeRoutines(p).options)}
  <label id="npc-weather"><input type="checkbox" id="npc-rain"> ${t('Rain','Regen')}</label></div>
  <div class="npc-hours"><label for="npc-hour">${t('Time','Uhrzeit')}</label><input id="npc-hour" type="range" min="0" max="1439" step="1" value="720"><output id="npc-time">12:00</output></div>
  <div class="npc-quick">${[6,12,18,23].map((h,i)=>`<button data-hour="${h}">${t(['Morning','Noon','Evening','Night'][i],['Morgens','Mittags','Abends','Nachts'][i])}</button>`).join('')}</div>
- <div id="npc-day">${day(p,p.routines[0])}</div>
- ${note(t('Travel, rain and quests can change these times.','Wege, Regen und Quests können die Zeiten verschieben.'))}`)
+ <details class="npc-timetable"><summary>${t('Full daily schedule','Vollständiger Tagesablauf')}</summary><div id="npc-schedule">${timetable(p,p.routines[0])}</div>
+ ${note(t('Travel, rain and quests can change these times.','Wege, Regen und Quests können die Zeiten verschieben.'))}</details>`)
+ let content=''
  if(quests||g.rewards.length){
    const gifts=g.rewards.map(([s,n,q])=>q?qlink(q,' · '+item([s,n])):'<div>'+item([s,n])+'</div>').join('')
    content+=section('quests-npc',t('Quests and dialogue','Quests und Gespräche'),quests+(gifts?'<details><summary>'+t('Possible dialogue rewards','Mögliche Gesprächsbelohnungen')+'</summary>'+gifts+'</details>':''))
@@ -253,7 +330,9 @@ function profile(p){
  content+=section('story-notes',t('Story and glossary','Geschichte und Glossar'),'<details><summary>'+t('Reveal journal entries and the complete glossary card','Tagebucheinträge und vollständige Glossarkarte anzeigen')+'</summary>'+g.notes.map(x=>'<p>'+e(de&&Object.hasOwn(dict,x)?dict[x]:x)+'</p>').join('')+card+'</details>')
  if(g.related.length)content+=section('related-people',t('Related characters','Weitere Personen'),g.related.map(s=>link(s)).join(' · '))
  return `<div class="npc-page" data-original><div class="npc-intro"><img src="${e(p.icon)}" tabindex="0" data-cap="${e(title(p))}" alt="${e(title(p))}"><div><div class="crest">${e(rank(c))}</div>${badges(p)}<p>${e(val(g,'bio'))}</p>
- <div class="npc-quick npc-actions">${preview?`<a class="npc-show-set" href="${base+p.route}#equipment" data-go="equipment">${preview.label}</a>`:''}<button id="npc-compare">${t('Compare','Vergleichen')}</button>${link('characters',t('View comparison','Vergleich öffnen'),'#npc-comparison')}</div></div></div><div id="npc-preview"></div>
+ </div></div>
+ ${where}
+ <div class="npc-quick npc-actions">${preview?`<a class="npc-show-set" href="${base+p.route}#equipment" data-go="equipment">${preview.label}</a>`:''}<button id="npc-compare">${t('Compare','Vergleichen')}</button>${link('characters',t('View comparison','Vergleich öffnen'),'#npc-comparison')}</div><div id="npc-preview"></div>
  <nav class="npc-jumps">${jumps.map(([id,n])=>`<a href="${base+p.route}#${id}">${n}</a>`).join('')}</nav>${content}</div>`
 }
 const compact=p=>({noon:current(p.routines[0].rows,"12:00").place,noonDe:current(p.routines[0].rows,"12:00").placeDe,slug:p.slug,guild:p.combat.guild,guildDe:p.combat.de.guild,stats:p.combat.stats,res:p.combat.res,roles:p.npc.roles,lessons:p.npc.lessons.map(l=>l.name),stock:p.npc.stock.map(([s,ch,...n])=>[s,ch,...n.slice(0,3)]),quests:Object.keys(p.npc.quests),places:[...new Set(p.routines[0].rows.map(r=>r.place))],placesDe:[...new Set(p.routines[0].rows.map(r=>r.placeDe))]})
@@ -272,6 +351,7 @@ function directory(people){
  ${select('person-location',t('Starting locations','Anfangsorte'),choices(a=>val(a,'places'),x=>x))}
  ${select('person-ch',t('Quest or stock chapter','Quest- oder Handelskapitel'),[['',t('All','Alle')],...chapterOptions])}
  <button type="button" id="person-reset" class="dir-reset">${t('Reset','Zurücksetzen')}</button></div></details></div><div class="npc-quick"><output id="npc-count"></output><a id="npc-map" href="map.html">${t('Usual locations at noon','Übliche Orte um 12 Uhr')}</a></div>
+ ${npcView.mapLinks(de)}
  <section id="npc-comparison"></section><div id="merchant-match"></div><div class="npc-grid">${cards}</div></div>`
 }
 
@@ -426,6 +506,14 @@ function mount(p,art){
    return
  }
  const g=p.npc,saved=save?.npcs?.[p.slug],comparison=$('#npc-compare')
+ const shortcut=document.querySelector('.player.bar a[href*="map.html?pin="]')
+ const camp=$('.npc-camp,.npc-region')
+ if(shortcut&&p.finder){
+   const caption=shortcut.nextElementSibling
+   if(caption?.tagName==='SMALL')caption.remove()
+   shortcut.textContent=camp?t('Local map','Ortskarte'):t('Noon map','Karte mittags')
+   if(camp)shortcut.href=camp.href
+ }
  mountOutfit(art,p)
  function sync(){
    comparison.textContent=chosen.has(p.slug)?t('Remove from comparison','Aus Vergleich entfernen'):t('Add to comparison','Zum Vergleich hinzufügen')
@@ -450,7 +538,16 @@ function mount(p,art){
    $('#npc-weather').hidden=!sched.rainRows
    const time=[Math.floor(hour.value/60),hour.value%60].map(n=>String(n).padStart(2,'0')).join(':')
    $('#npc-time').textContent=time
-   $('#npc-day').innerHTML=day(p,sched,time,rain.checked)
+   $('#npc-day').innerHTML=locationBlock(p,sched,time,rain.checked)
+   $('#npc-schedule').innerHTML=timetable(p,sched,time,rain.checked)
+   all('[data-hour]').forEach(btn=>btn.setAttribute('aria-pressed',String(+hour.value===Number(btn.dataset.hour)*60)))
+ }
+ $('#npc-day').onclick=ev=>{
+   const jump=ev.target.closest('button[data-time]')
+   if(!jump)return
+   const [h,m]=jump.dataset.time.split(':').map(Number)
+   hour.value=h*60+m;update()
+   $('#npc-day .npc-map-link')?.focus({preventScroll:true})
  }
  index.onchange=rain.onchange=hour.oninput=update
  all('[data-hour]').forEach(btn=>btn.onclick=()=>{hour.value=btn.dataset.hour*60;update()})
@@ -536,6 +633,10 @@ npcView.outfitFor=function(name){
   Templar:'templar-s-armor',Novice:'novice-s-armor',Shadow:'shadow-s-dress'
  }[name?.replace(/^(?:Light|Medium|Heavy) (.)/,(_,c)=>c.toUpperCase()).replace("Shadow's dress",'Shadow')]
  if(family)return {slug:'item-'+family,exact:false}
+}
+npcView.mapLinks=de=>{
+ const pages=[['','All characters','Alle Personen'],['old-camp/','Old Camp','Altes Lager'],['new-camp/','New Camp','Neues Lager'],['swamp-camp/','Swamp Camp','Sumpflager'],['orc-enclave/','Orc Enclave','Ork-Enklave'],['old-mine/','Old Mine','Alte Mine'],['free-mine/','Free Mine','Freie Mine'],['outlaw-camp/','Outlaw Camp','Schurkenlager']]
+ return `<nav class="npc-map-list"><span>${de?'Ortskarten':'Local maps'}</span>${pages.map(([path,en,ger])=>`<a href="${de?'de/':''}locations/${path}#camp-map">${de?ger:en}</a>`).join('')}</nav>`
 }
 if(typeof module!=='undefined')module.exports=npcView
 

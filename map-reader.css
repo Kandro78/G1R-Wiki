@@ -1,4 +1,22 @@
 body{height:100dvh;overflow:hidden}
+/* Inherit the wiki palette without applying article sizes to the map. */
+html[data-theme=rlyeh]{
+ --bg:#061421;--fg:#dce7e9;--muted:#9bb2bf;--panel:#0d2232;--panel-2:#163244;
+ --gold:#67d8c6;--border:#385362;--pale:#79dbce
+}
+html[data-theme=rlyeh] #side{--pale:#79dbce;--quiet:#9bb2bf;scrollbar-color:#385362 transparent}
+html[data-theme=rlyeh] #side :is(.map-mast h1,.map-presets button:hover,.map-presets button[aria-pressed=true]){color:var(--fg)}
+html[data-theme=rlyeh] #side :is(#q,select,.near-time input){background:var(--bg);color:var(--fg);border-color:var(--border)}
+html[data-theme=rlyeh] #side :is(#focus .selection,#quest-status,#npc-at,.near-info span){color:var(--pale)}
+html[data-theme=rlyeh] :is(#side button:not(.map-presets button),.map-actions button,.near-tip,.leaflet-popup-content button){
+ background-color:var(--panel);color:var(--pale);border-color:var(--border)
+}
+html[data-theme=rlyeh] :is(#side,.map-actions) button:is(:hover,[aria-pressed=true],[aria-expanded=true]){
+ color:var(--fg);background-color:var(--panel-2);border-color:var(--gold)
+}
+html[data-theme=rlyeh] :is(.leaflet-tooltip.map-hover,.leaflet-popup-content-wrapper,.leaflet-popup-tip){
+ background:var(--panel);color:var(--fg);border-color:var(--border)
+}
 #side{width:clamp(315px,25vw,365px);--pale:#e4bd70;--quiet:#b8b2a9;scrollbar-color:#625848 transparent;scrollbar-width:thin}
 #side [hidden]{display:none!important}
 #side header{padding:14px 16px 12px;max-height:68%;scrollbar-width:thin}

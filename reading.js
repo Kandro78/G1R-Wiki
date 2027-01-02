@@ -12,7 +12,8 @@
       standard: 'Standard', wide: de ? 'Breit' : 'Wide'
     }],
     ['theme', de ? 'Farbschema' : 'Color scheme', {
-      dark: de ? 'Dunkel' : 'Dark', light: de ? 'Hell' : 'Light', auto: de ? 'Automatisch' : 'Automatic'
+      // Keep the original value for readers who already chose the dark theme.
+      dark: 'Gothic', rlyeh: "R'lyeh", light: de ? 'Hell' : 'Light', auto: de ? 'Automatisch' : 'Automatic'
     }]
   ]
   let prefs, panel
@@ -48,6 +49,7 @@
     form.className = 'reader-options'
     for (const [name, title, labels] of groups) {
       const field = document.createElement('fieldset')
+      if (name === 'theme') field.className = 'reader-colors'
       const legend = document.createElement('legend')
       legend.textContent = title
       field.append(legend)

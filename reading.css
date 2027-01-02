@@ -1,3 +1,25 @@
+/* R'lyeh changes the reading surface. Leave the game art and map inks alone. */
+html[data-theme=rlyeh] {
+  --bg: #061421; --fg: #dce7e9; --muted: #9bb2bf;
+  --stone: #081725; --stone-2: #102b3c; --stone-fg: #e1eeee; --stone-muted: #9bb2bf;
+  --panel: #0d2232; --panel-2: #163244; --border: #385362; --border-soft: #233f4e;
+  --link: #67d8c6; --link-line: rgba(103,216,198,.38);
+  --gold: #48bdaf; --gold-ink: #79dbce; --gold-lt: #7de3d5; --line: 131,179,187;
+}
+html[data-theme=rlyeh] header.top { background: rgba(6,21,34,.97); }
+html[data-theme=rlyeh] header.top #q { background-color: #0f283b; border-color: var(--border); }
+html[data-theme=rlyeh] .reader-options label:has(:checked) { background: #10373c; }
+html[data-theme=rlyeh] .hero .shortcuts a:not(:hover) { background-color: #081725ec; }
+html[data-theme=rlyeh] .player select { appearance: auto; background: var(--panel); border-color: var(--border); }
+html[data-theme=rlyeh] :is(.player input[type=checkbox]:not(:checked),.camp-plan .camp-view) { border-color: var(--border); }
+html[data-theme=rlyeh] :is(.beast-page,.magic-page,.craft-plan,.standing-plan,.reading-tools,.resume,.control,footer) :is(input:not([type=checkbox]),select,button):not(:hover),
+html[data-theme=rlyeh] :is(.npc-page select option,.quest-page .qfilters option,.quest-page .qpath) {
+  background-color: var(--panel); color: var(--fg); border-color: var(--border);
+}
+html[data-theme=rlyeh] .camp-plan .leaflet-control-zoom a { background: var(--stone); color: var(--link); border-color: var(--border); }
+html[data-theme=rlyeh] .camp-plan .leaflet-control-zoom a.leaflet-disabled { color: var(--muted); }
+html[data-theme=rlyeh] .camp-plan .camp-tag { color: var(--fg); background: var(--stone); border-color: var(--gold); }
+
 /* Light reading surface. Keep game artwork and the stone frames dark. */
 html[data-theme=light] {
   color-scheme: light;
@@ -82,6 +104,16 @@ html[data-width=wide] .dir.bleed { padding-inline: max(16px, calc(50vw - 824px))
 .reader-options label:hover { background: var(--stone-2); }
 .reader-options label:has(:checked) { z-index: 1; color: var(--gold-lt); background: #312719; border-color: var(--gold); }
 .reader-options label:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; z-index: 2; }
+.reader-options .reader-colors { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+.reader-options .reader-colors label { display: flex; align-items: center; gap: 9px; margin: 0; padding: 10px 8px; }
+.reader-colors label::before {
+  content: ''; width: 16px; height: 16px; flex: none; box-shadow: 0 0 0 1px #ffffff50;
+  background: linear-gradient(135deg,var(--sample-bg) 52%,var(--sample-ink) 52%);
+}
+.reader-colors label:has([value=dark]) { --sample-bg: #0f1013; --sample-ink: #d6a947; }
+.reader-colors label:has([value=rlyeh]) { --sample-bg: #061421; --sample-ink: #67d8c6; }
+.reader-colors label:has([value=light]) { --sample-bg: #faf8f3; --sample-ink: #754708; }
+.reader-colors label:has([value=auto]) { --sample-bg: #0f1013; --sample-ink: #faf8f3; }
 
 /* On narrow screens the full menu moves next to the wordmark. */
 .top-in #navmenu > summary { display: flex; justify-content: center; align-items: center; font-size: 0; }

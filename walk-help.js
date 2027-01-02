@@ -89,7 +89,7 @@
  function locate(p,art,limit,t,de){
    const selector=art.querySelector('#npc-routine'),day=art.querySelector('#npc-day')
    if(!selector||!day||art.querySelector('.walk-find'))return
-   const get=(r,k)=>de&&r[k+'De']||r[k]
+   const get=(r,k)=>k==='place'&&p.finder?.[r.way]?.label?.[+de]||de&&r[k+'De']||r[k]
    const at=(rows,time)=>rows.filter(r=>r.time<=time).at(-1)||rows.at(-1)
    const url='map.html?pin='+p.slug+(de?'&lang=de':'')
    const spot=(label,xy)=>href(label,url+'#spot='+xy.join(','))
@@ -105,11 +105,12 @@
    }else if(npc?.point){
      lead('Check your save first.','Sieh zuerst im Spielstand nach.')
      intro.append(href(t('Open saved position','Gespeicherte Position öffnen'),url+'#saved'))
-   }else{
+   }else if(!p.finder){
      lead('Where to look first','Erste Anlaufstelle')
      intro.append(spot(get(origin,'place'),origin.xy),t(' around noon on the usual schedule.',' gegen Mittag im normalen Tagesablauf.'))
    }
-   if(p.slug==='diego'&&!npc?.dead&&!npc?.point&&!selector.hidden)intro.append(' ',t('Already have his glossary? Check the ','Schon das Glossar erhalten? Suche im '),spot(t('Old Camp','Alten Lager'),at(p.routines[1].rows,'12:00').xy),'.'); main.append(intro)
+   if(p.slug==='diego'&&!npc?.dead&&!npc?.point&&!selector.hidden)intro.append(' ',t('Already have his glossary? Check the ','Schon das Glossar erhalten? Suche im '),spot(t('Old Camp','Alten Lager'),at(p.routines[1].rows,'12:00').xy),'.')
+   if(intro.childNodes.length)main.append(intro)
    const alt=el('details','walk-missing')
    alt.append(el('summary','',t('Can’t find ','Wo ist ')+name+'?'))
    const list=el('ul'),add=(...bits)=>{const li=el('li');li.append(...bits);list.append(li)}
